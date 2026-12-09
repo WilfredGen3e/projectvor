@@ -135,6 +135,9 @@ def controles(config_pad: Path, *, diep: bool = False, repo: Path | None = None)
             else:
                 uit.append(Controle("telegram", OK, "token en chat-ID aanwezig"))
 
+    # 5b. tijdzone en timer
+    uit.extend(_tijdzone_controles(inst, repo))
+
     # 6. services
     if shutil.which("systemctl") and Path("/run/systemd/system").exists():
         for unit in ("vor-agent.service", "vor-slaapfase.timer"):
@@ -146,6 +149,39 @@ def controles(config_pad: Path, *, diep: bool = False, repo: Path | None = None)
                                     f"sudo systemctl enable --now {unit}"))
     else:
         uit.append(Controle("services", OVERGESLAGEN, "geen systemd op dit systeem"))
+    return uit
+
+
+SYSTEMD_MAP = Path("/etc/systemd/system")
+
+
+def _systeem_tijdzone() -> str | None:
+    if shutil.which("timedatectl"):
+        r = subprocess.run(["timedatectl", "show", "-p", "Timezone", "--value"], capture_output=True, text=True)
+        if r.returncode == 0 and r.stdout.strip():
+            return r.stdout.strip()
+    try:
+        return Path("/etc/timezone").read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def _tijdzone_controles(inst: dict, repo: Path | None) -> list[Controle]:
+    uit: list[Controle] = []
+    tz = inst["tijdzone"]
+    systeem = _systeem_tijdzone()
+    if systeem and systeem != tz:
+        uit.append(Controle("tijdzone", WAARSCHUWING,
+                            f"vor.yaml zegt {tz}, deze machine staat op {systeem} (logboek en meldingen)",
+                            f"sudo timedatectl set-timezone {tz}"))
+    elif systeem:
+        uit.append(Controle("tijdzone", OK, tz))
+    geinstalleerd = SYSTEMD_MAP / "vor-slaapfase.timer"
+    gemaakt = Path(inst["paden"]["runtime"]) / "systemd" / "vor-slaapfase.timer"
+    if geinstalleerd.exists() and gemaakt.exists() and geinstalleerd.read_text() != gemaakt.read_text():
+        uit.append(Controle("slaapfase-timer", WAARSCHUWING, "de geïnstalleerde timer wijkt af van vor.yaml",
+                            f"sudo cp {gemaakt} {geinstalleerd} && sudo systemctl daemon-reload && "
+                            "sudo systemctl restart vor-slaapfase.timer"))
     return uit
 
 

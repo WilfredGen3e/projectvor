@@ -9,6 +9,7 @@ import copy
 import os
 import re
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
 
@@ -18,6 +19,7 @@ TEGENSPRAAK_OPTIES = ["altijd", "belangrijk", "op_verzoek"]
 STANDAARD: dict = {
     "naam": "",
     "taal": "Nederlands",
+    "tijdzone": "Europe/Amsterdam",
     "eenheden": "euro's, metrische eenheden en de Nederlandse datumnotatie",
     "toon": "Kort maar warm",
     "tegenspraak": "altijd",
@@ -91,6 +93,10 @@ def controleer(inst: dict) -> list[str]:
     for veld in ("taal", "eenheden", "toon", "over_gebruiker"):
         if not isinstance(inst.get(veld), str):
             fouten.append(f"{veld}: moet tekst zijn")
+    try:
+        ZoneInfo(inst.get("tijdzone") or "")
+    except (ZoneInfoNotFoundError, ValueError, TypeError):
+        fouten.append("tijdzone: onbekend; gebruik bijv. Europe/Amsterdam (zie `timedatectl list-timezones`)")
     if inst.get("tegenspraak") not in TEGENSPRAAK_OPTIES:
         fouten.append(f"tegenspraak: kies uit {', '.join(TEGENSPRAAK_OPTIES)}")
 

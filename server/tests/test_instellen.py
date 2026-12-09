@@ -112,7 +112,7 @@ def test_apply_maakt_runtime_en_is_idempotent(inst, paden):
     for naam in verwacht:
         assert (runtime / naam).exists(), naam
     assert (runtime / "workspace").is_dir()
-    assert len(res.nieuw) == 10
+    assert len(res.nieuw) == 11
 
     soul = (runtime / "SOUL.md").read_text(encoding="utf-8")
     assert "Alex" in soul and "{{" not in soul
@@ -200,7 +200,7 @@ def test_geheimen_samenvoegen_behoudt_andere_regels(tmp_path):
 def test_wizard_snel(tmp_path, paden, monkeypatch):
     monkeypatch.setattr(instellingen, "STANDAARD", {**instellingen.STANDAARD, "paden": paden})
     config = tmp_path / "vor.yaml"
-    v = NepVrager(["1", "Alex", "", "n", "j"])  # snel, naam, taal standaard, geen Telegram, opslaan
+    v = NepVrager(["1", "Alex", "", "", "n", "j"])  # snel, naam, taal en tijdzone standaard, geen Telegram, opslaan
     code = wizard.interactief(config, repo=REPO, zonder_claude=True, v=v)
     assert code == 0, "\n".join(v.gezegd)
     assert instellingen.laad(config)["naam"] == "Alex"
@@ -210,8 +210,8 @@ def test_wizard_snel(tmp_path, paden, monkeypatch):
 def test_wizard_bestaand_opnieuw_maakt_back_up(tmp_path, inst):
     config = tmp_path / "vor.yaml"
     instellingen.opslaan(inst, config)
-    # opnieuw beginnen, snel, naam, taal, geen Telegram, niet opslaan
-    v = NepVrager(["3", "1", "Sam", "", "n", "n"])
+    # opnieuw beginnen, snel, naam, taal, tijdzone, geen Telegram, niet opslaan
+    v = NepVrager(["3", "1", "Sam", "", "", "n", "n"])
     assert wizard.interactief(config, repo=REPO, zonder_claude=True, v=v) == 1
     assert list(tmp_path.glob("vor.yaml.bak-*"))
     assert instellingen.laad(config)["naam"] == "Alex"  # niet opgeslagen = niets veranderd
@@ -241,3 +241,46 @@ def test_check_meldt_achterlopende_runtime_en_open_brain(tmp_path, inst, paden):
 def test_over(capsys):
     assert cli.main(["over"]) == 0
     assert "/vœːr/" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------- tijdzone
+
+
+def test_tijdzone_standaard_en_controle(inst):
+    assert inst["tijdzone"] == "Europe/Amsterdam"
+    assert instellingen.controleer(inst) == []
+    assert any(f.startswith("tijdzone") for f in instellingen.controleer({**inst, "tijdzone": "Mars/Olympus"}))
+    assert any(f.startswith("tijdzone") for f in instellingen.controleer({**inst, "tijdzone": ""}))
+
+
+def test_apply_maakt_timer_met_tijdzone(inst):
+    inst = {**inst, "tijdzone": "Europe/London"}
+    plan = apply_mod.maak_plan(inst, REPO)
+    timer = plan.bestanden[Path(inst["paden"]["runtime"]) / "systemd" / "vor-slaapfase.timer"][0]
+    assert "OnCalendar=*-*-* 03:00:00 Europe/London" in timer
+    assert "{{" not in timer
+
+
+def test_wizard_vraagt_opnieuw_bij_onbekende_tijdzone(tmp_path, paden, monkeypatch):
+    monkeypatch.setattr(instellingen, "STANDAARD", {**instellingen.STANDAARD, "paden": paden})
+    v = NepVrager(["1", "Alex", "", "Mars/Olympus", "Europe/Brussels", "n", "j"])
+    assert wizard.interactief(tmp_path / "vor.yaml", repo=REPO, zonder_claude=True, v=v) == 0
+    assert instellingen.laad(tmp_path / "vor.yaml")["tijdzone"] == "Europe/Brussels"
+
+
+def test_setup_niet_interactief_met_tijdzone(tmp_path, paden, monkeypatch):
+    monkeypatch.setattr(instellingen, "STANDAARD", {**instellingen.STANDAARD, "paden": paden})
+    config = tmp_path / "vor.yaml"
+    code = cli.main(["--config", str(config), "setup", "--non-interactive", "--naam", "Alex",
+                     "--tijdzone", "Europe/Brussels", "--repo", str(REPO)])
+    assert code == 0
+    assert instellingen.laad(config)["tijdzone"] == "Europe/Brussels"
+
+
+def test_check_meldt_afwijkende_systeemtijdzone(tmp_path, inst, monkeypatch):
+    monkeypatch.setattr(check_mod, "_systeem_tijdzone", lambda: "UTC")
+    lijst = check_mod._tijdzone_controles(inst, REPO)
+    assert lijst[0].status == check_mod.WAARSCHUWING
+    assert "timedatectl set-timezone Europe/Amsterdam" in lijst[0].oplossing
+    monkeypatch.setattr(check_mod, "_systeem_tijdzone", lambda: "Europe/Amsterdam")
+    assert check_mod._tijdzone_controles(inst, REPO)[0].status == check_mod.OK

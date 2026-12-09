@@ -52,6 +52,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — Eerste echte test in de LXC: MCP-goedkeuring en SessionStart-hook werken, de vier
   uitkomsten van `onthoud` kloppen, deny-regels op het brein houden (Read/Edit). `zoek_gesprek` gebouwd
   (leest de sessies van Claude Code, zonder tool-uitvoer en denkblokken). 77 tests groen op de LXC.
+- 2026-12-09 — Tijdzone in de setup: `tijdzone` in `vor.yaml` (standaard Europe/Amsterdam), gevraagd door
+  `vor setup` (`--tijdzone`), `vor apply` maakt de slaapfase-timer daaruit, `vor check` meldt een afwijkende
+  systeemtijdzone of timer met het commando om het te herstellen. 82 tests.
 
 ## Volgende stappen
 

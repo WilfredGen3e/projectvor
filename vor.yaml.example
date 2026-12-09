@@ -4,6 +4,7 @@
 
 naam: Alex                     # hoe Vör je aanspreekt
 taal: Nederlands
+tijdzone: Europe/Amsterdam   # voor de slaapfase (03:00) en de stilte; zie `timedatectl list-timezones`
 eenheden: euro's, metrische eenheden en de Nederlandse datumnotatie
 
 toon: Kort maar warm           # of: Kort en zakelijk / Uitgebreid en uitleggend
