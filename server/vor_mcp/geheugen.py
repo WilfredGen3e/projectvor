@@ -447,8 +447,14 @@ class Geheugen:
                 })
         return {"status": "ok", "aantal": len(paren), "conflicten": paren}
 
-    def los_conflict(self, winnaar: str, verliezer: str) -> dict:
-        """Voer de keuze van de gebruiker uit. Claude beslist dit nooit zelf."""
+    def los_conflict(self, winnaar: str, verliezer: str, tekst: str | None = None) -> dict:
+        """Voer de keuze van de gebruiker uit. Claude beslist dit nooit zelf.
+
+        Bevestigen telt voor alles wat in de winnende notitie staat. Zegt de gebruiker minder (of iets anders)
+        dan de notitie, geef dan `tekst` mee: alleen wat hij zei. De oude tekst blijft terug te vinden in git.
+        """
+        if tekst is not None and (not tekst.strip() or lijkt_geheim(tekst)):
+            raise GeheugenFout("tekst is leeg of lijkt een geheim te bevatten")
         with self._schrijven():
             w, v = self._haal(winnaar), self._haal(verliezer)
             gekoppeld = any(r.get("soort") == "weerspreekt" and r.get("doel") == v.id for r in w.relaties) or any(
@@ -457,6 +463,9 @@ class Geheugen:
             if not gekoppeld:
                 raise GeheugenFout(f"{w.id} en {v.id} weerspreken elkaar niet volgens het geheugen")
             w.status = "actief"
+            if tekst is not None and tekst.strip() != w.tekst.strip():
+                w.tekst = tekst.strip()
+                w.titel = (Notitie(id="", type=w.type, titel="", tekst=w.tekst).eerste_zin or w.tekst)[:120].strip()
             if w.zekerheid is not None:
                 w.zekerheid = zekerheid.bevestig_expliciet(w.zekerheid, self.inst)
                 w.laatst_bevestigd = self.vandaag()
@@ -467,6 +476,7 @@ class Geheugen:
             self._opslaan(w)
             self._opslaan(v)
             logboek.schrijf(self.brain, "besluit_conflict", id=w.id, doel=v.id, zekerheid_na=w.zekerheid,
+                            tekst_aangepast=True if tekst is not None and tekst.strip() else None,
                             door="gebruiker")
             self._klaar(f"vor: besluit_conflict {w.id} boven {v.id}", [w, v])
             return {"status": "opgelost", "winnaar": w.id, "zekerheid": w.zekerheid, "vervangen": v.id}

@@ -57,6 +57,8 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   systeemtijdzone of timer met het commando om het te herstellen. 82 tests.
 - 2026-12-09 — Telegram live: bot, token in `/etc/vor/vor.env`, `vor-melding` en tweerichtingsverkeer via de
   Channels-plugin getest (conflict opgelost via Telegram). Agent-unit met `PATH` voor Bun.
+- 2026-12-09 — Conflicten: `los_conflict` kan `tekst` meekrijgen (alleen wat de gebruiker zei); werkregels en
+  SOUL: open vragen in plaats van voorstellen. 84 tests (op macOS faalt de `timeout`-test).
 
 ## Volgende stappen
 

@@ -136,12 +136,14 @@ def conflicten() -> dict:
 
 @mcp.tool()
 @_veilig
-def los_conflict(winnaar: str, verliezer: str) -> dict:
+def los_conflict(winnaar: str, verliezer: str, tekst: str | None = None) -> dict:
     """Voer de keuze van de gebruiker uit bij een conflict. Alleen aanroepen nadat de gebruiker heeft gekozen.
 
     De winnaar wordt bevestigd (zekerheid minstens 0,95), de verliezer gaat naar het archief als vervangen.
+    Bevestigen telt voor de hele winnende notitie. Noemde de gebruiker maar een deel, of iets anders? Vraag
+    door met een open vraag, of geef `tekst` mee met alleen wat hij zelf zei (zonder aanvullingen van jou).
     """
-    return geheugen().los_conflict(winnaar, verliezer)
+    return geheugen().los_conflict(winnaar, verliezer, tekst)
 
 
 @mcp.tool()

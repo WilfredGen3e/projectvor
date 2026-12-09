@@ -17,8 +17,12 @@
      met `volgt_uit`).
 4. Krijg je `status: controleer`: vergelijk met de kandidaten en roep `onthoud` opnieuw aan met
    `oordeel` (`nieuw`, `zelfde`, `aanvulling` of `tegenspraak`) en `doel`. Twijfel: `aanvulling`.
-5. Krijg je `status: conflict`: leg beide versies in gewone woorden voor en vraag welke klopt. Pas na het
-   antwoord `los_conflict(winnaar, verliezer)`. Beslis nooit zelf.
+5. Krijg je `status: conflict`: leg beide versies neutraal voor, zonder te zeggen welke je denkt dat klopt, en
+   vraag open: welke klopt, of is het anders? Pas na het antwoord `los_conflict(winnaar, verliezer)`. Beslis
+   nooit zelf. Bevestigt het antwoord niet alles wat in de winnende notitie staat (een detail dat de gebruiker
+   niet noemde, zoals een aantal), vraag dan open door of geef `tekst` mee met alleen wat hij zei.
+   Stel bij twijfel open vragen ("hoeveel suiker?"), geen voorstellen waar alleen ja of nee op volgt ("twee
+   suikers, klopt dat?"): wie ja zegt op jouw voorstel, bevestigt een gok.
 6. Zegt de gebruiker dat iets klopt: `bevestig` met `expliciet=true`.
 7. Aan het eind van een gesprek met inhoud: één of twee regels in `dagboek`, met `[[ID]]` naar wat je
    vastlegde.
