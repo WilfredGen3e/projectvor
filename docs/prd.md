@@ -108,7 +108,7 @@ Copilot ─────┘     (fase 4–5)                     vor-brain ──
 | F-28 | setup | `vor setup`, `vor apply`, `vor check` (zie §8); werkmap buiten de repo (ADR 0005) | Moet | 0–2 |
 | F-29 | update | `vor update` (fast-forward van `main`, opnieuw installeren, apply, check; `--terug`); nachtelijke controle en melding op de beheerpagina | Moet | 0 |
 | F-30 | agent | Tussentijds onthouden: een hook herinnert elke N beurten (standaard 10) aan `onthoud` en `dagboek`, zodat een dagenlange sessie (Telegram) niet alles tot het einde bewaart | Moet | 2 |
-| F-31 | agent | Relevante kennis per vraag: een hook voert op het bericht `vor zoek` uit en geeft de beste treffers (titel, ID, zekerheid, kort; vaste maximumgrootte) mee aan de context | Zou | 2 |
+| F-31 | agent | Relevante kennis per vraag: een hook zoekt in code op het bericht en geeft het feit zelf mee (één korte regel per treffer, max. 4 treffers en 600 tekens, per sessie één keer, zonder inhoud niets; faalveilig, zelfde kaderfilter; ADR 0008) zodat het model zelf niet hoeft te zoeken | Zou | 2 |
 | F-32 | geheugen | Profiel: een kort overzicht van de gebruiker en zijn omgeving met harde tekengrens, door de slaapfase bijgehouden uit dagboek en kennis; altijd geladen naast `INDEX.md` | Zou | 3 |
 | F-33 | agent | Skill-curator in de slaapfase: skills gaan van actief naar verouderd naar archief, zodat ze zich niet opstapelen; nooit verwijderen, alles in git | Zou | 3 |
 

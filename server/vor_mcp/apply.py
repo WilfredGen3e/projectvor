@@ -87,6 +87,9 @@ def waarden(inst: dict, profiel: dict | None = None) -> dict[str, object]:
         "max_berichten": pro["max_berichten_per_dag"],
         "kaders": "\n".join(f"- `{k}`" for k in kaders),
         "brain": inst["paden"]["brain"],
+        "kennis_per_vraag": "aan" if inst["kennis_per_vraag"] else "uit",
+        "kennis_hook": bool(inst["kennis_per_vraag"]),
+        "geen_kennis_hook": not inst["kennis_per_vraag"],
         "staat": inst["paden"]["staat"],
         "env_map": str(Path(inst["paden"]["env"]).parent),
     }
