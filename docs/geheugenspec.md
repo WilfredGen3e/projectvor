@@ -221,7 +221,7 @@ ingelezen.
 | Inhoud wijzigen | via tool, gelogd | — | ja |
 | Zekerheid, bevestigingen, datums | nooit | alleen hier | via bevestigen/corrigeren |
 | Conflict beslissen | nooit (alleen `los_conflict` na de keuze) | voert uit | altijd |
-| Verwijderen | nooit (wel archiveren) | archiveert | ja |
+| Verwijderen | nooit (wel archiveren); `vergeet(ids, reden)` alleen nadat de gebruiker dat zei | archiveert | ja |
 | `CLAUDE.md` / `config.yaml` | voorstel | — | ja |
 
 Tekst die op een wachtwoord, token of sleutel lijkt, weigert `vor-mcp` altijd.
@@ -252,7 +252,7 @@ de nulmeting bijgesteld.
 
 `VOR_KADERS="gezin,homelab"` beperkt een sessie van `vor-mcp` en de `vor`-opdrachtregel tot die kaders. Een
 notitie buiten het filter bestaat voor die sessie niet: `zoek`, `lees` (ook relaties), `onthoud` (kandidaten, `doel`,
-`volgt_uit`), `bevestig`, `relateer`, `los_conflict`, `conflicten` en de index negeren haar, met dezelfde melding als
+`volgt_uit`), `bevestig`, `relateer`, `los_conflict`, `vergeet`, `conflicten` en de index negeren haar, met dezelfde melding als
 bij een onbekend ID. Dagboek en bronnen kennen geen kader en zijn alleen voor de eigenaar. Niet gezet betekent alles;
 gezet maar leeg betekent niets; een onbekend kader is een fout. `vor index-tekst` maakt de index voor de startcontext
 van zo'n sessie; het volledige `INDEX.md` blijft voor de eigenaar en wordt ook na een schrijfactie van een beperkte

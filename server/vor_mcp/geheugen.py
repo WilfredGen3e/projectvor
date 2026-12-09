@@ -520,6 +520,68 @@ class Geheugen:
             self._klaar(f"vor: besluit_conflict {w.id} boven {v.id}", [w, v])
             return {"status": "opgelost", "winnaar": w.id, "zekerheid": w.zekerheid, "vervangen": v.id}
 
+    def vergeet(self, ids: list[str], reden: str) -> dict:
+        """Zet notities in het archief omdat de gebruiker dat zegt (bijvoorbeeld testinhoud). Nooit op eigen gezag.
+
+        Niets wordt gewist: de notities staan in `archief/` en in git, en komen terug bij een nieuwe bevestiging.
+        Het dagboek en bronnen blijven staan. Een open conflict met een vergeten notitie wordt opgeheven.
+        Notities die nog naar een vergeten notitie verwijzen, komen terug als `verwijzen_nog_naar`: de gebruiker
+        beslist of die ook weg mogen.
+        """
+        if not reden or not reden.strip():
+            raise GeheugenFout("reden ontbreekt: noteer wat de gebruiker zei")
+        if lijkt_geheim(reden):
+            raise GeheugenFout("reden lijkt een geheim te bevatten")
+        ids = list(dict.fromkeys(ids))
+        if not ids:
+            raise GeheugenFout("geen ID's opgegeven")
+        with self._schrijven():
+            notities = [self._haal_zichtbaar(i) for i in ids]
+            for n in notities:
+                if n.type in ("dagboek", "bron"):
+                    raise GeheugenFout(f"{n.id} is een {n.type}; dat blijft staan")
+            weg = {n.id for n in notities}
+            gewijzigd, al_weg = [], []
+            for n in notities:
+                if n.status == "gearchiveerd":
+                    al_weg.append(n.id)
+                    continue
+                n.status = "gearchiveerd"
+                self._opslaan(n)
+                gewijzigd.append(n)
+                logboek.schrijf(self.brain, "vergeet", id=n.id, reden=reden.strip()[:200], door="gebruiker")
+            # Alle levende notities (niet vergeten): weerspreekt staat maar aan één kant, dus kijk naar beide.
+            levend = {}
+            for rij in self.index.alle():
+                if rij["status"] in ("actief", "conflict") and rij["id"] not in weg:
+                    levend[rij["id"]] = Notitie.lees(Path(rij["pad"]))
+            veranderd, verwijzers = set(), []
+            for n in levend.values():
+                naar_weg = [r for r in n.relaties if r.get("doel") in weg]
+                if any(r.get("soort") == "weerspreekt" for r in naar_weg):
+                    n.relaties = [r for r in n.relaties if not (r.get("soort") == "weerspreekt" and r.get("doel") in weg)]
+                    veranderd.add(n.id)
+                if any(r.get("soort") not in ("weerspreekt", "genoemd_in") for r in naar_weg):
+                    verwijzers.append({"id": n.id, "titel": n.titel})
+            nog_in_conflict = set()
+            for n in levend.values():
+                for r in n.relaties:
+                    if r.get("soort") == "weerspreekt" and r.get("doel") in levend:
+                        nog_in_conflict.update({n.id, r["doel"]})
+            for n in levend.values():
+                if n.status == "conflict" and n.id not in nog_in_conflict:
+                    n.status = "actief"
+                    veranderd.add(n.id)
+            for i in sorted(veranderd):
+                self._opslaan(levend[i])
+                gewijzigd.append(levend[i])
+            if gewijzigd:
+                self._klaar(f"vor: vergeet {', '.join(sorted(weg))}", gewijzigd)
+        uit = {"status": "vergeten", "vergeten": sorted(weg - set(al_weg)), "al_gearchiveerd": al_weg}
+        if verwijzers:
+            uit["verwijzen_nog_naar"] = verwijzers
+        return uit
+
     # ------------------------------------------------------------ dagboek
 
     def dagboek(self, actie: str = "lees", tekst: str | None = None, datum: str | None = None) -> dict:
