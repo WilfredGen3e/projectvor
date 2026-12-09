@@ -67,6 +67,8 @@ Verzameld om in één of twee avonden langs te lopen. Niets hiervan blokkeert he
 5. Rechten: Vör mag niet in `/srv/vor-brain` lezen of schrijven buiten de tools om (deny-regels met `//`).
 6. systemd: `vor-agent.service` start Channels in tmux; `vor-slaapfase.timer` draait om 03:00.
 7. `vor check --diep` in de LXC.
+8. Slaapfase met de hand: `vor-nacht`; daarna de beheerpagina openen op poort 8080 (nginx met
+   `htpasswd`) en een export downloaden.
 8. Slaapfase met de hand: `vor-nacht`; daarna de beheerpagina openen op `http://<lxc>:8080` (nginx +
    `htpasswd`) en een export downloaden.
 

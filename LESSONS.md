@@ -4,6 +4,15 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Wat code kan, hoort niet bij het model.** De slaapfase was eerst één grote opdracht aan de archivaris.
+  Nu rekent `vor slaapfase` alles uit en start de archivaris alleen als er inbox of dubbelen zijn. Scheelt
+  elke nacht een sessie op het abonnement.
+- **`.gitignore` bevat ".git".** Een filter op de tekst "/.git" gooit ook `.gitignore` en `.gitkeep` weg;
+  vergelijk op padonderdelen.
+- **Bronnotities horen niet in zoekresultaten.** Ze leken op kennis ("printer" in een URL); `zoek` slaat
+  type `bron` nu over.
+- **Grote bewerkscripts met veel losse vervangingen falen halverwege** en dan is de helft al gecommit.
+  Voortaan eerst `git diff --stat` bekijken vóór de commit.
 - **Tests gingen lokaal goed en in CI fout:** `vor check` vond in CI geen Claude Code. Voortaan in tests nooit
   afhangen van wat er op de machine staat (monkeypatch), en vóór het mergen de CI-uitslag afwachten.
 - **Een attribuut en een methode met dezelfde naam (`Index.pad`) botsen stil.** Pas bij gebruik viel het op
