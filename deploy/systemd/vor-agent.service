@@ -6,7 +6,8 @@ Wants=network-online.target
 [Service]
 Type=forking
 User=vor
-WorkingDirectory=/home/vor/vor
+# Werkmap die `vor apply` maakt; bewust buiten de repo (zie server/vor_mcp/apply.py).
+WorkingDirectory=/home/vor/runtime
 EnvironmentFile=/etc/vor/vor.env
 Environment=VOR_BRAIN=/srv/vor-brain
 # Channels is een interactieve sessie; tmux geeft hem een terminal.

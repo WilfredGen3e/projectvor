@@ -1,6 +1,6 @@
 # vor.yaml — de enige plek waar je Vör instelt.
-# Kopieer naar vor.yaml (dat bestand staat in .gitignore) of laat `vor setup` het voor je maken.
-# Daarna: `vor apply` genereert alle andere configuratie.
+# Laat `vor setup` dit bestand maken, of kopieer het naar vor.yaml in de root van de repo
+# (dat bestand staat in .gitignore). Daarna: `vor apply` genereert alle andere configuratie.
 
 naam: Alex                     # hoe Vör je aanspreekt
 taal: Nederlands
@@ -25,10 +25,15 @@ kaders:                        # onderwerpsgebieden van je geheugen
 
 proactief:
   telegram: false              # pas aan als je een bot-token hebt (vor setup vraagt erom)
-  briefing: "07:00"
+  briefing: "07:00"            # tijden altijd tussen aanhalingstekens
   stilte: ["21:00", "07:00"]
   max_berichten_per_dag: 3
 
 koppelingen:                   # externe MCP-servers; standaard uit
   github: false
   home_assistant: false
+
+paden:                         # standaarden voor de LXC; alleen aanpassen als je weet waarom
+  brain: /srv/vor-brain        # het geheugen (blijft op de LXC, nooit in git-remote)
+  runtime: /home/vor/runtime   # werkmap van Vör; gegenereerd door `vor apply`, buiten de repo
+  env: /etc/vor/vor.env        # geheimen, rechten 600

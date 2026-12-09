@@ -1,0 +1,166 @@
+"""vor.yaml: de instellingen van de gebruiker. Laden, aanvullen met standaarden en controleren.
+
+Dit is iets anders dan `config.py`, dat de geheugeninstellingen in `<brain>/.vor/config.yaml` leest.
+"""
+
+from __future__ import annotations
+
+import copy
+import os
+import re
+from pathlib import Path
+
+import yaml
+
+TOON_OPTIES = ["Kort maar warm", "Kort en zakelijk", "Uitgebreid en uitleggend"]
+TEGENSPRAAK_OPTIES = ["altijd", "belangrijk", "op_verzoek"]
+
+STANDAARD: dict = {
+    "naam": "",
+    "taal": "Nederlands",
+    "eenheden": "euro's, metrische eenheden en de Nederlandse datumnotatie",
+    "toon": "Kort maar warm",
+    "tegenspraak": "altijd",
+    "over_gebruiker": "",
+    "werkwijze": {
+        "stap_voor_stap": True,
+        "eerlijk_over_onzekerheid": True,
+        "verbanden_leggen": True,
+        "avond_formaat": False,
+    },
+    "kaders": ["gezin", "homelab", "huis_sport_hobby"],
+    "proactief": {
+        "telegram": False,
+        "briefing": "07:00",
+        "stilte": ["21:00", "07:00"],
+        "max_berichten_per_dag": 3,
+    },
+    "koppelingen": {"github": False, "home_assistant": False},
+    "paden": {
+        "brain": "/srv/vor-brain",
+        "runtime": "/home/vor/runtime",
+        "env": "/etc/vor/vor.env",
+    },
+}
+
+_TIJD = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+_KADER = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+
+
+class OngeldigeInstellingen(ValueError):
+    """vor.yaml klopt niet. `fouten` bevat één regel per probleem."""
+
+    def __init__(self, fouten: list[str]):
+        self.fouten = fouten
+        super().__init__("; ".join(fouten))
+
+
+def standaard_pad() -> Path:
+    """$VOR_CONFIG, anders vor.yaml in de root van de repo (staat in .gitignore)."""
+    if os.environ.get("VOR_CONFIG"):
+        return Path(os.environ["VOR_CONFIG"])
+    repo = Path(os.environ["VOR_REPO"]) if os.environ.get("VOR_REPO") else Path(__file__).resolve().parents[2]
+    return repo / "vor.yaml"
+
+
+def _samenvoegen(basis: dict, eigen: dict) -> dict:
+    uit = copy.deepcopy(basis)
+    for sleutel, waarde in (eigen or {}).items():
+        if isinstance(waarde, dict) and isinstance(uit.get(sleutel), dict):
+            uit[sleutel] = _samenvoegen(uit[sleutel], waarde)
+        else:
+            uit[sleutel] = waarde
+    return uit
+
+
+def aanvullen(eigen: dict | None) -> dict:
+    """Vul ontbrekende waarden aan met de standaarden."""
+    return _samenvoegen(STANDAARD, eigen or {})
+
+
+def controleer(inst: dict) -> list[str]:
+    """Geef een lijst met fouten terug (leeg = in orde)."""
+    fouten: list[str] = []
+    onbekend = set(inst) - set(STANDAARD)
+    if onbekend:
+        fouten.append(f"onbekende sleutel(s): {', '.join(sorted(onbekend))}")
+
+    if not isinstance(inst.get("naam"), str) or not inst["naam"].strip():
+        fouten.append("naam: vul in hoe Vör je moet aanspreken")
+    for veld in ("taal", "eenheden", "toon", "over_gebruiker"):
+        if not isinstance(inst.get(veld), str):
+            fouten.append(f"{veld}: moet tekst zijn")
+    if inst.get("tegenspraak") not in TEGENSPRAAK_OPTIES:
+        fouten.append(f"tegenspraak: kies uit {', '.join(TEGENSPRAAK_OPTIES)}")
+
+    werkwijze = inst.get("werkwijze")
+    if not isinstance(werkwijze, dict) or not all(isinstance(v, bool) for v in werkwijze.values()):
+        fouten.append("werkwijze: elke optie moet true of false zijn")
+    elif set(werkwijze) - set(STANDAARD["werkwijze"]):
+        fouten.append(f"werkwijze: onbekende optie(s) {', '.join(sorted(set(werkwijze) - set(STANDAARD['werkwijze'])))}")
+
+    kaders = inst.get("kaders")
+    if not isinstance(kaders, list) or not kaders:
+        fouten.append("kaders: geef minstens één kader op")
+    else:
+        for k in kaders:
+            if not isinstance(k, str) or not _KADER.match(k):
+                fouten.append(f"kaders: '{k}' mag alleen kleine letters, cijfers en _ bevatten")
+        if len(set(kaders)) != len(kaders):
+            fouten.append("kaders: dubbele namen")
+
+    pro = inst.get("proactief") or {}
+    if not isinstance(pro.get("telegram"), bool):
+        fouten.append("proactief.telegram: moet true of false zijn")
+    if not isinstance(pro.get("briefing"), str) or not _TIJD.match(pro["briefing"]):
+        fouten.append('proactief.briefing: gebruik UU:MM tussen aanhalingstekens, bijv. "07:00"')
+    stilte = pro.get("stilte")
+    if (
+        not isinstance(stilte, list)
+        or len(stilte) != 2
+        or not all(isinstance(t, str) and _TIJD.match(t) for t in stilte)
+    ):
+        fouten.append('proactief.stilte: gebruik ["UU:MM", "UU:MM"] met aanhalingstekens, bijv. ["21:00", "07:00"]')
+    m = pro.get("max_berichten_per_dag")
+    if not isinstance(m, int) or isinstance(m, bool) or not 0 <= m <= 20:
+        fouten.append("proactief.max_berichten_per_dag: geheel getal van 0 t/m 20")
+
+    for k, v in (inst.get("koppelingen") or {}).items():
+        if not isinstance(v, bool):
+            fouten.append(f"koppelingen.{k}: moet true of false zijn")
+
+    for k, v in (inst.get("paden") or {}).items():
+        if not isinstance(v, str) or not v.startswith("/"):
+            fouten.append(f"paden.{k}: moet een absoluut pad zijn")
+    return fouten
+
+
+def laad(pad: str | Path | None = None) -> dict:
+    """Laad vor.yaml, vul aan en controleer. Gooit OngeldigeInstellingen bij fouten."""
+    bestand = Path(pad) if pad else standaard_pad()
+    if not bestand.exists():
+        raise FileNotFoundError(f"{bestand} bestaat niet; maak het met `vor setup`")
+    try:
+        eigen = yaml.safe_load(bestand.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as e:
+        raise OngeldigeInstellingen([f"{bestand} is geen geldige YAML: {e}"]) from e
+    if not isinstance(eigen, dict):
+        raise OngeldigeInstellingen([f"{bestand} moet sleutels en waarden bevatten"])
+    inst = aanvullen(eigen)
+    fouten = controleer(inst)
+    if fouten:
+        raise OngeldigeInstellingen(fouten)
+    return inst
+
+
+def opslaan(inst: dict, pad: str | Path) -> None:
+    """Schrijf vor.yaml (alleen geldige instellingen)."""
+    fouten = controleer(inst)
+    if fouten:
+        raise OngeldigeInstellingen(fouten)
+    kop = (
+        "# vor.yaml — de enige plek waar je Vör instelt (zie vor.yaml.example voor uitleg).\n"
+        "# Na wijzigen: `vor apply`.\n\n"
+    )
+    tekst = yaml.safe_dump(inst, allow_unicode=True, sort_keys=False, width=1000)
+    Path(pad).write_text(kop + tekst, encoding="utf-8")

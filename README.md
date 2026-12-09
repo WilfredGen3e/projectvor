@@ -7,7 +7,28 @@ Claude-abonnement in een lichte LXC op het Proxmox-cluster, met een eigen geheug
 
 ## Status
 
-Geraamte (fase 0). Nog niets werkt end-to-end; de tools van `vor-mcp` zijn stubs.
+Fase 0. Installeren en instellen werken (`install.sh`, `vor setup`, `vor apply`, `vor check`); de
+geheugentools van `vor-mcp` zijn nog stubs. Zie [`PROGRESS.md`](PROGRESS.md).
+
+## Installeren (in de LXC, als gebruiker `vor`)
+
+```bash
+git clone https://github.com/<jouw-account>/projectvor.git ~/vor
+cd ~/vor && ./install.sh
+```
+
+`install.sh` installeert de tools en start de wizard (`vor setup`). De wizard test eerst of Claude werkt,
+vraagt daarna een paar dingen (snel of uitgebreid) en maakt dan de brain, de werkmap en de geheimen aan.
+
+| Commando | Wat het doet |
+| --- | --- |
+| `vor setup` | Wizard; kan altijd opnieuw (behouden, nalopen of opnieuw beginnen) |
+| `vor apply` | Maakt de werkmap van Vör opnieuw uit `vor.yaml` (`--droog`, `--diff`) |
+| `vor check` | Controleert de installatie (`--diep` test ook de Claude-login) |
+| `vor over` | Wat is Vör? |
+
+Alles wat je instelt staat in één bestand: `vor.yaml` (zie [`vor.yaml.example`](vor.yaml.example)). Vör
+draait vanuit een gegenereerde werkmap buiten de repo ([ADR 0005](docs/adr/0005-runtime-map-buiten-de-repo.md)).
 
 ## Mappen
 
@@ -37,8 +58,4 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Koppelen aan Claude Code (stdio, fase 1):
-
-```bash
-claude mcp add vor -- /pad/naar/vor/server/.venv/bin/vor-mcp
-```
+Koppelen aan Claude Code gebeurt automatisch: `vor apply` zet een `.mcp.json` in de werkmap.

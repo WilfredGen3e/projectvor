@@ -16,7 +16,8 @@ id vor &>/dev/null || useradd --create-home --shell /bin/bash vor
 
 # Mappen
 install -d -o vor -g vor -m 700 /srv/vor-brain /var/lib/vor
-install -d -m 750 /etc/vor
+# Geheimen: alleen vor (en root) mag erbij; `vor setup` schrijft hier vor.env met rechten 600.
+install -d -o vor -g vor -m 700 /etc/vor
 install -d -o vor -g www-data -m 750 /var/www/vor
 
 cat <<'EOF'
@@ -28,5 +29,11 @@ Basis staat. Verder als gebruiker vor:
   curl -fsSL https://bun.sh/install | bash                       # nodig voor de Telegram-plugin
   ~/.local/bin/claude setup-token                                 # inloggen met je abonnement
 
-Dan de repo clonen naar ~/vor en server/ installeren (zie README).
+  git clone https://github.com/<jouw-account>/projectvor.git ~/vor
+  cd ~/vor && ./install.sh                                         # installeert en start de wizard
+
+Daarna als root de services aanzetten:
+
+  cp ~vor/vor/deploy/systemd/vor-*.{service,timer} /etc/systemd/system/
+  systemctl daemon-reload && systemctl enable --now vor-agent.service vor-slaapfase.timer
 EOF
