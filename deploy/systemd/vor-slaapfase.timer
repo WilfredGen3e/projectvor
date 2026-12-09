@@ -1,8 +1,8 @@
 [Unit]
-Description=Vör slaapfase elke nacht om 03:00
+Description=Vör slaapfase elke nacht om 03:00 (Nederlandse tijd)
 
 [Timer]
-OnCalendar=*-*-* 03:00:00
+OnCalendar=*-*-* 03:00:00 Europe/Amsterdam
 Persistent=true
 
 [Install]
