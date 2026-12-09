@@ -4,6 +4,10 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **In een niet-vertrouwde map negeert Claude Code de `allow`-regels uit `settings.json`** (de `deny`-regels
+  blijven gelden). Een nieuwe profielmap is nooit interactief goedgekeurd, dus in `claude -p` werden de
+  geheugentools geweigerd. De brug geeft de toegestane tools daarom mee met `--allowedTools` (getest: werkt
+  zonder vertrouwensdialoog) en raakt `~/.claude.json` niet aan.
 - **Claude Code laadt `CLAUDE.md` van alle mappen boven de werkmap.** Een profielmap in of onder de werkmap van
   de eigenaar zou diens werkregels (met alle kaders) erven. Profielmappen staan daarom los ervan
   (`paden.profielen`) en `vor apply` weigert een pad erbinnen.

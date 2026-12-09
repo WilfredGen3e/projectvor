@@ -69,6 +69,8 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — Brug, stap 2: profielen in `vor.yaml` (`vor profiel lijst|toevoegen|verwijder`, wizard uitgebreid);
   `vor apply` maakt per profiel een eigen werkmap (`paden.profielen`) met eigen werkregels, alleen de
   toegestane kaders, `VOR_KADERS`, alleen geheugentools, zonder dagboek, specialisten, web of Telegram-plugin.
+- 2026-12-09 — Profiel `gezin` getest op de LXC met een echte sessie: alleen dat kader in werkregels en index,
+  Bash en dagboek geweigerd, geen tweede Telegram-lezer. De brug moet `--allowedTools` meegeven (zie LESSONS).
 
 ## Volgende stappen
 
