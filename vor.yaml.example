@@ -30,6 +30,12 @@ proactief:
   stilte: ["21:00", "07:00"]
   max_berichten_per_dag: 3
 
+profielen: {}                  # extra profielen naast jezelf; elk ziet alleen de kaders die je kiest, bijvoorbeeld:
+#  gezin:
+#    naam: Gezin                 # hoe Vör dit profiel aanspreekt
+#    kaders: [gezin]             # alleen deze kaders; dagboek, werkmap en web zijn er niet
+# Maak ze met `vor profiel toevoegen` of in `vor setup` (uitgebreid), daarna `vor apply`.
+
 koppelingen:                   # externe MCP-servers; standaard uit
   github: false
   home_assistant: false
@@ -39,3 +45,4 @@ paden:                         # standaarden voor de LXC; alleen aanpassen als j
   runtime: /home/vor/runtime   # werkmap van Vör; gegenereerd door `vor apply`, buiten de repo
   env: /etc/vor/vor.env        # geheimen, rechten 600
   beheer: /var/www/vor         # beheerpagina en exports (nginx, alleen thuisnetwerk)
+  profielen: /home/vor/profielen  # een werkmap per extra profiel; los van runtime (anders erft hij de werkregels)

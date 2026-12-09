@@ -4,6 +4,11 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Claude Code laadt `CLAUDE.md` van alle mappen boven de werkmap.** Een profielmap in of onder de werkmap van
+  de eigenaar zou diens werkregels (met alle kaders) erven. Profielmappen staan daarom los ervan
+  (`paden.profielen`) en `vor apply` weigert een pad erbinnen.
+- **Een plugin op gebruikersniveau draait in elke sessie mee.** De Telegram-plugin hoort alleen in de agent van
+  de eigenaar; in beperkte profielen staat hij uitgezet (`enabledPlugins`), anders lezen twee sessies één bot.
 - **Een filter moet elke leesroute dekken, niet alleen `zoek`.** Bij het kaderfilter lekte kennis eerst langs
   vijf andere wegen: de kandidaten van `onthoud`, relaties in `lees`, `conflicten`, het dagboek en `INDEX.md`
   (dat de SessionStart-hook inlas). En een beperkte sessie die schrijft herschrijft `INDEX.md`; dat moet

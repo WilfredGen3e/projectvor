@@ -37,17 +37,23 @@ STANDAARD: dict = {
         "stilte": ["21:00", "07:00"],
         "max_berichten_per_dag": 3,
     },
+    # Extra profielen naast de eigenaar (`ik`, altijd alle kaders). Elk profiel: naam, kaders, optioneel toon,
+    # taal en over. Wie bij welk profiel hoort, staat niet hier maar in de koppelingen (ADR 0007).
+    "profielen": {},
     "koppelingen": {"github": False, "home_assistant": False},
     "paden": {
         "brain": "/srv/vor-brain",
         "runtime": "/home/vor/runtime",
         "env": "/etc/vor/vor.env",
         "beheer": "/var/www/vor",
+        "profielen": "/home/vor/profielen",  # een werkmap per extra profiel, bewust los van `runtime`
     },
 }
 
 _TIJD = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 _KADER = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+_PROFIEL = re.compile(r"^[a-z][a-z0-9_]{0,29}$")
+PROFIEL_SLEUTELS = {"naam", "kaders", "toon", "taal", "over"}
 
 
 class OngeldigeInstellingen(ValueError):
@@ -132,6 +138,8 @@ def controleer(inst: dict) -> list[str]:
     if not isinstance(m, int) or isinstance(m, bool) or not 0 <= m <= 20:
         fouten.append("proactief.max_berichten_per_dag: geheel getal van 0 t/m 20")
 
+    fouten.extend(controleer_profielen(inst.get("profielen"), inst.get("kaders")))
+
     for k, v in (inst.get("koppelingen") or {}).items():
         if not isinstance(v, bool):
             fouten.append(f"koppelingen.{k}: moet true of false zijn")
@@ -139,6 +147,39 @@ def controleer(inst: dict) -> list[str]:
     for k, v in (inst.get("paden") or {}).items():
         if not isinstance(v, str) or not v.startswith("/"):
             fouten.append(f"paden.{k}: moet een absoluut pad zijn")
+    return fouten
+
+
+def controleer_profielen(profielen, kaders) -> list[str]:
+    if profielen is None:
+        return []
+    if not isinstance(profielen, dict):
+        return ["profielen: moet een lijst met profielen zijn (naam: {naam, kaders})"]
+    fouten = []
+    for sleutel, p in profielen.items():
+        if not isinstance(sleutel, str) or not _PROFIEL.match(sleutel):
+            fouten.append(f"profielen.{sleutel}: gebruik een korte naam met kleine letters, cijfers en _")
+            continue
+        if sleutel == "ik":
+            fouten.append("profielen.ik: `ik` is de eigenaar en bestaat al; kies een andere naam")
+            continue
+        if not isinstance(p, dict):
+            fouten.append(f"profielen.{sleutel}: moet naam en kaders bevatten")
+            continue
+        if set(p) - PROFIEL_SLEUTELS:
+            fouten.append(f"profielen.{sleutel}: onbekende sleutel(s) {', '.join(sorted(set(p) - PROFIEL_SLEUTELS))}")
+        if not isinstance(p.get("naam"), str) or not p["naam"].strip():
+            fouten.append(f"profielen.{sleutel}.naam: vul in hoe Vör dit profiel aanspreekt")
+        pk = p.get("kaders")
+        if not isinstance(pk, list) or not pk:
+            fouten.append(f"profielen.{sleutel}.kaders: geef minstens één kader op")
+        elif isinstance(kaders, list):
+            onbekend = [k for k in pk if k not in kaders]
+            if onbekend:
+                fouten.append(f"profielen.{sleutel}.kaders: onbekend kader {', '.join(map(str, onbekend))}")
+        for veld in ("toon", "taal", "over"):
+            if veld in p and not isinstance(p[veld], str):
+                fouten.append(f"profielen.{sleutel}.{veld}: moet tekst zijn")
     return fouten
 
 

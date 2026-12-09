@@ -169,6 +169,7 @@ def vragen(v: Vrager, huidig: dict, *, uitgebreid: bool) -> dict:
                 inst["kaders"] = kaders
                 break
             v.zeg("  Gebruik korte namen met letters, cijfers en _, bijvoorbeeld: gezin, homelab")
+        inst["profielen"] = vraag_profielen(v, inst)
 
     v.zeg("\n5. Telegram" if uitgebreid else "\n3. Telegram")
     pro = copy.deepcopy(huidig["proactief"])
@@ -196,6 +197,33 @@ def vragen(v: Vrager, huidig: dict, *, uitgebreid: bool) -> dict:
     return inst
 
 
+def vraag_profielen(v: Vrager, inst: dict) -> dict:
+    """Extra profielen naast jezelf, bijvoorbeeld voor het gezin. Elk ziet alleen de kaders die je kiest."""
+    profielen = copy.deepcopy(inst.get("profielen") or {})
+    if profielen:
+        v.zeg("  Bestaande profielen: " + ", ".join(f"{k} ({', '.join(p['kaders'])})" for k, p in profielen.items()))
+    while v.jn("  Wil je een extra profiel toevoegen (bijvoorbeeld voor het gezin)? Dat ziet alleen de kaders die je kiest",
+               False):
+        while True:
+            sleutel = v.tekst("  Korte naam van het profiel (bijv. gezin)", "").strip().lower()
+            if not re.match(r"^[a-z][a-z0-9_]{0,29}$", sleutel) or sleutel == "ik":
+                v.zeg("  Gebruik een korte naam met kleine letters, cijfers en _ (niet 'ik').")
+            elif sleutel in profielen:
+                v.zeg("  Die naam bestaat al.")
+            else:
+                break
+        naam = v.tekst("  Hoe spreekt Vör dit profiel aan?", sleutel.capitalize(), verplicht=True)
+        while True:
+            tekst = v.tekst(f"  Welke kaders mag dit profiel zien? Kies uit: {', '.join(inst['kaders'])}", "")
+            gekozen = [k.strip() for k in tekst.split(",") if k.strip()]
+            if gekozen and all(k in inst["kaders"] for k in gekozen):
+                break
+            v.zeg("  Kies minstens één kader uit de lijst.")
+        profielen[sleutel] = {"naam": naam, "kaders": gekozen}
+        v.zeg("  Een chat koppel je daarna met `vor profiel koppel` (komt in de volgende stap).")
+    return profielen
+
+
 def vraag_geheimen(v: Vrager, inst: dict, bestaand: dict[str, str]) -> dict[str, str]:
     if not inst["proactief"]["telegram"]:
         return {}
@@ -216,6 +244,8 @@ def samenvatting(inst: dict) -> list[str]:
         f"  Tijdzone:    {inst['tijdzone']}",
         f"  Toon:        {inst['toon']} (tegenspraak: {inst['tegenspraak']})",
         f"  Kaders:      {', '.join(inst['kaders'])}",
+        *([f"  Profielen:   " + "; ".join(f"{k} ({', '.join(p['kaders'])})" for k, p in inst["profielen"].items())]
+          if inst["profielen"] else []),
         f"  Telegram:    {'aan' if pro['telegram'] else 'uit'}",
     ]
     if pro["telegram"]:
