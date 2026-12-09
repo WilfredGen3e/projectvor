@@ -4,6 +4,8 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **`gh pr create` werkt niet vanuit Claude-sessies (GraphQL geblokkeerd).** Voortaan PR's openen via de
+  REST API: `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -f body=…`.
 - **MCP SDK 2.x heeft FastMCP hernoemd.** `from mcp.server.fastmcp import FastMCP` bestaat niet meer; het is
   `from mcp.server.mcpserver import MCPServer`. Voortaan: versie vastzetten (`mcp>=2.3,<3`) en bij een
   nieuwe major eerst de API controleren.
