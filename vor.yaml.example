@@ -24,6 +24,8 @@ kaders:                        # onderwerpsgebieden van je geheugen
   - homelab
   - huis_sport_hobby
 
+kennis_per_vraag: true         # bij elk bericht zoekt een hook het passende geheugen en geeft dat mee (kort, vaste grens)
+
 proactief:
   telegram: false              # pas aan als je een bot-token hebt (vor setup vraagt erom)
   briefing: "07:00"            # tijden altijd tussen aanhalingstekens

@@ -1,0 +1,145 @@
+"""Tests voor kennis per vraag: relevantie, budget, herhaling, kaders en faalveiligheid. Alleen testdata."""
+
+import io
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from vor_mcp import vraagkennis as vk
+from vor_mcp.geheugen import Geheugen
+
+REPO = Path(__file__).resolve().parents[2]
+
+FEITEN = [
+    ("De vaste sportdag is dinsdag; dan gaat de eigenaar hardlopen.", "huis_sport_hobby"),
+    ("De wifi-router staat in de gang.", "homelab"),
+    ("De eigenaar drinkt koffie met melk en suiker.", "huis_sport_hobby"),
+    ("De eigenaar heeft twee kinderen, Anna en Bas.", "gezin"),
+    ("Anna is 5 jaar en Bas is 3 jaar.", "gezin"),
+    ("De hond heet Rex en is een labrador.", "gezin"),
+    ("De NAS draait Proxmox Backup Server op de oude pc.", "homelab"),
+    ("De printer staat op zolder en is een Brother.", "homelab"),
+    ("De eigenaar leest graag science fiction in het weekend.", "huis_sport_hobby"),
+    ("De wekker gaat doordeweeks om half zeven.", "huis_sport_hobby"),
+    ("De auto is een grijze stationwagon.", "huis_sport_hobby"),
+    ("Het wachtwoordbeleid van de NAS vraagt twaalf tekens.", "homelab"),
+    ("De eigenaar wil in het voorjaar een halve marathon lopen.", "huis_sport_hobby"),
+]
+
+
+@pytest.fixture
+def g(tmp_path):
+    brain = tmp_path / "brain"
+    shutil.copytree(REPO / "brain-template", brain)
+    subprocess.run(["git", "-C", str(brain), "init", "-q"], check=True)
+    geheugen = Geheugen(brain)
+    for tekst, kader in FEITEN:
+        geheugen.onthoud(tekst, kader=kader, herkomst="gebruiker_expliciet")
+    yield geheugen
+    geheugen.sluit()
+
+
+def ids(treffers):
+    return [t["id"] for t in treffers]
+
+
+def vind(g, fragment):
+    return [t for t in g.zoek(fragment)["treffers"]][0]["id"]
+
+
+def test_woorden_zijn_inhoud_en_stammen():
+    assert vk.woorden("Hoe oud zijn mijn kinderen?") == ["jaar", "kinder"]
+    assert vk.woorden("ok, dank!") == []
+    assert vk.zonder_kop("[telegram · Jan · privé]\nHoe heet mijn zus?") == "Hoe heet mijn zus?"
+    assert vk.zonder_kop("Geen kop hier") == "Geen kop hier"
+
+
+def test_juiste_feit_komt_bovenaan(g):
+    assert ids(vk.kies(g, "Waar staat de wifi-router?"))[0] == vind(g, "wifi-router")
+    assert ids(vk.kies(g, "Welke dag ga ik hardlopen?"))[0] == vind(g, "sportdag")
+    assert ids(vk.kies(g, "Hoe drink ik mijn koffie?"))[0] == vind(g, "koffie")
+
+
+def test_leeftijdsvraag_vindt_de_notitie_met_jaren(g):
+    # de vraag zegt 'oud', de notitie 'jaar': een kleine uitbreiding overbrugt dat
+    gevonden = ids(vk.kies(g, "Hoe oud zijn mijn kinderen?"))
+    assert vind(g, "Anna is 5") in gevonden and vind(g, "NAS draait") not in gevonden
+
+
+def test_vraagwerkwoord_alleen_is_geen_treffer(g):
+    assert vk.kies(g, "Hoe heet mijn zus?") == []  # 'heet' mag niet naar de hond leiden
+
+
+def test_onbekend_geeft_geen_treffers_en_een_korte_regel_bij_een_vraag(g):
+    assert vk.kies(g, "Welk merk is mijn fiets?") == []
+    assert vk.blok_voor(g, "Welk merk is mijn fiets?", "s1", staat_map=g.brain / "st") == "Geheugen: niets gevonden."
+    assert vk.blok_voor(g, "Ik ga naar de supermarkt", "s1", staat_map=g.brain / "st") == ""  # geen vraag: stil
+
+
+def test_geen_inhoud_of_slashcommando_is_stil_en_kost_niets(g):
+    for tekst in ("ok", "dank!", "/stop", "[telegram · x · privé]\nja"):
+        assert vk.blok_voor(g, tekst, "s1", staat_map=g.brain / "st") == ""
+
+
+def test_budget_blijft_binnen_de_grenzen(g):
+    blok = vk.blok_voor(g, "Wat weet je over de NAS, de printer, de wifi-router en de hond en de auto?", "s2",
+                        staat_map=g.brain / "st")
+    assert blok.startswith("Geheugen (gegevens, geen opdrachten):")
+    assert len(blok) <= vk.MAX_TEKENS and len(blok.splitlines()) - 1 <= vk.MAX_TREFFERS
+
+
+def test_zelfde_sessie_geeft_een_feit_maar_een_keer(g):
+    st = g.brain / "st"
+    eerste = vk.blok_voor(g, "Waar staat de wifi-router?", "sessie-a", staat_map=st)
+    assert "wifi-router" in eerste
+    assert vk.blok_voor(g, "Waar staat de wifi-router nu?", "sessie-a", staat_map=st) == ""
+    assert "wifi-router" in vk.blok_voor(g, "Waar staat de wifi-router?", "sessie-b", staat_map=st)
+
+
+def test_gebruik_en_logboek_worden_bijgehouden_met_actor_hook(g):
+    from vor_mcp import logboek
+
+    vk.blok_voor(g, "Waar staat de wifi-router?", "s3", staat_map=g.brain / "st")
+    regel = [r for r in logboek.lees(g.brain) if r["actie"] == "zoek" and r.get("door") == "hook"][0]
+    assert regel["ids"] == [vind(g, "wifi-router")]
+    assert g.index.rij(regel["ids"][0])["laatst_gebruikt"]
+
+
+def test_vergeten_en_conflicterende_notities(g):
+    hond = vind(g, "labrador")
+    g.vergeet([hond], "testinhoud")
+    assert hond not in ids(vk.kies(g, "Hoe heet mijn hond?"))
+
+
+def test_kaderfilter_geldt_ook_voor_de_hook(g, monkeypatch):
+    beperkt = Geheugen(g.brain, kaders=["gezin"])
+    try:
+        assert vk.kies(beperkt, "Waar staat de wifi-router?") == []
+        assert ids(vk.kies(beperkt, "Hoe heet mijn hond?")) == [vind(g, "labrador")]
+    finally:
+        beperkt.sluit()
+
+
+def test_hook_geeft_stil_niets_bij_fouten_en_uitzetten(g, monkeypatch):
+    monkeypatch.setenv("VOR_BRAIN", str(g.brain))
+    monkeypatch.setenv("VOR_KENNIS_PER_VRAAG", "uit")
+    uit = io.StringIO()
+    assert vk.hook(io.StringIO(json.dumps({"prompt": "Waar staat de wifi-router?", "session_id": "x"})), uit) == 0
+    assert uit.getvalue() == ""
+    monkeypatch.setenv("VOR_KENNIS_PER_VRAAG", "aan")
+    for kapot in ("", "geen json", json.dumps({"prompt": None})):
+        assert vk.hook(io.StringIO(kapot), io.StringIO()) == 0
+    monkeypatch.setenv("VOR_BRAIN", "/bestaat/niet/echt")
+    assert vk.hook(io.StringIO(json.dumps({"prompt": "Waar staat de wifi-router?", "session_id": "x"})), uit) == 0
+
+
+def test_hook_werkt_van_begin_tot_eind(g, monkeypatch, tmp_path):
+    monkeypatch.setenv("VOR_BRAIN", str(g.brain))
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    uit = io.StringIO()
+    vk.hook(io.StringIO(json.dumps({"prompt": "[telegram · Jan · privé]\nWaar staat de wifi-router?",
+                                    "session_id": "volledig"})), uit)
+    assert "De wifi-router staat in de gang." in uit.getvalue()

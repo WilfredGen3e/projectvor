@@ -101,6 +101,10 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — Nulmeting gedraaid (12 vragen, 12/12 goed, zoeken 7/9 op plaats 1) en `vor toets` legt nu het verbruik per
   vraag vast (beurten, tokens, kosten uit de JSON van `claude -p`) en een `--label`, zodat A en later de profielkaart
   op tokengebruik vergeleken kunnen worden.
+- 2026-12-09 — Kennis per vraag (F-31, ADR 0008): `UserPromptSubmit`-hook `vor-hook` met het feit zelf, max. 4 treffers en
+  600 tekens, per sessie één keer, faalveilig, zelfde kaderfilter; schakelaar `kennis_per_vraag` in `vor.yaml`;
+  werkregels zeggen dat het blok al in de context staat. Uitgangssituatie op de LXC: 3,2 beurten, ~300 uitvoertokens,
+  $0,014 per vraag. 16 tests. Standaard aan na meting op de LXC (zie hieronder als dat is afgerond).
 
 ## Volgende stappen
 

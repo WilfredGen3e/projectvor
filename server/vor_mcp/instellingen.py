@@ -31,6 +31,8 @@ STANDAARD: dict = {
         "avond_formaat": False,
     },
     "kaders": ["gezin", "homelab", "huis_sport_hobby"],
+    # F-31: bij elk bericht zoekt een hook het passende geheugen op en geeft dat mee (kort, met vaste grens).
+    "kennis_per_vraag": True,
     "proactief": {
         "telegram": False,
         "briefing": "07:00",
@@ -122,6 +124,9 @@ def controleer(inst: dict) -> list[str]:
                 fouten.append(f"kaders: '{k}' mag alleen kleine letters, cijfers en _ bevatten")
         if len(set(kaders)) != len(kaders):
             fouten.append("kaders: dubbele namen")
+
+    if not isinstance(inst.get("kennis_per_vraag"), bool):
+        fouten.append("kennis_per_vraag: moet true of false zijn")
 
     pro = inst.get("proactief") or {}
     if not isinstance(pro.get("telegram"), bool):

@@ -105,16 +105,36 @@ def test_opslaan_en_laden_geven_hetzelfde(tmp_path, inst):
 # ---------------------------------------------------------------- apply
 
 
+def test_kennis_per_vraag_staat_aan_en_is_uit_te_zetten(inst, paden):
+    Path(paden["brain"], ".vor").mkdir(parents=True)
+    runtime = Path(paden["runtime"])
+    apply_mod.voer_uit(apply_mod.maak_plan(inst, REPO))
+    settings = json.loads((runtime / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert settings["env"]["VOR_KENNIS_PER_VRAAG"] == "aan"
+    assert settings["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"].endswith("hooks/prompt.sh")
+    assert settings["hooks"]["UserPromptSubmit"][0]["hooks"][0]["timeout"] <= 10
+    assert "staat het geheugen dat erbij past al in je context" in (runtime / "CLAUDE.md").read_text(encoding="utf-8")
+    assert stat.S_IMODE((runtime / ".claude" / "hooks" / "prompt.sh").stat().st_mode) == 0o755
+
+    inst["kennis_per_vraag"] = False
+    apply_mod.voer_uit(apply_mod.maak_plan(inst, REPO))
+    settings = json.loads((runtime / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    assert settings["env"]["VOR_KENNIS_PER_VRAAG"] == "uit"
+    claude = (runtime / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "staat het geheugen dat erbij past" not in claude and "eerst `zoek` (met kader)" in claude
+
+
 def test_apply_maakt_runtime_en_is_idempotent(inst, paden):
     Path(paden["brain"], ".vor").mkdir(parents=True)
     res = apply_mod.voer_uit(apply_mod.maak_plan(inst, REPO))
     runtime = Path(paden["runtime"])
     verwacht = {"SOUL.md", "CLAUDE.md", ".mcp.json", ".claude/settings.json", ".claude/agents/onderzoeker.md",
-                ".claude/agents/bouwer.md", ".claude/agents/archivaris.md", ".claude/hooks/session_start.sh"}
+                ".claude/agents/bouwer.md", ".claude/agents/archivaris.md", ".claude/hooks/session_start.sh",
+                ".claude/hooks/prompt.sh"}
     for naam in verwacht:
         assert (runtime / naam).exists(), naam
     assert (runtime / "workspace").is_dir()
-    assert len(res.nieuw) == 11
+    assert len(res.nieuw) == 12
 
     soul = (runtime / "SOUL.md").read_text(encoding="utf-8")
     assert "Alex" in soul and "{{" not in soul
