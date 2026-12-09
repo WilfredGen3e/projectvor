@@ -12,7 +12,7 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 
 | Fase | Status | Toelichting |
 | --- | --- | --- |
-| 0. Fundament | Bezig | Geraamte staat op `main`. LXC nog niet aangemaakt. |
+| 0. Fundament | Bezig | Geraamte en installatie (wizard) klaar. LXC nog niet aangemaakt. |
 | 1. Geheugenkern | Niet gestart | |
 | 2. Assistent | Niet gestart | |
 | 3. Leren | Niet gestart | |
@@ -27,19 +27,27 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — Geraamte gepusht naar `main`: `vor-mcp` met negen tool-stubs, zekerheid, ID-teller en
   schrijfslot met tests (12 groen), `vor`-CLI (`status`, `persona build`), vier persona's, sjablonen zonder
   persoonlijke gegevens, `vor.yaml.example`, deploy-scripts, systemd, nginx, brain-template, `vor-melding`.
-- 2026-12-09 — PRD, geheugenspecificatie, voortgang en lessen in de repo gezet.
+- 2026-12-09 — PRD, geheugenspecificatie, voortgang en lessen in de repo gezet (PR #1).
+- 2026-12-09 — Installatie en instellen (PR #2): `install.sh`, `vor setup` (wizard: Claude-test, snel of
+  uitgebreid, behouden/nalopen/opnieuw met back-up, geheimen onzichtbaar, `--non-interactive`),
+  `vor apply` (werkmap buiten de repo, `--droog`, `--diff`), `vor check` (`--diep`), `vor over`. Sjablonen
+  met `{{variabelen}}` en `{{#als}}`-blokken. ADR 0005. 32 tests groen; installatie getest als gewone gebruiker.
 
 ## Volgende stappen
 
-1. **PR: `vor setup`, `vor apply`, `vor check`, `vor over`** — snelle route van de wizard met het
-   woordenboekscherm; `vor apply` vult de sjablonen (`{{naam}}` enz.) vanuit `vor.yaml`.
-2. **Runtime-map scheiden van de repo.** Vör moet draaien vanuit een eigen werkmap (bijv. `/home/vor/runtime`)
-   die `vor apply` vult, zodat de `CLAUDE.md` van deze repo (ontwikkelinstructies) niet in Vörs context komt.
-   systemd-units (`WorkingDirectory`) daarop aanpassen.
-3. **Fase 0 afronden met de eigenaar:** LXC aanmaken met `deploy/lxc-setup.sh`, dan `deploy/lxc-binnen.sh`,
-   Claude Code inloggen, firewall-allowlist.
-4. **Fase 1:** `onthoud`, `zoek`, `lees`, `bevestig`, `relateer`, `conflicten` echt implementeren, met
-   SQLite-index (trigram), logboek en git-commits; tien testnotities door alle vier uitkomsten.
+1. **Fase 0 afronden met de eigenaar** (stap voor stap, één stap per keer):
+   LXC aanmaken met `deploy/lxc-setup.sh` → `deploy/lxc-binnen.sh` → als `vor`: Claude Code, bun,
+   `claude setup-token` → `git clone` + `./install.sh` → eenmalig `cd ~/runtime && claude` (map vertrouwen,
+   MCP-server `vor` goedkeuren) → systemd-units aanzetten → firewall-allowlist.
+2. **Fase 1: geheugenkern.** `onthoud`, `zoek`, `lees`, `bevestig`, `relateer`, `conflicten` echt
+   implementeren, met SQLite-index (trigram), logboek en git-commits; `vor herbouw`; tien testnotities door
+   alle vier uitkomsten.
+
+## Nog niet gedaan uit PRD §8
+
+- Wizard in het Engels (nu alleen Nederlands).
+- Systemd-units installeren vanuit de wizard (nu een instructie; vraagt root).
+- `vor check`: firewall en back-up controleren.
 
 ## Open beslissingen
 

@@ -49,8 +49,11 @@ def laad(brain: str | Path | None = None) -> Config:
     """Laad de configuratie. Het brain-pad komt uit het argument of VOR_BRAIN."""
     pad = Path(brain or os.environ.get("VOR_BRAIN", "/srv/vor-brain"))
     instellingen = {k: (dict(v) if isinstance(v, dict) else v) for k, v in STANDAARD.items()}
-    bestand = pad / ".vor" / "config.yaml"
-    if bestand.exists():
+    # Eerst de geheugeninstellingen, dan wat `vor apply` uit vor.yaml afleidt (kaders, proactief).
+    for naam in ("config.yaml", "gegenereerd.yaml"):
+        bestand = pad / ".vor" / naam
+        if not bestand.exists():
+            continue
         eigen = yaml.safe_load(bestand.read_text(encoding="utf-8")) or {}
         for sleutel, waarde in eigen.items():
             if isinstance(waarde, dict) and isinstance(instellingen.get(sleutel), dict):

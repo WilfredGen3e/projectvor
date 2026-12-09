@@ -4,6 +4,17 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Absolute paden in Claude Code-rechten beginnen met `//`.** `Read(/srv/x/**)` is relatief aan de map van
+  het settings-bestand; voor een absoluut pad is het `Read(//srv/x/**)`.
+- **Een `.mcp.json` in de projectmap vraagt eenmalig goedkeuring.** Ook met `enabledMcpjsonServers` toont
+  `claude mcp list` "Pending approval" tot de map in een interactieve sessie vertrouwd is. Hoort bij de
+  installatiestappen.
+- **Standaardargument `uit=sys.stdout` wordt bij import vastgelegd.** Daardoor ving pytest de uitvoer niet.
+  Voortaan `uit=None` en binnen de functie `uit = uit or sys.stdout`.
+- **Tijden in YAML altijd tussen aanhalingstekens.** YAML 1.1 leest `21:00` zonder aanhalingstekens als
+  getal (1260). De controle van `vor.yaml` zegt dat er nu bij.
+- **Mergen doet de eigenaar.** Claude mag zelf geen PR's mergen (wordt ook technisch geblokkeerd); de
+  eigenaar klikt op Merge, Claude doet de rest.
 - **`gh pr create` werkt niet vanuit Claude-sessies (GraphQL geblokkeerd).** Voortaan PR's openen via de
   REST API: `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -f body=…`.
 - **MCP SDK 2.x heeft FastMCP hernoemd.** `from mcp.server.fastmcp import FastMCP` bestaat niet meer; het is

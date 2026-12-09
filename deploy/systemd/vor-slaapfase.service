@@ -4,7 +4,8 @@ Description=Vör slaapfase (archivaris, headless op een licht model)
 [Service]
 Type=oneshot
 User=vor
-WorkingDirectory=/home/vor/vor
+# Werkmap die `vor apply` maakt; bewust buiten de repo (zie server/vor_mcp/apply.py).
+WorkingDirectory=/home/vor/runtime
 EnvironmentFile=/etc/vor/vor.env
 Environment=VOR_BRAIN=/srv/vor-brain
 ExecStart=/home/vor/.local/bin/claude -p --model haiku "Laat de subagent archivaris de slaapfase uitvoeren volgens zijn instructies."

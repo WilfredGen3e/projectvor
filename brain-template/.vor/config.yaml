@@ -26,14 +26,6 @@ archief:
   drempel: 0.20
   dagen_onbruik: 180
 
-kaders:               # werk komt later, samen met de Copilot-fase
-  - gezin
-  - homelab
-  - huis_sport_hobby
-
 onderwerpen: []       # Vör stelt een lijst voor na het inlezen van de Claude-memory
 
-proactief:
-  briefing: "07:00"
-  stilte: ["21:00", "07:00"]
-  max_berichten_per_dag: 3
+# Kaders en proactieve instellingen komen uit vor.yaml; `vor apply` zet ze in gegenereerd.yaml.
