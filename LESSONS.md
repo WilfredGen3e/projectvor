@@ -4,6 +4,8 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Tests gingen lokaal goed en in CI fout:** `vor check` vond in CI geen Claude Code. Voortaan in tests nooit
+  afhangen van wat er op de machine staat (monkeypatch), en vóór het mergen de CI-uitslag afwachten.
 - **Een attribuut en een methode met dezelfde naam (`Index.pad`) botsen stil.** Pas bij gebruik viel het op
   ("PosixPath is not callable"). Voortaan unieke namen en eerst een rooktest met het echte pad.
 - **MCP SDK 2.x: `call_tool` geeft een `CallToolResult`**; de tekst staat in `.content[0].text`.

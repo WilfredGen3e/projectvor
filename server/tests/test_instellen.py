@@ -16,6 +16,12 @@ from vor_mcp.sjabloon import SjabloonFout, vul_in
 REPO = Path(__file__).resolve().parents[2]
 
 
+@pytest.fixture(autouse=True)
+def nep_claude(monkeypatch):
+    """Tests mogen niet afhangen van een geïnstalleerde Claude Code (in CI is die er niet)."""
+    monkeypatch.setattr(check_mod, "claude_pad", lambda: "/usr/local/bin/claude")
+
+
 @pytest.fixture
 def paden(tmp_path):
     return {
