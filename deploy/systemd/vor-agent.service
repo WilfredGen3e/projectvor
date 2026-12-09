@@ -1,0 +1,20 @@
+[Unit]
+Description=Vör agent (Claude Code met Telegram via Channels)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=vor
+WorkingDirectory=/home/vor/vor
+EnvironmentFile=/etc/vor/vor.env
+Environment=VOR_BRAIN=/srv/vor-brain
+# Channels is een interactieve sessie; tmux geeft hem een terminal.
+ExecStart=/usr/bin/tmux new-session -d -s vor '/home/vor/.local/bin/claude --channels plugin:telegram@claude-plugins-official'
+ExecStop=/usr/bin/tmux kill-session -t vor
+Restart=on-failure
+RestartSec=30
+MemoryMax=1200M
+
+[Install]
+WantedBy=multi-user.target

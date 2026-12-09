@@ -1,0 +1,7 @@
+naam: archivaris
+beschrijving: Draait de nachtelijke slaapfase - inbox, dubbelen, archief, conflicten, index en export.
+model: haiku
+claude_tools: [Bash, mcp__vor__zoek, mcp__vor__lees, mcp__vor__onthoud, mcp__vor__relateer, mcp__vor__conflicten]
+geheugen:
+  schrijven: slaapfase
+max_stappen: 60

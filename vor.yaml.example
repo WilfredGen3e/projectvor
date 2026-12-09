@@ -1,0 +1,34 @@
+# vor.yaml — de enige plek waar je Vör instelt.
+# Kopieer naar vor.yaml (dat bestand staat in .gitignore) of laat `vor setup` het voor je maken.
+# Daarna: `vor apply` genereert alle andere configuratie.
+
+naam: Alex                     # hoe Vör je aanspreekt
+taal: Nederlands
+eenheden: euro's, metrische eenheden en de Nederlandse datumnotatie
+
+toon: Kort maar warm           # of: Kort en zakelijk / Uitgebreid en uitleggend
+tegenspraak: altijd            # altijd / belangrijk / op_verzoek
+
+# Eén zin over jezelf die Vör helpt het juiste niveau te kiezen (optioneel).
+over_gebruiker: ""
+
+werkwijze:
+  stap_voor_stap: true         # één stap, wachten op "gedaan", dan de volgende
+  eerlijk_over_onzekerheid: true
+  verbanden_leggen: true
+  avond_formaat: false         # grote dingen opknippen in stukken van één avond
+
+kaders:                        # onderwerpsgebieden van je geheugen
+  - gezin
+  - homelab
+  - huis_sport_hobby
+
+proactief:
+  telegram: false              # pas aan als je een bot-token hebt (vor setup vraagt erom)
+  briefing: "07:00"
+  stilte: ["21:00", "07:00"]
+  max_berichten_per_dag: 3
+
+koppelingen:                   # externe MCP-servers; standaard uit
+  github: false
+  home_assistant: false

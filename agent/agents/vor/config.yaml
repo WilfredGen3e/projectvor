@@ -1,0 +1,7 @@
+naam: vor
+beschrijving: Generalist en enige gesprekspartner van de gebruiker; verdeelt groter werk over de specialisten
+hoofdpersona: true          # geladen via CLAUDE.md, niet als subagent
+model: standaard
+toolset: [onthoud, zoek, lees, bevestig, relateer, conflicten, dagboek]
+geheugen:
+  schrijven: via_tools

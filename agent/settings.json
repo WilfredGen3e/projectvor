@@ -1,0 +1,60 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__vor__zoek",
+      "mcp__vor__lees",
+      "mcp__vor__onthoud",
+      "mcp__vor__bevestig",
+      "mcp__vor__relateer",
+      "mcp__vor__conflicten",
+      "mcp__vor__dagboek",
+      "Read(./workspace/**)",
+      "Edit(./workspace/**)",
+      "Write(./workspace/**)",
+      "Bash(git status)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(vor status)",
+      "WebSearch",
+      "WebFetch"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(gh pr create:*)",
+      "Write(./.claude/skills/**)",
+      "Edit(./.claude/skills/**)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(/srv/vor-brain/**)",
+      "Edit(/srv/vor-brain/**)",
+      "Write(/srv/vor-brain/**)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./agent/agents/**/config.yaml)",
+      "Bash(sudo:*)",
+      "Bash(rm -rf:*)",
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(git push --force:*)",
+      "Bash(curl:*)",
+      "Bash(wget:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "agent/hooks/session_start.sh" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "agent/hooks/stop.sh" }
+        ]
+      }
+    ]
+  }
+}
