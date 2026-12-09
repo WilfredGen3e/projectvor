@@ -105,6 +105,8 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   600 tekens, per sessie één keer, faalveilig, zelfde kaderfilter; schakelaar `kennis_per_vraag` in `vor.yaml`;
   werkregels zeggen dat het blok al in de context staat. Uitgangssituatie op de LXC: 3,2 beurten, ~300 uitvoertokens,
   $0,014 per vraag. 16 tests. Standaard aan na meting op de LXC (zie hieronder als dat is afgerond).
+- 2026-12-09 — Fix: `prompt.sh` vond `vor-hook` niet op een bestaande installatie (alleen `vor` stond in `~/.local/bin`);
+  het script zoekt nu ook naast de symlink van `vor`, en `install.sh` linkt `vor-hook`. Gevonden vóór het aanzetten.
 
 ## Volgende stappen
 

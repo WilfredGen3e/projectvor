@@ -143,3 +143,36 @@ def test_hook_werkt_van_begin_tot_eind(g, monkeypatch, tmp_path):
     vk.hook(io.StringIO(json.dumps({"prompt": "[telegram · Jan · privé]\nWaar staat de wifi-router?",
                                     "session_id": "volledig"})), uit)
     assert "De wifi-router staat in de gang." in uit.getvalue()
+
+
+def _hookscript(tmp_path, *, op_path: bool, via_vor: bool):
+    """Draai agent/hooks/prompt.sh met een nep-`vor-hook` die zijn invoer teruggeeft."""
+    import os
+    import stat
+
+    venv, bin_ = tmp_path / "venv" / "bin", tmp_path / "bin"
+    venv.mkdir(parents=True)
+    bin_.mkdir()
+    stub = venv / "vor-hook"
+    stub.write_text("#!/usr/bin/env bash\ncat\n")
+    stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
+    vor = venv / "vor"
+    vor.write_text("#!/usr/bin/env bash\n")
+    vor.chmod(vor.stat().st_mode | stat.S_IXUSR)
+    if op_path:
+        (bin_ / "vor-hook").symlink_to(stub)
+    if via_vor:
+        (bin_ / "vor").symlink_to(vor)
+    env = {"PATH": f"{bin_}:/usr/bin:/bin", "HOME": str(tmp_path)}
+    r = subprocess.run(["bash", str(REPO / "agent" / "hooks" / "prompt.sh")], input="invoer", env=env,
+                       capture_output=True, text=True)
+    return r
+
+
+def test_hookscript_vindt_vor_hook_op_het_pad_of_naast_vor_en_faalt_stil(tmp_path):
+    r = _hookscript(tmp_path / "a", op_path=True, via_vor=False)
+    assert (r.returncode, r.stdout) == (0, "invoer")
+    r = _hookscript(tmp_path / "b", op_path=False, via_vor=True)
+    assert (r.returncode, r.stdout) == (0, "invoer")
+    r = _hookscript(tmp_path / "c", op_path=False, via_vor=False)
+    assert (r.returncode, r.stdout, r.stderr) == (0, "", "")

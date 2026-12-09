@@ -24,6 +24,7 @@ echo "Python-omgeving in $VENV…"
 mkdir -p "$BIN"
 ln -sf "$VENV/bin/vor" "$BIN/vor"
 ln -sf "$VENV/bin/vor-mcp" "$BIN/vor-mcp"
+ln -sf "$VENV/bin/vor-hook" "$BIN/vor-hook"
 ln -sf "$REPO/scripts/vor-melding" "$BIN/vor-melding"
 ln -sf "$REPO/scripts/vor-nacht" "$BIN/vor-nacht"
 

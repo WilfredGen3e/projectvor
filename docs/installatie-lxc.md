@@ -106,7 +106,7 @@ pct exec "$VMID" -- su - vor -c '
 pct exec "$VMID" -- su - vor -c "cd ~/vor && ./install.sh --non-interactive --naam '$NAAM'"
 ```
 
-`install.sh` maakt de Python-omgeving, zet `vor`, `vor-mcp`, `vor-melding` en `vor-nacht` in `~/.local/bin`
+`install.sh` maakt de Python-omgeving, zet `vor`, `vor-mcp`, `vor-hook`, `vor-melding` en `vor-nacht` in `~/.local/bin`
 en draait de wizard zonder vragen: brain in `/srv/vor-brain`, werkmap in `/home/vor/runtime`, Telegram uit.
 
 **Controle:** `pct exec "$VMID" -- su - vor -c 'vor check'`. Verwacht: vor.yaml, runtime en brain `✓`;

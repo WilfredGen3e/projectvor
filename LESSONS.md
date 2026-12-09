@@ -4,6 +4,13 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Een nieuw commando in `pyproject.toml` bestaat nog niet op een bestaande installatie.** `vor update` installeert het
+  pakket opnieuw, maar de symlinks in `~/.local/bin` maakt alleen `install.sh`. Een hook die `vor-hook` aanriep, deed dus
+  stil niets (en zo hoort het, bij een hook). Voortaan: een nieuw commando in `install.sh` zetten, en in het script dat
+  het aanroept ook naast `vor` zoeken. Rooktest op de LXC vóór je iets aanzet.
+- **Een hook is een tweede pad dat mislukt zonder dat iemand het ziet.** Daarom: exit 0 bij elke fout, harde
+  tijdslimiet, en een meting (`vor toets` met verbruik) die laat zien of het ding écht werkt.
+
 - **Een testlus die alleen geslaagde aanroepen telt, hangt eeuwig.** In de test van de Telegram-lus raakte de
   stop-teller nooit vol omdat een mislukte `getUpdates` (conflict) niet meetelde. Tel pogingen, niet successen,
   en geef lus-tests altijd een harde grens.
