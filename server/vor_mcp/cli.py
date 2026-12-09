@@ -77,6 +77,40 @@ def cmd_setup(args: argparse.Namespace) -> int:
     return wizard.niet_interactief(pad, waarden, repo=_repo(args), test_claude=args.test_claude)
 
 
+def cmd_profiel(args: argparse.Namespace) -> int:
+    """Profielen beheren: lijst, toevoegen, verwijderen. Daarna `vor apply` voor de werkmappen."""
+    pad = _config_pad(args)
+    try:
+        inst = instellingen.laad(pad)
+    except (FileNotFoundError, instellingen.OngeldigeInstellingen) as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    profielen = inst["profielen"]
+    if args.actie == "lijst":
+        print(f"ik: {inst['naam']} (alle kaders: {', '.join(inst['kaders'])})")
+        for k, p in profielen.items():
+            print(f"{k}: {p['naam']} (kaders: {', '.join(p['kaders'])})")
+        return 0
+    if args.actie == "toevoegen":
+        profielen[args.sleutel] = {"naam": args.naam, "kaders": [k.strip() for k in args.kaders.split(",") if k.strip()]}
+        for veld in ("toon", "taal", "over"):
+            if getattr(args, veld):
+                profielen[args.sleutel][veld] = getattr(args, veld)
+    else:
+        if args.sleutel not in profielen:
+            print(f"✗ profiel '{args.sleutel}' bestaat niet", file=sys.stderr)
+            return 2
+        del profielen[args.sleutel]
+    try:
+        instellingen.opslaan(inst, pad)
+    except instellingen.OngeldigeInstellingen as e:
+        for f in e.fouten:
+            print(f"✗ {f}", file=sys.stderr)
+        return 2
+    print("Opgeslagen. Draai `vor apply` om de werkmap van het profiel aan te maken of op te ruimen.")
+    return 0
+
+
 def cmd_persona_build(args: argparse.Namespace) -> int:
     """Losse persona-build (voor ontwikkelen); `vor apply` doet dit ook."""
     doel = Path(args.uit)
@@ -356,6 +390,20 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("--agents", default="agent/agents")
     build.add_argument("--uit", default=".claude/agents")
     build.set_defaults(func=cmd_persona_build)
+
+    pr = sub.add_parser("profiel", help="profielen: wie ziet welke kaders").add_subparsers(dest="actie", required=True)
+    pr.add_parser("lijst").set_defaults(func=cmd_profiel)
+    pt = pr.add_parser("toevoegen")
+    pt.add_argument("sleutel", help="korte naam, bijv. gezin")
+    pt.add_argument("--naam", required=True, help="hoe Vör dit profiel aanspreekt")
+    pt.add_argument("--kaders", required=True, help="komma-gescheiden, uit je kaders")
+    pt.add_argument("--toon")
+    pt.add_argument("--taal")
+    pt.add_argument("--over")
+    pt.set_defaults(func=cmd_profiel)
+    pv = pr.add_parser("verwijder")
+    pv.add_argument("sleutel")
+    pv.set_defaults(func=cmd_profiel)
 
     sub.add_parser("herbouw", help="bouw de zoekindex opnieuw op uit de notities").set_defaults(func=cmd_herbouw)
     sub.add_parser("index-tekst", help="druk de index af voor de kaders van deze sessie (VOR_KADERS)").set_defaults(

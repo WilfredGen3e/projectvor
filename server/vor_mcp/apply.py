@@ -61,25 +61,31 @@ def _vor_mcp_commando() -> str:
     return str(Path(sys.executable).parent / "vor-mcp")
 
 
-def waarden(inst: dict) -> dict[str, object]:
-    naam = inst["naam"]
+def waarden(inst: dict, profiel: dict | None = None) -> dict[str, object]:
+    """Variabelen voor de sjablonen. Met `profiel` (een extra profiel uit vor.yaml) alleen wat daarbij hoort."""
+    p = profiel or {}
+    naam = p.get("naam", inst["naam"])
+    kaders = p.get("kaders", inst["kaders"])
     regels = [zin.format(naam=naam) for sleutel, zin in WERKWIJZE_ZINNEN.items() if inst["werkwijze"].get(sleutel)]
     regels.append(TEGENSPRAAK_ZINNEN[inst["tegenspraak"]].format(naam=naam))
     pro = inst["proactief"]
     return {
         "naam": naam,
-        "taal": inst["taal"],
+        "taal": p.get("taal", inst["taal"]),
         "tijdzone": inst["tijdzone"],
         "eenheden": inst["eenheden"],
-        "toon": inst["toon"],
-        "over_gebruiker": inst["over_gebruiker"].strip(),
+        "toon": p.get("toon", inst["toon"]),
+        "over_gebruiker": p.get("over", "").strip() if profiel else inst["over_gebruiker"].strip(),
+        "volledig": profiel is None,
+        "beperkt": profiel is not None,
+        "kaders_lijst": ", ".join(kaders),
         "werkwijze": "\n".join(f"- {r}" for r in regels),
-        "telegram": pro["telegram"],
+        "telegram": pro["telegram"] and profiel is None,
         "briefing": pro["briefing"],
         "stilte_van": pro["stilte"][0],
         "stilte_tot": pro["stilte"][1],
         "max_berichten": pro["max_berichten_per_dag"],
-        "kaders": "\n".join(f"- `{k}`" for k in inst["kaders"]),
+        "kaders": "\n".join(f"- `{k}`" for k in kaders),
         "brain": inst["paden"]["brain"],
     }
 
@@ -107,22 +113,28 @@ def personas(agents_map: Path) -> dict[str, str]:
     return uit
 
 
-def _settings(repo: Path, w: dict) -> str:
+# Een beperkt profiel krijgt alleen de geheugentools: geen opdrachtregel, geen werkmap, geen web, geen git.
+_BEPERKT_TOEGESTAAN = ("mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__onthoud", "mcp__vor__bevestig",
+                       "mcp__vor__relateer", "mcp__vor__conflicten", "mcp__vor__los_conflict", "mcp__vor__inbox")
+
+
+def _settings(repo: Path, w: dict, kaders: list[str] | None = None) -> str:
     tekst = vul_in((repo / "agent" / "settings.json").read_text(encoding="utf-8"), w, bron="agent/settings.json")
     data = json.loads(tekst)  # geldige JSON afdwingen
+    if kaders is not None:
+        data["env"]["VOR_KADERS"] = ",".join(kaders)
+        data["permissions"]["allow"] = [r for r in data["permissions"]["allow"] if r in _BEPERKT_TOEGESTAAN]
+        data["permissions"]["ask"] = []
+        # De Telegram-plugin (gebruikersniveau) mag in een profielsessie niet meedraaien: twee lezers van één bot.
+        data["enabledPlugins"] = {"telegram@claude-plugins-official": False}
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def _mcp(inst: dict) -> str:
-    data = {
-        "mcpServers": {
-            "vor": {
-                "command": _vor_mcp_commando(),
-                "args": [],
-                "env": {"VOR_BRAIN": inst["paden"]["brain"]},
-            }
-        }
-    }
+def _mcp(inst: dict, kaders: list[str] | None = None) -> str:
+    env = {"VOR_BRAIN": inst["paden"]["brain"]}
+    if kaders is not None:
+        env["VOR_KADERS"] = ",".join(kaders)
+    data = {"mcpServers": {"vor": {"command": _vor_mcp_commando(), "args": [], "env": env}}}
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
@@ -130,6 +142,22 @@ def _gegenereerd_yaml(inst: dict) -> str:
     data = {"kaders": inst["kaders"], "proactief": inst["proactief"]}
     kop = f"# {MARKER} uit vor.yaml. Niet met de hand bewerken; wijzig vor.yaml en draai `vor apply`.\n"
     return kop + yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=1000)
+
+
+def _plan_profiel(plan: "Plan", inst: dict, repo: Path, map_: Path, p: dict) -> None:
+    """De werkmap van een beperkt profiel: eigen werkregels, alleen de toegestane kaders, geen specialisten."""
+    agent = repo / "agent"
+    kaders = list(p["kaders"])
+    w = waarden(inst, p)
+    plan.bestanden[map_ / "SOUL.md"] = (
+        f"<!-- {MARKER} uit agent/agents/vor/SOUL.md. Niet met de hand bewerken. -->\n\n"
+        + vul_in((agent / "agents" / "vor" / "SOUL.md").read_text(encoding="utf-8"), w, bron="SOUL.md"), False)
+    plan.bestanden[map_ / "CLAUDE.md"] = (
+        vul_in((agent / "CLAUDE.md.template").read_text(encoding="utf-8"), w, bron="CLAUDE.md.template"), False)
+    plan.bestanden[map_ / ".claude" / "settings.json"] = (_settings(repo, w, kaders), False)
+    plan.bestanden[map_ / ".mcp.json"] = (_mcp(inst, kaders), False)
+    for hook in sorted((agent / "hooks").glob("*.sh")):
+        plan.bestanden[map_ / ".claude" / "hooks" / hook.name] = (hook.read_text(encoding="utf-8"), True)
 
 
 @dataclass
@@ -190,6 +218,19 @@ def maak_plan(inst: dict, repo: Path | None = None) -> Plan:
         vul_in(timer.read_text(encoding="utf-8"), w, bron=timer.name), False)
 
     plan.mappen.append(runtime / "workspace")
+
+    profielmap = Path(inst["paden"]["profielen"])
+    if inst["profielen"] and (
+        _binnen(profielmap, repo) or _binnen(profielmap, brain) or _binnen(profielmap, runtime)
+        or _binnen(runtime, profielmap)
+    ):
+        raise ValueError(f"paden.profielen ({profielmap}) moet los staan van de repo, de brain en de werkmap van "
+                         "Vör; een werkmap erbinnen zou de werkregels van de eigenaar erven")
+    for sleutel, p in inst["profielen"].items():
+        _plan_profiel(plan, inst, repo, profielmap / sleutel, p)
+    if profielmap.is_dir():
+        for map_ in sorted(m for m in profielmap.iterdir() if m.is_dir() and m.name not in inst["profielen"]):
+            plan.meldingen.append(f"{map_} hoort bij een profiel dat niet meer in vor.yaml staat; verwijder het met de hand")
 
     if (brain / ".vor").is_dir():
         plan.bestanden[brain / ".vor" / "gegenereerd.yaml"] = (_gegenereerd_yaml(inst), False)

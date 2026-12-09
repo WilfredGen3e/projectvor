@@ -28,6 +28,7 @@ def paden(tmp_path):
         "brain": str(tmp_path / "brain"),
         "runtime": str(tmp_path / "runtime"),
         "env": str(tmp_path / "etc" / "vor.env"),
+        "profielen": str(tmp_path / "profielen"),
     }
 
 
@@ -284,3 +285,103 @@ def test_check_meldt_afwijkende_systeemtijdzone(tmp_path, inst, monkeypatch):
     assert "timedatectl set-timezone Europe/Amsterdam" in lijst[0].oplossing
     monkeypatch.setattr(check_mod, "_systeem_tijdzone", lambda: "Europe/Amsterdam")
     assert check_mod._tijdzone_controles(inst, REPO)[0].status == check_mod.OK
+
+
+# ---------------------------------------------------------------- profielen (ADR 0007)
+
+
+@pytest.fixture
+def met_gezin(inst):
+    return {**inst, "profielen": {"gezin": {"naam": "Gezin", "kaders": ["gezin"]}}}
+
+
+def test_profielen_controle(inst):
+    ok = {**inst, "profielen": {"gezin": {"naam": "Gezin", "kaders": ["gezin"]}}}
+    assert instellingen.controleer(ok) == []
+    for slecht in (
+        {"ik": {"naam": "x", "kaders": ["gezin"]}},
+        {"Gezin": {"naam": "x", "kaders": ["gezin"]}},
+        {"gezin": {"naam": "", "kaders": ["gezin"]}},
+        {"gezin": {"naam": "x", "kaders": []}},
+        {"gezin": {"naam": "x", "kaders": ["bestaat_niet"]}},
+        {"gezin": {"naam": "x", "kaders": ["gezin"], "rechten": "alles"}},
+        ["gezin"],
+    ):
+        assert any(f.startswith("profielen") for f in instellingen.controleer({**inst, "profielen": slecht})), slecht
+
+
+def test_profielmap_krijgt_alleen_eigen_kaders_en_geen_dagboek(met_gezin):
+    plan = apply_mod.maak_plan(met_gezin, REPO)
+    map_ = Path(met_gezin["paden"]["profielen"]) / "gezin"
+    claude = plan.bestanden[map_ / "CLAUDE.md"][0]
+    soul = plan.bestanden[map_ / "SOUL.md"][0]
+    assert "`gezin`" in claude and "homelab" not in claude and "huis_sport_hobby" not in claude
+    assert "dagboek" not in claude and "onderzoeker" not in claude and "{{" not in claude + soul
+    assert "Dit gesprek" in soul and "Proactief" not in soul
+    # De eigenaar behoudt alles.
+    eigen = plan.bestanden[Path(met_gezin["paden"]["runtime"]) / "CLAUDE.md"][0]
+    assert "dagboek" in eigen and "homelab" in eigen and "Dit gesprek" not in eigen
+
+
+def test_profiel_settings_en_mcp_zijn_beperkt(met_gezin):
+    plan = apply_mod.maak_plan(met_gezin, REPO)
+    map_ = Path(met_gezin["paden"]["profielen"]) / "gezin"
+    settings = json.loads(plan.bestanden[map_ / ".claude" / "settings.json"][0])
+    mcp = json.loads(plan.bestanden[map_ / ".mcp.json"][0])
+    assert settings["env"]["VOR_KADERS"] == "gezin"
+    assert mcp["mcpServers"]["vor"]["env"]["VOR_KADERS"] == "gezin"
+    allow = settings["permissions"]["allow"]
+    assert allow and all(r.startswith("mcp__vor__") for r in allow)
+    assert "mcp__vor__dagboek" not in allow and settings["permissions"]["ask"] == []
+    assert settings["enabledPlugins"] == {"telegram@claude-plugins-official": False}
+    assert any(r.startswith("Read(//") or r.startswith("Read(/") for r in settings["permissions"]["deny"])
+    assert not (map_ / "agents").exists() and not any("agents" in str(p) for p in plan.bestanden if map_ in p.parents)
+    # De eigenaar heeft het filter niet.
+    eigen = json.loads(plan.bestanden[Path(met_gezin["paden"]["runtime"]) / ".claude" / "settings.json"][0])
+    assert "VOR_KADERS" not in eigen["env"]
+    assert "VOR_KADERS" not in json.loads(plan.bestanden[Path(met_gezin["paden"]["runtime"]) / ".mcp.json"][0])[
+        "mcpServers"]["vor"]["env"]
+
+
+def test_profielmap_mag_niet_in_de_werkmap_van_de_eigenaar(met_gezin, paden):
+    fout = {**met_gezin, "paden": {**met_gezin["paden"], "profielen": paden["runtime"] + "/profielen"}}
+    with pytest.raises(ValueError, match="werkregels van de eigenaar"):
+        apply_mod.maak_plan(fout, REPO)
+
+
+def test_apply_meldt_profielmap_zonder_profiel(met_gezin):
+    res = apply_mod.voer_uit(apply_mod.maak_plan(met_gezin, REPO))
+    assert (Path(met_gezin["paden"]["profielen"]) / "gezin" / "CLAUDE.md").exists()
+    zonder = {**met_gezin, "profielen": {}}
+    droog = apply_mod.voer_uit(apply_mod.maak_plan(zonder, REPO), droog=True)
+    assert any("niet meer in vor.yaml" in m for m in droog.meldingen)
+
+
+def test_cli_profiel_toevoegen_lijst_verwijder(tmp_path, inst, capsys):
+    config = tmp_path / "vor.yaml"
+    instellingen.opslaan(inst, config)
+    basis = ["--config", str(config)]
+    assert cli.main([*basis, "profiel", "toevoegen", "gezin", "--naam", "Gezin", "--kaders", "gezin"]) == 0
+    assert cli.main([*basis, "profiel", "lijst"]) == 0
+    uit = capsys.readouterr().out
+    assert "gezin: Gezin (kaders: gezin)" in uit and "ik:" in uit
+    assert cli.main([*basis, "profiel", "toevoegen", "slecht", "--naam", "X", "--kaders", "bestaat_niet"]) == 2
+    assert cli.main([*basis, "profiel", "verwijder", "gezin"]) == 0
+    assert instellingen.laad(config)["profielen"] == {}
+    assert cli.main([*basis, "profiel", "verwijder", "gezin"]) == 2
+
+
+def test_wizard_profielvraag_controleert_kaders_en_naam(paden):
+    inst = instellingen.aanvullen({"naam": "Alex", "paden": paden})
+    # ja; naam "ik" mag niet; "gezin" mag; aanspreeknaam; onbekend kader; geldig kader; geen tweede profiel
+    v = NepVrager(["j", "ik", "gezin", "Gezin", "bestaat_niet", "gezin", "n"])
+    uit = wizard.vraag_profielen(v, inst)
+    assert uit == {"gezin": {"naam": "Gezin", "kaders": ["gezin"]}}
+    gezegd = "\n".join(v.gezegd)
+    assert "niet 'ik'" in gezegd and "minstens één kader" in gezegd
+    assert instellingen.controleer({**inst, "profielen": uit}) == []
+
+
+def test_wizard_zonder_extra_profiel_laat_profielen_leeg(paden):
+    inst = instellingen.aanvullen({"naam": "Alex", "paden": paden})
+    assert wizard.vraag_profielen(NepVrager(["n"]), inst) == {}

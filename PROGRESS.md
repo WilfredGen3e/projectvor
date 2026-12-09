@@ -66,11 +66,13 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — Brug, stap 1: kaderfilter in `vor-mcp` (`VOR_KADERS`): zoek, lees, relaties, kandidaten,
   conflicten, index en CLI zien alleen de toegestane kaders; dagboek en bronnen alleen voor de eigenaar;
   `vor index-tekst` en de SessionStart-hook gebruiken het filter. Leeg of fout filter geeft niets. 98 tests.
+- 2026-12-09 — Brug, stap 2: profielen in `vor.yaml` (`vor profiel lijst|toevoegen|verwijder`, wizard uitgebreid);
+  `vor apply` maakt per profiel een eigen werkmap (`paden.profielen`) met eigen werkregels, alleen de
+  toegestane kaders, `VOR_KADERS`, alleen geheugentools, zonder dagboek, specialisten, web of Telegram-plugin.
 
 ## Volgende stappen
 
-1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~ (klaar); profielen in `vor.yaml` en per profiel een
-   werkmap met `vor apply`; koppelen; `vor-brug` zelf; daarna de plugin vervangen. Open: dagboek en inbox per
+1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~ en ~~profielen~~ (klaar); koppelen; `vor-brug` zelf; daarna de plugin vervangen. Open: dagboek en inbox per
    profiel (nu voor beperkte profielen uit).
 2. **Fase 2 afmaken:** Stop-hook en tussentijds onthouden (F-30), kennis per vraag (F-31), ochtendbriefing en
    avondvraag (timers + `vor-melding`).
