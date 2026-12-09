@@ -217,8 +217,9 @@ vor update                # bijwerken: git pull (alleen fast-forward), pakket op
 vor update --terug        # terug naar de versie van vóór de laatste update
 ```
 
-Meldt `vor update` dat systemd-units of nginx zijn gewijzigd, voer dan als root het commando uit dat erbij
-staat.
+Gewijzigde systemd-units installeert `vor update` zelf (`vor units`, met `sudo -n`; de gebruiker `vor` heeft daarvoor
+sudo zonder wachtwoord nodig) en herstart alleen wat al draaide. Zonder sudo toont het de commando's. Meldt
+`vor update` dat nginx is gewijzigd, voer dan als root het commando uit dat erbij staat.
 
 ## Rapportage
 
