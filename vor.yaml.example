@@ -46,3 +46,4 @@ paden:                         # standaarden voor de LXC; alleen aanpassen als j
   env: /etc/vor/vor.env        # geheimen, rechten 600
   beheer: /var/www/vor         # beheerpagina en exports (nginx, alleen thuisnetwerk)
   profielen: /home/vor/profielen  # een werkmap per extra profiel; los van runtime (anders erft hij de werkregels)
+  staat: /var/lib/vor          # koppelingen chat → profiel en tellers; Claude-sessies mogen hier niet in

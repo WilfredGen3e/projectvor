@@ -111,6 +111,52 @@ def cmd_profiel(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_koppeling(args: argparse.Namespace) -> int:
+    """Koppelen van chats aan profielen. Alleen wie op de LXC zit (de eigenaar) kan dit doen."""
+    from .koppelen import KoppelFout, Koppelingen
+
+    try:
+        inst = instellingen.laad(_config_pad(args))
+    except (FileNotFoundError, instellingen.OngeldigeInstellingen) as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    k = Koppelingen(inst["paden"]["staat"], inst["profielen"].keys())
+    try:
+        if args.actie == "koppel":
+            v = k.open_venster(args.profiel, minuten=args.minuten)
+            print(f"Koppelvenster voor '{args.profiel}' staat open tot {v['tot']}.")
+            print("Laat de nieuwe chat nu de bot een bericht sturen (een groep: voeg de bot toe en schrijf iets).")
+            print("Daarna zie je de code met `vor profiel koppelingen`; keur goed met `vor profiel akkoord <code>`.")
+            print("Let op: in een groep kan iedereen die erin zit Vör gebruiken met dit profiel.")
+        elif args.actie == "akkoord":
+            r = k.akkoord(args.code)
+            print(f"Gekoppeld: {r['sleutel']} ({r['label']}) → {r['profiel']}")
+        elif args.actie == "afwijzen":
+            r = k.afwijzen()
+            print("Afgewezen." if r["sleutel"] else "Er wachtte niemand; het koppelvenster is gesloten.")
+        elif args.actie == "koppel-direct":
+            kanaal, _, id_ = args.chat.partition(":")
+            r = k.koppel_direct(args.profiel, kanaal, id_, args.label or "")
+            print(f"Gekoppeld: {r['sleutel']} → {r['profiel']}")
+        elif args.actie == "loskoppel":
+            print("Losgekoppeld: " + ", ".join(k.loskoppelen(args.wat)))
+        else:  # koppelingen
+            o = k.overzicht()
+            for sleutel, kp in sorted(o["koppelingen"].items(), key=lambda x: (x[1]["profiel"], x[0])):
+                print(f"{kp['profiel']}: {sleutel}  {kp.get('label', '')}".rstrip())
+            if not o["koppelingen"]:
+                print("Nog geen chats gekoppeld.")
+            if o["venster"]:
+                print(f"Koppelvenster voor '{o['venster']['profiel']}' open tot {o['venster']['tot']}")
+            if o["wachtend"]:
+                w = o["wachtend"]
+                print(f"Wacht op akkoord: {w['label']} ({w['sleutel']}) voor '{w['profiel']}', code {w['code']}")
+    except KoppelFout as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def cmd_persona_build(args: argparse.Namespace) -> int:
     """Losse persona-build (voor ontwikkelen); `vor apply` doet dit ook."""
     doel = Path(args.uit)
@@ -404,6 +450,23 @@ def main(argv: list[str] | None = None) -> int:
     pv = pr.add_parser("verwijder")
     pv.add_argument("sleutel")
     pv.set_defaults(func=cmd_profiel)
+    pk = pr.add_parser("koppel", help="open een koppelvenster: een nieuwe chat wordt aan dit profiel gekoppeld")
+    pk.add_argument("profiel")
+    pk.add_argument("--minuten", type=int, default=10)
+    pk.set_defaults(func=cmd_koppeling)
+    pa = pr.add_parser("akkoord", help="keur de wachtende chat goed met de code")
+    pa.add_argument("code")
+    pa.set_defaults(func=cmd_koppeling)
+    pr.add_parser("afwijzen", help="wijs de wachtende chat af").set_defaults(func=cmd_koppeling)
+    pd = pr.add_parser("koppel-direct", help="koppel een chat zonder koppelvenster, bijv. telegram:123")
+    pd.add_argument("profiel")
+    pd.add_argument("chat")
+    pd.add_argument("--label")
+    pd.set_defaults(func=cmd_koppeling)
+    pl = pr.add_parser("loskoppel", help="koppel een chat (telegram:123) of alle chats van een profiel los")
+    pl.add_argument("wat")
+    pl.set_defaults(func=cmd_koppeling)
+    pr.add_parser("koppelingen", help="welke chats hangen aan welk profiel").set_defaults(func=cmd_koppeling)
 
     sub.add_parser("herbouw", help="bouw de zoekindex opnieuw op uit de notities").set_defaults(func=cmd_herbouw)
     sub.add_parser("index-tekst", help="druk de index af voor de kaders van deze sessie (VOR_KADERS)").set_defaults(

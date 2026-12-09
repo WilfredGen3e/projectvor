@@ -29,6 +29,7 @@ def paden(tmp_path):
         "runtime": str(tmp_path / "runtime"),
         "env": str(tmp_path / "etc" / "vor.env"),
         "profielen": str(tmp_path / "profielen"),
+        "staat": str(tmp_path / "staat"),
     }
 
 
@@ -334,7 +335,12 @@ def test_profiel_settings_en_mcp_zijn_beperkt(met_gezin):
     assert allow and all(r.startswith("mcp__vor__") for r in allow)
     assert "mcp__vor__dagboek" not in allow and settings["permissions"]["ask"] == []
     assert settings["enabledPlugins"] == {"telegram@claude-plugins-official": False}
-    assert any(r.startswith("Read(//") or r.startswith("Read(/") for r in settings["permissions"]["deny"])
+    deny = settings["permissions"]["deny"]
+    assert "Bash(vor profiel:*)" in deny and "Bash(vor apply:*)" in deny  # koppelen beslist nooit het model
+    assert any(r.startswith("Read(/") and "staat" in r for r in deny)       # koppelingen
+    assert any(r.startswith("Read(/") and r.rstrip("*/)").endswith(Path(met_gezin["paden"]["env"]).parent.name)
+               for r in deny)                                                # geheimen
+    assert any(r.startswith("Read(/") and "brain" in r for r in deny)
     assert not (map_ / "agents").exists() and not any("agents" in str(p) for p in plan.bestanden if map_ in p.parents)
     # De eigenaar heeft het filter niet.
     eigen = json.loads(plan.bestanden[Path(met_gezin["paden"]["runtime"]) / ".claude" / "settings.json"][0])
