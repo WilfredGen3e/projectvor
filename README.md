@@ -7,8 +7,19 @@ Claude-abonnement in een lichte LXC op het Proxmox-cluster, met een eigen geheug
 
 ## Status
 
-Fase 0. Installeren en instellen werken (`install.sh`, `vor setup`, `vor apply`, `vor check`); de
-geheugentools van `vor-mcp` zijn nog stubs. Zie [`PROGRESS.md`](PROGRESS.md).
+Fase 0 tot en met 1 gebouwd, met delen van fase 3: installatie en wizard, de geheugenkern (alle
+geheugentools), slaapfase, beheerpagina en export. Nog niet in de LXC getest. Telegram volgt na die test.
+Zie [`PROGRESS.md`](PROGRESS.md).
+
+## Documentatie
+
+| Document | Inhoud |
+| --- | --- |
+| [`docs/prd.md`](docs/prd.md) | Wat Vör is en moet kunnen: eisen, koppelingen, fasering |
+| [`docs/geheugenspec.md`](docs/geheugenspec.md) | Hoe het geheugen werkt: formaten, ID's, zekerheid, verval, slaapfase |
+| [`docs/adr/`](docs/adr/) | Belangrijke ontwerpkeuzes, één bestand per besluit |
+| [`PROGRESS.md`](PROGRESS.md) | Waar we staan, wat er nog getest moet worden, volgende stap |
+| [`LESSONS.md`](LESSONS.md) | Wat we onderweg leerden |
 
 ## Installeren (in de LXC, als gebruiker `vor`)
 
