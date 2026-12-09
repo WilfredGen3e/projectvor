@@ -143,7 +143,15 @@ def controles(config_pad: Path, *, diep: bool = False, repo: Path | None = None)
 
     # 6. services
     if shutil.which("systemctl") and Path("/run/systemd/system").exists():
-        for unit in ("vor-agent.service", "vor-slaapfase.timer"):
+        def actief(unit: str) -> bool:
+            return subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip() == "active"
+
+        brug, agent = actief("vor-brug.service"), actief("vor-agent.service")
+        if brug and agent:
+            uit.append(Controle("telegram", FOUT, "vor-brug en vor-agent lezen dezelfde bot; er mag er maar één draaien",
+                                "sudo systemctl disable --now vor-agent.service"))
+        # De brug vervangt de plugin-agent; zonder de brug blijft de agent het verwachte kanaal.
+        for unit in ("vor-brug.service" if brug else "vor-agent.service", "vor-slaapfase.timer"):
             r = subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True)
             if r.stdout.strip() == "active":
                 uit.append(Controle(unit, OK))

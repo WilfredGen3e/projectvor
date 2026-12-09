@@ -4,6 +4,11 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Een testlus die alleen geslaagde aanroepen telt, hangt eeuwig.** In de test van de Telegram-lus raakte de
+  stop-teller nooit vol omdat een mislukte `getUpdates` (conflict) niet meetelde. Tel pogingen, niet successen,
+  en geef lus-tests altijd een harde grens.
+- **Eén bot heeft één lezer (`getUpdates`).** Plugin en brug tegelijk geeft 409 bij beide. `vor-brug.service` heeft
+  `Conflicts=vor-agent.service` en `vor check` meldt als beide draaien.
 - **Een proces dat geheimen heeft, geeft zijn omgeving niet door.** De brug draait met het bottoken in zijn
   omgeving; de Claude-sessie die hij per bericht start krijgt een schone omgeving (zonder `TELEGRAM_*`) en een
   expliciet `VOR_KADERS`, ook als dat in de omgeving van de brug per ongeluk is gezet.
