@@ -449,6 +449,49 @@ def cmd_units(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_toets(args: argparse.Namespace) -> int:
+    from . import toets, update
+    from .brug import ClaudeUitvoerder
+    from .geheugen import GeheugenFout
+
+    inst = instellingen.laad(_config_pad(args))
+    try:
+        if args.actie == "nieuw":
+            print(f"Voorbeeld gemaakt: {toets.maak_voorbeeld(inst)}\nPas het aan met je eigen vragen.")
+            return 0
+        if args.actie == "uitslag":
+            return toets.uitslag(inst)
+        vragen = toets.selecteer(toets.lees_vragen(inst), args.vraag)
+        if args.actie == "lijst":
+            for v in vragen:
+                print(f"{v.nr:>2}. {v.vraag}" + (f"  [{v.notitie}]" if v.notitie else ""))
+            return 0
+        repo = _repo(args) or apply_mod.repo_map()
+        versie = update.huidige_versie(repo).commit
+        if args.actie == "zoek":
+            rijen = toets.meet_zoeken(_geheugen(args), vragen)
+            for r in rijen:
+                tekst = "geen notitie opgegeven" if r["overgeslagen"] else (
+                    f"{r['notitie']} op plaats {r['rang']}" if r["rang"] else f"{r['notitie']} NIET in de beste 10")
+                print(f"{r['nr']:>2}. {r['vraag']}  → {tekst}")
+            pad = toets.bewaar(inst, "zoek", rijen, versie)
+            print(f"\n{toets.score({'modus': 'zoek', 'vragen': rijen})}  (bewaard: {pad.name})")
+            return 0
+        # draai
+        def toon(r):
+            print(f"vraag {r['nr']} gesteld ({r['duur']} s)", file=sys.stderr)
+
+        rijen = toets.stel_vragen(inst, vragen, ClaudeUitvoerder(), log=toon)
+        if not args.zonder_oordeel:
+            toets.oordeel_vragen(rijen)
+        pad = toets.bewaar(inst, "draai", rijen, versie)
+        print(f"\n{toets.score({'modus': 'draai', 'vragen': rijen})}  (bewaard: {pad.name})")
+        return 0
+    except (toets.ToetsFout, GeheugenFout) as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+
+
 def cmd_niet_klaar(args: argparse.Namespace) -> int:
     print(f"'{args.commando}' is nog niet geïmplementeerd.", file=sys.stderr)
     return 2
@@ -576,6 +619,14 @@ def main(argv: list[str] | None = None) -> int:
     un = sub.add_parser("units", help="systemd-units van Vör installeren of bijwerken (sudo zonder wachtwoord)")
     un.add_argument("--repo", help=argparse.SUPPRESS)
     un.set_defaults(func=cmd_units)
+    t = sub.add_parser("toets", help="het geheugen meten met eigen vragen (nulmeting)")
+    t.add_argument("actie", choices=["nieuw", "lijst", "zoek", "draai", "uitslag"],
+                   help="nieuw: voorbeeldbestand; lijst: de vragen; zoek: alleen het zoeken meten (zonder model); "
+                        "draai: de vragen aan Vör stellen en beoordelen; uitslag: bewaarde runs vergelijken")
+    t.add_argument("--vraag", type=int, action="append", help="alleen deze vraag (herhaalbaar)")
+    t.add_argument("--zonder-oordeel", action="store_true", help="bij draai: niet vragen om goed of fout")
+    t.add_argument("--repo", help=argparse.SUPPRESS)
+    t.set_defaults(func=cmd_toets)
     sub.add_parser("dubbelen", help="mogelijke dubbele notities").set_defaults(func=cmd_dubbelen)
     sv = sub.add_parser("samenvoegen", help="voeg twee notities over hetzelfde samen (oudste ID blijft)")
     sv.add_argument("behoud")

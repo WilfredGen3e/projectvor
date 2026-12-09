@@ -89,6 +89,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — Overgeschakeld van de Telegram-plugin naar `vor-brug.service` op de LXC (`vor-agent` uit, brug
   luistert als de bot). `vor update` installeert voortaan zelf gewijzigde systemd-units (`vor units`, met `sudo -n`,
   alleen `vor-*.service|timer`, herstart alleen wat al draaide); zonder sudo toont het de commando's.
+- 2026-12-09 — `vor toets` (nulmeting): vragen met verwacht antwoord in `<staat>/toets/vragen.yaml` (buiten de repo,
+  voor het model onleesbaar, `vor toets` staat op deny); `zoek` meet alleen het zoeken in code, `draai` stelt elke vraag
+  in een verse sessie met alleen leestools en laat de eigenaar beoordelen, `uitslag` vergelijkt runs per versie. 7 tests.
 
 ## Volgende stappen
 
@@ -99,7 +102,7 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
    avondvraag (timers + `vor-melding`).
 3. **`vor brain-reset`** (export als back-up, daarna leeg uit `brain-template/`; optie om ook de
    gespreksgeschiedenis op te ruimen), voor de productiestart.
-4. **Toetsvragen en nulmeting**, dan `plan_taak` (taken met bevestiging via Telegram).
+4. **Toetsvragen en nulmeting** (`vor toets` staat; de eigenaar vult het geheugen en schrijft de vragen), dan `plan_taak` (taken met bevestiging via Telegram).
 5. **Fase 3:** profiel (F-32) en skill-curator (F-33).
 
 ## Te testen met de eigenaar
