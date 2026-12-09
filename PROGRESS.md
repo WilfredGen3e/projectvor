@@ -49,6 +49,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   `vor check`, melding als systemd of nginx root vraagt, `--terug`. Versie 0.1.0. 74 tests groen.
 - 2026-12-09 — LXC staat; inloggen werkt; `claude mcp list` toont `vor` verbonden. Fix (0.1.1): connectors
   van het claude.ai-account uit voor Vör, `Write`-regels vervangen door de bestaande `Edit`-regels.
+- 2026-12-09 — Eerste echte test in de LXC: MCP-goedkeuring en SessionStart-hook werken, de vier
+  uitkomsten van `onthoud` kloppen, deny-regels op het brein houden (Read/Edit). `zoek_gesprek` gebouwd
+  (leest de sessies van Claude Code, zonder tool-uitvoer en denkblokken). 77 tests groen op de LXC.
 
 ## Volgende stappen
 
