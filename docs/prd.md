@@ -1,0 +1,348 @@
+# Vör — Product Requirements Document
+
+Versie 2026-12-09. De levende versie wordt bijgehouden in dit bestand.
+
+Vör is een zelflerende persoonlijke assistent en second brain: een eigen geheugenserver met genummerde,
+onderling verbonden kennis, aangestuurd door Claude op het bestaande Claude-abonnement van de gebruiker,
+en later ook bereikbaar vanuit Microsoft 365 Copilot. Het geheugenontwerp staat in
+[`geheugenspec.md`](geheugenspec.md).
+
+## 1. Doel en niet-doelen
+
+Vör moet de gebruiker helpen denken, onthouden en bouwen, en daar zelf beter in worden naarmate hij langer
+draait, zonder extra kosten bovenop het bestaande Claude-abonnement.
+
+Doelen:
+
+1. **Een tweede brein.** Dagboek, losse gedachten, ideeën, beslissingen en kennis op één plek, genummerd en
+   onderling verbonden.
+2. **Zelflerend.** Kennis wordt sterker bij herhaling, vervaagt bij onbruik, en Vör legt lessen over zijn
+   eigen werkwijze vast.
+3. **Een maker.** Vör helpt met code, scripts en het bouwen van eigen agents en skills.
+4. **Overal bereikbaar.** Via Telegram, de Claude-apps, Claude Code op de werkplek, en later Microsoft 365
+   Copilot.
+5. **Veilig.** Duidelijke grenzen voor wat Vör mag, met alles in git en terug te draaien.
+
+Niet-doelen:
+
+- Geen eigen taalmodel trainen of finetunen; het leren zit in geheugen en werkwijze.
+- Geen extra betaalde API-keys of abonnementen in de basis.
+- Eén gebruiker per installatie; geen multi-user. Anderen moeten Vör wel eenvoudig zelf kunnen installeren.
+- Geen vervanging van werksystemen (documentatie, PSA); Vör mag wel onthouden waar iets staat.
+
+## 2. Gebruikersscenario's
+
+| # | Scenario | Kanaal | Fase |
+| --- | --- | --- | --- |
+| 1 | Onderweg een idee sturen; Vör zet het in de inbox en koppelt het 's nachts aan het juiste project. | Telegram | 2 |
+| 2 | 's Avonds vraagt Vör "wat is je vandaag bijgebleven?" en maakt er de dagboeknotitie van, met links. | Telegram | 2 |
+| 3 | 's Ochtends een korte briefing: open conflicten, lopende projecten, één verrassend verband. | Telegram | 3 |
+| 4 | Werken aan een script; Vör kent de eerdere beslissingen en lessen over dat project. | Claude Code | 1 en 4 |
+| 5 | Op de telefoon vragen "hoe zat het met de NFS-share?" en antwoord krijgen met zekerheid en bron. | Claude-app | 4 |
+| 6 | Iets zeggen dat tegen eerdere kennis ingaat; Vör meldt het en vraagt welke versie klopt. | Alle | 1 |
+| 7 | Vör bouwt op verzoek een skill of kleine agent en legt vast wat hij daarbij leerde. | Claude Code | 3 |
+| 8 | In Copilot op het werk vragen wat er over een werkonderwerp genoteerd is; alleen het werkkader. | Microsoft 365 Copilot | 5 |
+
+## 3. Architectuur
+
+```
+Telegram ──(Bot API, uitgaand)──▶ Claude Code-agent ──stdio──▶ vor-mcp ──▶ vor-brain (markdown + git)
+                                   (Channels + cron)             │
+Claude-apps ─┐                                                    ├──▶ SQLite-index (FTS5, afgeleid)
+Claude Code  ├──▶ nginx (alleen /mcp, OAuth) ─────────────────────┘
+Copilot ─────┘     (fase 4–5)                     vor-brain ──▶ nachtelijke export + Proxmox-back-up
+```
+
+- `vor-mcp` is het hart: elke client gebruikt dezelfde tools en dus hetzelfde geheugen.
+- Telegram komt binnen via de agent zelf (uitgaande polling, geen open poort).
+- Alleen `vor-mcp` schrijft in `vor-brain`; de SQLite-index is afgeleid en weggooibaar.
+- Alles draait in één LXC (`vor`, 2 vCPU, 2 GB RAM, 20 GB disk) op Proxmox.
+
+## 4. Functionele eisen
+
+| ID | Onderdeel | Eis | Prioriteit | Fase |
+| --- | --- | --- | --- | --- |
+| F-01 | vor-mcp | Notities aanmaken, lezen, zoeken, bevestigen en relateren volgens de geheugenspecificatie | Moet | 1 |
+| F-02 | vor-mcp | ID's, zekerheid en datums alleen door de server laten schrijven | Moet | 1 |
+| F-03 | vor-mcp | Elke actie loggen in JSONL en committen in de brain-repo | Moet | 1 |
+| F-04 | vor-mcp | SQLite-index met FTS5, volledig opnieuw op te bouwen uit markdown | Moet | 1 |
+| F-05 | vor-mcp | Tegenspraak detecteren en als conflict voorleggen | Moet | 1 |
+| F-06 | vor-mcp | Tools per kader beperken (bijv. alleen werk voor Copilot) | Moet | 4 |
+| F-07 | vor-mcp | Bereikbaar als remote MCP-server (Streamable HTTP) met OAuth | Moet | 4 |
+| F-08 | agent | `CLAUDE.md` met identiteit, werkregels en geheugenroutine | Moet | 2 |
+| F-09 | agent | Telegram via Claude Code Channels, alleen het eigen account | Moet | 2 |
+| F-10 | agent | Dagboek en inbox; avondvraag via cron | Moet | 2 |
+| F-11 | agent | Nachtelijke slaapfase: inbox, dubbelen, archief, conflicten, INDEX.md | Moet | 3 |
+| F-12 | agent | Ochtendbriefing via Telegram | Zou | 3 |
+| F-13 | agent | Lessen vastleggen en zelf skills voorstellen | Moet | 3 |
+| F-14 | agent | Code en agents bouwen in `workspace/`, één repo per project | Zou | 3 |
+| F-15 | koppeling | Claude-apps als custom connector | Moet | 4 |
+| F-16 | koppeling | Claude Code op de werkplek tegen dezelfde server | Moet | 4 |
+| F-17 | koppeling | Microsoft 365 Copilot (zie §9) | Zou | 5 |
+| F-18 | geheugen | Semantisch zoeken met embeddings | Zou | 6 |
+| F-19 | geheugen | Brain-repo leesbaar in Obsidian | Zou | 6 |
+| F-20 | beheer | Overzicht: notities per type en kader, zekerheid, groei | Moet | 3 |
+| F-21 | beheer | Aandacht: conflicten, tegenbewijs, bijna-archief | Moet | 3 |
+| F-22 | beheer | Activiteit: laatste acties, slaapfase, nieuwe lessen en skills | Moet | 3 |
+| F-23 | beheer | Verbruik: tool-aanroepen en sessies per dag | Zou | 3 |
+| F-24 | beheer | Gezondheid: services, laatste slaapfase en back-up | Moet | 3 |
+| F-25 | beheer | Kennisgraaf als netwerk | Zou | 6 |
+| F-26 | beheer | Download van de nachtelijke export (`.tar.gz`, laatste zeven) | Moet | 3 |
+| F-27 | beheer | Toont de actieve configuratie (versie, persona's, rechten, kaders), wijzigt niets | Moet | 3 |
+| F-28 | setup | `vor setup`, `vor apply`, `vor check` (zie §8) | Moet | 1–2 |
+
+### Beheerpagina
+
+Eén statische HTML-pagina, elke nacht gegenereerd uit de index en het logboek. Alleen-lezen: conflicten
+oplossen en bevestigen gaat via Telegram of Claude. Thuis alleen bereikbaar met basic auth in nginx; vanaf
+fase 4 achter Entra ID.
+
+### Geheugenmonitoring
+
+| Groep | Meting | Hoe berekend |
+| --- | --- | --- |
+| Gebruik | Actief geheugen (%) | Notities met `laatst_gebruikt` in de laatste 30 dagen / alle actieve notities |
+| Gebruik | Ongebruikt geheugen (%) | Notities ouder dan 30 dagen die nooit gebruikt zijn |
+| Gebruik | Top-onderwerpen | Aantal keer gelezen of gebruikt per week |
+| Vinden | Trefkans (%) | Zoekopdrachten waarvan minstens één resultaat daarna is gebruikt |
+| Vinden | Kennisgaten | Zoekopdrachten zonder bruikbaar resultaat, als lijst |
+| Kwaliteit | Zekerheidsverdeling | Banden < 0,3 / 0,3–0,6 / 0,6–0,8 / > 0,8 |
+| Kwaliteit | Correcties | Aantal "dat klopt niet" per week (lager is beter) |
+| Kwaliteit | Toetsvragen | Wekelijkse score op 20 vaste vragen |
+| Instroom | Nieuwe kennis | Per dag, type, kader en bron |
+| Instroom | Uitkomstverdeling | Nieuw / zelfde / aanvulling / tegenspraak |
+| Instroom | Archief | Notities naar en uit het archief per week |
+
+`vor-mcp` logt daarvoor ook `zoek` en `lees`. De eerste maand is nulmeting; daarna pas grenswaarden.
+
+## 5. Niet-functionele eisen
+
+| ID | Gebied | Eis |
+| --- | --- | --- |
+| N-01 | Kosten | Niets bovenop het Claude-abonnement; draait op bestaande hardware. |
+| N-02 | Isolatie | LXC unprivileged, eigen VLAN, Proxmox-firewall met allowlist naar alleen benodigde LAN-hosts. |
+| N-03 | Rechten | Claude Code als gewone gebruiker zonder sudo; `settings.json` met allow/ask/deny. |
+| N-04 | Secrets | Alleen in `/etc/vor/vor.env` (rechten 600), nooit in git. |
+| N-05 | Externe toegang | Remote MCP alleen via nginx op 443 met OAuth. |
+| N-06 | Privacy | Elke notitie heeft een kader; externe clients zien alleen vrijgegeven kaders. |
+| N-07 | Herstel | Brain blijft op de LXC; dagelijkse Proxmox-back-up, maandelijkse hersteltest. |
+| N-08 | Transparantie | Elke geheugenactie in het logboek met tijd, actor en sessie. |
+| N-09 | Verbruik | Sessiestart laadt max. circa 8 kB context. |
+| N-10 | Beschikbaarheid | Best effort; automatische herstart via systemd. |
+
+### Lichtgewicht en efficiënt
+
+| Onderdeel | Budget |
+| --- | --- |
+| LXC | 2 vCPU, 2 GB RAM, 20 GB disk |
+| `vor-mcp` | Eén Python-proces, circa 50–100 MB RAM in rust, geen Docker |
+| Opslag | Markdown plus één SQLite-bestand; geen vectordatabase |
+| Embeddings | Pas in fase 6, alleen als FTS5 tekortschiet |
+| Context bij start | `CLAUDE.md` + `INDEX.md` samen max. circa 8 kB |
+| Zoekresultaten | Titel, ID, zekerheid, eerste zin; volledige notitie alleen via `lees` |
+
+Regels: eerst code, dan Claude; verrijking gebundeld in de nacht; per vraag eerst kader, dan zoeken, dan
+lezen; één feit per notitie; verbruik meten.
+
+## 6. Repo's en mappen
+
+Alleen de code staat op GitHub (deze repo). De kennis (`vor-brain`) is een lokale git-repo op de LXC zonder
+remote en verlaat het cluster alleen via de export op de beheerpagina of de Proxmox-back-up.
+
+| Map | Inhoud |
+| --- | --- |
+| `docs/` | Deze PRD, de geheugenspecificatie, ADR's |
+| `server/` | `vor-mcp` en de `vor`-commandoregeltool (Python, MCP SDK 2.x) |
+| `agent/` | `CLAUDE.md`-sjabloon, `settings.json`, persona's, hooks, skills |
+| `beheer/` | Generator voor beheerpagina en export |
+| `deploy/` | LXC-scripts, systemd, nginx |
+| `scripts/` | `vor-melding` (Telegram uitgaand) |
+| `brain-template/` | Lege structuur voor `/srv/vor-brain` |
+
+Afspraken: korte branches en pull requests; Claude opent PR's, de eigenaar merget. Belangrijke keuzes krijgen
+een ADR in `docs/adr/`.
+
+## 7. Tools
+
+Negen eigen tools in `vor-mcp`:
+
+| Tool | Doet | Fase |
+| --- | --- | --- |
+| `onthoud` | Nieuwe kennis door de verwerkingsstroom (nieuw, zelfde, aanvulling, tegenspraak) | 1 |
+| `zoek` | Zoeken op tekst, kader en minimale zekerheid; alleen samenvattingen | 1 |
+| `lees` | Eén volledige notitie plus directe relaties | 1 |
+| `bevestig` | Kennis versterken met een bron | 1 |
+| `relateer` | Getypeerde relatie leggen | 1 |
+| `conflicten` | Open tegenspraak tonen | 1 |
+| `dagboek` | Dagboek van vandaag lezen of aanvullen | 2 |
+| `zoek_gesprek` | Zoeken in eerdere Claude Code-sessies | 3 |
+| `plan_taak` | Eigen geplande taken binnen vaste grenzen (`jobs.yaml` + één systemd-timer) | 3 |
+
+Verder: de `vor`-commandoregeltool om geheugenacties in scripts te bundelen; toolsets per taak via een eigen
+`.mcp.json` per werkmap; externe MCP-servers één voor één (Garmin-gateway, Home Assistant alleen-lezen,
+GitHub zonder mergen). Bewust niet: afbeeldingen of video maken, spraak, browserautomatisering. Een tool komt
+er pas bij als hij aantoonbaar gemist wordt, en gaat eruit na een maand zonder gebruik.
+
+## 8. Eenvoudige configuratie en delen
+
+Een gebruiker stelt Vör in via één bestand, `vor.yaml`, en een wizard; alle andere configuratie wordt
+daaruit gegenereerd.
+
+| Laag | Bestand | Wie past het aan |
+| --- | --- | --- |
+| Gebruiker | `vor.yaml` (naam, taal, toon, tegenspraak, kaders, stilte, briefing, koppelingen) | Gebruiker, via `vor setup` of met de hand |
+| Geheimen | `/etc/vor/vor.env` | `vor setup`, rechten 600 |
+| Gegenereerd | `settings.json`, `CLAUDE.md`, `.claude/agents/*.md`, `.vor/config.yaml` | Alleen `vor apply` |
+| Geavanceerd | Persona-mappen, startwaarden, halveringstijden | Wie wil; veilige standaarden |
+
+Commando's (naar het voorbeeld van `openclaw onboard`):
+
+1. **`vor setup`** — wizard.
+   - Eerst Claude: controleert de login met een echte testvraag; begeleidt anders `claude setup-token`.
+   - Snel of uitgebreid: snelle start vraagt naam, taal en Telegram; uitgebreid loopt alles langs.
+   - Bestaande installatie: behouden, nalopen en bijwerken, of opnieuw beginnen. Wist nooit stil iets.
+   - Geheimen worden onzichtbaar ingevoerd.
+   - Installeert desgewenst de systemd-units.
+   - Afronding met samenvatting, `vor check` en de volgende stap.
+   - `vor setup --non-interactive` voor scripts.
+   - Nederlands en Engels.
+2. **`vor apply`** — genereert alle afgeleide bestanden en toont de wijzigingen.
+3. **`vor check`** — controleert login, rechten, firewall, services, Telegram, back-up; per fout één regel
+   uitleg en de oplossing.
+4. **Installatie** — `git clone` en `./install.sh`, eindigt met `vor setup`.
+
+Welkomstscherm van `vor setup` (ook via `vor over`):
+
+```
+  Vör  /vœːr/  ("veur", als in deur)
+  zn. v. — Oudnoors Vǫr, "de zorgvuldige"
+
+  1. In de Noorse mythologie: godin van wijsheid. Volgens de
+     Proza-Edda zo wijs en onderzoekend dat niets voor haar
+     verborgen blijft.
+  2. Een persoonlijke assistent met een eigen geheugen, die
+     onthoudt wat jij vertelt, verbanden legt en elke nacht
+     een beetje wijzer wordt.
+
+  Ook geschreven: Vor (bestandsnamen, hostnaam).
+```
+
+Regels voor delen: de repo bevat niets persoonlijks; sjablonen gebruiken variabelen (`{{naam}}`, `{{toon}}`);
+standaarden zijn veilig (Telegram uit, geen externe koppelingen, werkkader uit).
+
+## 9. Koppelingen
+
+| Client | Hoe | Authenticatie | Fase |
+| --- | --- | --- | --- |
+| Claude Code in de LXC | Lokale MCP-server (stdio) | Niet nodig | 1 |
+| Telegram | Claude Code Channels-plugin | Allowlist op eigen account | 2 |
+| Claude-apps | Custom connector naar de remote server | OAuth | 4 |
+| Claude Code op de werkplek | `claude mcp add` met remote URL | OAuth | 4 |
+| Microsoft 365 Copilot | Zie hieronder | — | 5 |
+
+- Claude-connectors verbinden vanuit de cloud van Anthropic; de server moet dus publiek bereikbaar zijn
+  (fase 4, via de bestaande nginx).
+- **Copilot, lichte route (voorkeur):** de slaapfase exporteert elke nacht een paar gebundelde bestanden van
+  alleen het werkkader naar een OneDrive-map (`rclone`); een agent in Agent Builder gebruikt die map als
+  kennisbron (max. 50 bestanden). Alleen lezen, geen publiek endpoint.
+- **Copilot, zware route (later):** declarative agent met MCP-actie en OAuth via Entra ID. Copilot Studio valt
+  af vanwege extra capaciteit of licenties.
+- Met een volledige Microsoft 365 Copilot-licentie kosten agents niets extra; met alleen Copilot Chat kunnen
+  agents op tenantdata per gebruik worden afgerekend.
+
+## 10. Persona's
+
+De gebruiker praat alleen met Vör; Vör verdeelt groter werk over drie specialisten (Claude Code-subagents).
+
+| Persona | Rol | Model | Mag schrijven |
+| --- | --- | --- | --- |
+| Vör (generalist) | Gesprekspartner, verdeelt werk, bewaakt regels | Standaard | Ja, via tools |
+| Onderzoeker | Uitzoeken, bronnen vergelijken, kort antwoord met bronnen | Standaard | Alleen `onthoud` met `herkomst: extern` |
+| Bouwer | Code, scripts, skills en agents in `workspace/` | Standaard | Alleen lessen |
+| Archivaris | Slaapfase | Licht (Haiku) | Ja, binnen de slaapfase |
+
+Elke persona is een map in `agent/agents/<naam>/` met `SOUL.md` (rol, toon, grenzen) en `config.yaml`
+(model, tools, rechten). `vor persona build` genereert de subagent-bestanden. Rechten worden afgedwongen door
+`vor-mcp` en `settings.json`, niet alleen door tekst. Een criticus-persona komt er pas bij als nodig.
+
+## 11. Proactieve berichten en toegang
+
+- **Telegram uitgaand:** `scripts/vor-melding` via de Bot API naar de eigen chat; stilte 21:00–07:00 behalve
+  storingen; max. 3 berichten per dag.
+- **Login beheerpagina:** fase 2–3 basic auth in nginx, alleen thuisnetwerk; fase 4 Entra ID.
+
+## 12. Beheer, privacy en onderhoud
+
+| Onderwerp | Afspraak |
+| --- | --- |
+| Nooit opslaan | Wachtwoorden, tokens, sleutels, klant- of werkgeversgegevens, gevoelige info over anderen. `gitleaks` als pre-commit-hook. |
+| Echt vergeten | Notitie verwijderen, git-geschiedenis opschonen (`git filter-repo`), oude back-ups laten verlopen. |
+| Eén schrijver | Schrijfslot in `vor-mcp`; schrijfacties en commits na elkaar. |
+| Zoeken in het Nederlands | FTS5 met trigram-tokenizer plus veld `synoniemen`. |
+| Versies | `schema_versie` per notitie en migratiescript; Claude Code-versie vastzetten. |
+| Tests | GitHub Actions voor `vor-mcp`; frontmatter-validatie per commit in `vor-brain`. |
+| Noodstop | `/stop` via Telegram pauzeert alles; `systemctl stop vor-*`. |
+| Limiet bereikt | Netjes stoppen, status opslaan, volgende nacht verder, één melding. |
+| Sessie-herstart | Telegram-sessie start elke nacht schoon. |
+| Foto's en spraak | Foto's: ja. Spraakmemo's: voorlopig buiten scope (niet lichtgewicht). |
+
+## 13. Fasering
+
+| Fase | Doel | Oplevering | Avonden | Klaar als |
+| --- | --- | --- | --- | --- |
+| 0. Fundament | Plek om te bouwen | Repo, geraamte, LXC, Claude Code ingelogd, basis-firewall | 2 | `claude` draait in de LXC met alleen toegestane hosts |
+| 1. Geheugenkern | Kennis volgens de spec | `vor-mcp` (stdio) met onthoud/zoek/lees/bevestig/relateer/conflicten, index, logboek, tests | 4 | Tien testnotities doorlopen alle vier uitkomsten correct |
+| 2. Assistent | Dagelijks bruikbaar | `CLAUDE.md`, dagboek, inbox, Telegram, systemd, avondvraag | 3 | Een week dagboek via Telegram zonder handwerk |
+| 3. Leren | Zelflerend | Slaapfase, INDEX.md, lessen, skills, beheerpagina, briefing | 3 | Vör stelt zelf een les of skill voor die wordt goedgekeurd |
+| 4. Overal | Ook buiten de LXC | Remote `vor-mcp` achter nginx, OAuth, kaderfilter, connectors | 3 | Zelfde antwoord op telefoon, laptop en Telegram |
+| 5. Copilot | Ook in Microsoft 365 | Lichte route via OneDrive, alleen werkkader | 2–3 | Scenario 8 werkt, na akkoord over de tenant |
+| 6. Later | Verdieping | Embeddings, Obsidian, extra bronnen | n.t.b. | Per onderdeel |
+
+Aanvullingen per fase:
+
+- **Fase 1:** eerst bouwen en testen op een laptop (stdio), daarna naar de LXC; bestaande Claude-memory
+  inlezen als startkennis (`gebruiker_terloops`); schrijfslot, trigram-zoeken, `schema_versie`, gitleaks, tests.
+- **Fase 2:** dagboek en inbox alleen via tools; nachtelijke herstart; `/stop`; LXC-geheugenlimiet 2 GB en
+  een week meten.
+- **Fase 3:** hooks (SessionStart laadt INDEX.md, Stop legt een les vast); slaapfase headless op Haiku via de
+  `vor`-tool; 20 toetsvragen; dagelijkse bevestigingsvraag; `zoek_gesprek` en `plan_taak`; skills na akkoord;
+  gebruik per tool op de beheerpagina.
+
+## 14. Succescriteria (na drie maanden, eerste maand nulmeting)
+
+- Vör wordt minstens vijf dagen per week gebruikt.
+- Toetsscore hoger dan bij de nulmeting.
+- Aantal correcties per week daalt.
+- Trefkans van zoekopdrachten stijgt.
+- LXC blijft binnen 2 GB RAM; `gitleaks` vindt geen geheimen.
+
+## 15. Vastgelegde keuzes (2026-12-09)
+
+| Onderwerp | Keuze |
+| --- | --- |
+| Toon | Kort maar warm |
+| Tegenspraak | Altijd zeggen bij fouten of een betere aanpak |
+| Werkwijze | Stap voor stap; eerlijk over onzekerheid met zekerheidsscore; uit zichzelf verbanden leggen |
+| Proactief | Briefing 07:00 en één controlevraag; herinneringen op verzoek; wekelijks één verband; stilte 21–07; max. 3 per dag |
+| Kaders | Gezin en familie; homelab en techniek; huis, sport en hobby. Werk later, met de Copilot-fase |
+| Onderwerpen | Vör stelt een lijst voor na het inlezen van bestaande kennis; de gebruiker keurt goed |
+| Uitspraak | "Veur" |
+
+## 16. Risico's en open punten
+
+| Risico | Maatregel |
+| --- | --- |
+| Copilot loopt via de tenant van de werkgever | Alleen werkkader exporteren, nooit klantdata, vooraf akkoord van de werkgever of eigen tenant |
+| Prompt injection via Telegram, web of documenten | Allowlist, deny-regels, firewall, geen admin-tokens |
+| Abonnementslimieten | Kleine context, bundelen in de nacht, verbruik meten |
+| Channels is een research preview | Telegram-laag dun houden; uitgaand via `vor-melding` |
+| Publiek MCP-endpoint (fase 4) | OAuth verplicht, rate limiting, alleen het MCP-pad publiceren |
+| Kennis drijft af door herschrijven | Origineel bewaren, alles in git, herschrijving telt niet als bevestiging |
+| Publieke repo | Nooit persoonlijke gegevens in deze repo; alleen in `vor.yaml` en `vor-brain` |
+
+Open:
+
+- [ ] Twintig toetsvragen opstellen (einde fase 1)
+- [ ] Besluit over de zeven kennistheorie-voorstellen (vóór fase 3, zie geheugenspec §11)
+- [ ] Obsidian op de laptop voor de brain-repo, ja of nee
+- [ ] Akkoord werkgever of eigen tenant (vóór fase 5)
