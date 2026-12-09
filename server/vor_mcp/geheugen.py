@@ -14,7 +14,7 @@ import shutil
 from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterable
 
 from . import git_brain, logboek, zekerheid
 from .config import Config, laad
@@ -66,12 +66,21 @@ def gelijkenis(a: str, b: str) -> float:
 
 class Geheugen:
     def __init__(self, brain: str | Path | None = None, *, vandaag: Callable[[], date] = date.today,
-                 commit: bool = True):
+                 commit: bool = True, kaders: Iterable[str] | None = None):
         self.cfg: Config = laad(brain)
         self.brain = self.cfg.brain
         if not (self.brain / ".vor").is_dir():
             raise GeheugenFout(f"{self.brain} is geen vor-brain; draai `vor setup`")
         self.inst = self.cfg.instellingen
+        # Kaderfilter (ADR 0007): None = alles (de eigenaar); anders alleen deze kaders. Een notitie buiten het
+        # filter is voor deze sessie onzichtbaar: dezelfde melding als "bestaat niet".
+        self.kaders: frozenset[str] | None = None
+        if kaders is not None:
+            gekozen = frozenset(k.strip() for k in kaders if k and k.strip())
+            onbekend = gekozen - set(self.inst["kaders"])
+            if onbekend:
+                raise GeheugenFout(f"onbekend kader in het filter: {', '.join(sorted(onbekend))}")
+            self.kaders = gekozen
         self.vandaag = vandaag
         self.commit_aan = commit
         self.index = Index(self.brain)
@@ -134,6 +143,24 @@ class Geheugen:
             return z
         return zekerheid.effectief(z, lb, typ, self.inst, self.vandaag())
 
+    def _kader_lijst(self) -> list[str]:
+        """De kaders die deze sessie mag noemen (voor foutmeldingen); de rest blijft onzichtbaar."""
+        return [k for k in self.inst["kaders"] if self.kaders is None or k in self.kaders]
+
+    def zichtbaar(self, kader: str | None, type_: str) -> bool:
+        if self.kaders is None:
+            return True
+        if type_ in ("dagboek", "bron") or kader is None:
+            return False  # dagboek en bronnen kennen geen kader; ze zijn voor de eigenaar
+        return kader in self.kaders
+
+    def _haal_zichtbaar(self, id_: str) -> Notitie:
+        """Zoals _haal, maar voor wat een sessie zelf opvraagt: buiten het filter bestaat niet."""
+        n = self._haal(id_)
+        if not self.zichtbaar(n.kader, n.type):
+            raise GeheugenFout(f"{id_} bestaat niet")
+        return n
+
     def _kort(self, n: Notitie) -> dict:
         uit = {"id": n.id, "type": n.type, "titel": n.titel, "status": n.status}
         if n.zekerheid is not None:
@@ -180,7 +207,7 @@ class Geheugen:
             raise GeheugenFout(f"onbekend type '{type_}'; kies uit {toegestaan} (dagboek via de tool dagboek)")
         if type_ not in ZONDER_ZEKERHEID and herkomst not in HERKOMSTEN:
             raise GeheugenFout(f"onbekende herkomst '{herkomst}'; kies uit {', '.join(HERKOMSTEN)}")
-        kaders = self.inst["kaders"]
+        kaders = self._kader_lijst()
         if kader not in kaders:
             raise GeheugenFout(f"kader '{kader}' bestaat niet; kies uit {', '.join(kaders)}")
         vast = self.inst.get("onderwerpen") or []
@@ -200,9 +227,11 @@ class Geheugen:
     def kandidaten(self, tekst: str, type_: str, *, max_: int = 3) -> list[dict]:
         drempel = float(self.inst["gelijkenis_drempel"])
         uit = []
-        for id_, _ in self.index.zoek(tekst, limiet=20):
+        for id_, _ in self.index.zoek(tekst, limiet=20 if self.kaders is None else 200):
             rij = self.index.rij(id_)
             if not rij or rij["type"] != type_ or rij["status"] in ("vervangen", "samengevoegd"):
+                continue
+            if not self.zichtbaar(rij["kader"], rij["type"]):
                 continue
             n = Notitie.lees(Path(rij["pad"]))
             score = gelijkenis(tekst, f"{n.titel} {n.tekst}")
@@ -243,14 +272,14 @@ class Geheugen:
                 oordeel = "nieuw"
 
             if oordeel == "zelfde" and type_ in ZONDER_ZEKERHEID:
-                bestaand = self._haal(doel)
+                bestaand = self._haal_zichtbaar(doel)
                 return {"status": "bestaat_al", "id": bestaand.id,
                         "uitleg": f"{bestaand.id} bestaat al; gebruik relateer om er iets aan te koppelen"}
             if oordeel == "zelfde":
                 return self._bevestig_binnen_slot(doel, bron or self._standaardbron(herkomst),
                                                   expliciet=herkomst == "gebruiker_expliciet", door_onthoud=True)
 
-            oud = self._haal(doel) if doel else None
+            oud = self._haal_zichtbaar(doel) if doel else None
             if oud and oud.type != type_:
                 raise GeheugenFout(f"{doel} is van type {oud.type}, niet {type_}")
 
@@ -265,7 +294,7 @@ class Geheugen:
                 n.laatst_bevestigd = vandaag
                 n.bronnen = [self._bron_id(bron or self._standaardbron(herkomst))]
             for bron_id in volgt_uit:
-                self._haal(bron_id)  # moet bestaan
+                self._haal_zichtbaar(bron_id)  # moet bestaan
                 n.relaties.append({"soort": "volgt_uit", "doel": bron_id})
             if type_ == "inzicht":
                 n.zekerheid = min(n.zekerheid, self._plafond(volgt_uit))
@@ -314,7 +343,7 @@ class Geheugen:
 
     def _bevestig_binnen_slot(self, id_: str, bron: str | None, *, expliciet: bool,
                               door_onthoud: bool = False) -> dict:
-        n = self._haal(id_)
+        n = self._haal_zichtbaar(id_)
         if n.type in ZONDER_ZEKERHEID:
             raise GeheugenFout(f"{n.id} is een {n.type}; die heeft geen zekerheid")
         if n.status in ("vervangen", "samengevoegd"):
@@ -355,13 +384,17 @@ class Geheugen:
 
     def lees(self, id_: str) -> dict:
         self.index.zorg_actueel()
-        n = self._haal(id_)
+        n = self._haal_zichtbaar(id_)
         relaties = []
         for r in self.index.relaties_van(n.id):
             doel = self.index.rij(r["naar"])
+            if doel and not self.zichtbaar(doel["kader"], doel["type"]):
+                continue  # relaties naar onzichtbare notities bestaan voor deze sessie niet
             relaties.append({"soort": r["soort"], "id": r["naar"], "titel": doel["titel"] if doel else None})
         for r in self.index.relaties_naar(n.id):
             bron = self.index.rij(r["van"])
+            if bron and not self.zichtbaar(bron["kader"], bron["type"]):
+                continue
             relaties.append({"soort": OMGEKEERD.get(r["soort"], r["soort"]), "id": r["van"],
                              "titel": bron["titel"] if bron else None})
         logboek.schrijf(self.brain, "lees", id=n.id, door="claude")
@@ -377,15 +410,17 @@ class Geheugen:
 
     def zoek(self, vraag: str, *, kader: str | None = None, min_zekerheid: float = 0.0, max_: int = 10,
              ook_archief: bool = False) -> dict:
-        if kader is not None and kader not in self.inst["kaders"]:
-            raise GeheugenFout(f"kader '{kader}' bestaat niet; kies uit {', '.join(self.inst['kaders'])}")
+        if kader is not None and kader not in self._kader_lijst():
+            raise GeheugenFout(f"kader '{kader}' bestaat niet; kies uit {', '.join(self._kader_lijst())}")
         max_ = max(1, min(int(max_), 25))
         self.index.zorg_actueel()
         treffers = []
-        for id_, _ in self.index.zoek(vraag, limiet=100):
+        for id_, _ in self.index.zoek(vraag, limiet=100 if self.kaders is None else 1000):
             rij = self.index.rij(id_)
             if not rij or rij["status"] in ("vervangen", "samengevoegd") or rij["type"] == "bron":
                 continue  # bronnen zijn herkomst, geen kennis; je ziet ze via lees
+            if not self.zichtbaar(rij["kader"], rij["type"]):
+                continue
             if rij["status"] == "gearchiveerd" and not ook_archief:
                 continue
             if kader and rij["kader"] != kader:
@@ -415,7 +450,7 @@ class Geheugen:
         if van == naar:
             raise GeheugenFout("een notitie kan geen relatie met zichzelf hebben")
         with self._schrijven():
-            a, b = self._haal(van), self._haal(naar)
+            a, b = self._haal_zichtbaar(van), self._haal_zichtbaar(naar)
             if any(r.get("soort") == soort and r.get("doel") == b.id for r in a.relaties):
                 return {"status": "bestond_al", "van": a.id, "soort": soort, "naar": b.id}
             a.relaties.append({"soort": soort, "doel": b.id})
@@ -429,7 +464,8 @@ class Geheugen:
             self._klaar(f"vor: relateer {a.id} {soort} {b.id}", gewijzigd)
             return {"status": "gerelateerd", "van": a.id, "soort": soort, "naar": b.id}
 
-    def conflicten(self) -> dict:
+    def conflicten(self, *, alle: bool = False) -> dict:
+        """Open tegenspraak. `alle=True` negeert het kaderfilter (alleen voor de index van de eigenaar)."""
         self.index.zorg_actueel()
         paren, gezien = [], set()
         for rij in self.index.alle(status="conflict"):
@@ -439,6 +475,9 @@ class Geheugen:
                 sleutel = tuple(sorted((r["van"], r["naar"])))
                 ander = self.index.rij(r["naar"])
                 if sleutel in gezien or not ander or ander["status"] != "conflict":
+                    continue
+                if not alle and not (self.zichtbaar(rij["kader"], rij["type"])
+                                     and self.zichtbaar(ander["kader"], ander["type"])):
                     continue
                 gezien.add(sleutel)
                 paren.append({
@@ -456,7 +495,7 @@ class Geheugen:
         if tekst is not None and (not tekst.strip() or lijkt_geheim(tekst)):
             raise GeheugenFout("tekst is leeg of lijkt een geheim te bevatten")
         with self._schrijven():
-            w, v = self._haal(winnaar), self._haal(verliezer)
+            w, v = self._haal_zichtbaar(winnaar), self._haal_zichtbaar(verliezer)
             gekoppeld = any(r.get("soort") == "weerspreekt" and r.get("doel") == v.id for r in w.relaties) or any(
                 r.get("soort") == "weerspreekt" and r.get("doel") == w.id for r in v.relaties
             )
@@ -484,6 +523,8 @@ class Geheugen:
     # ------------------------------------------------------------ dagboek
 
     def dagboek(self, actie: str = "lees", tekst: str | None = None, datum: str | None = None) -> dict:
+        if self.kaders is not None:
+            raise GeheugenFout("het dagboek is niet beschikbaar in deze sessie")
         try:
             dag = date.fromisoformat(datum) if datum else self.vandaag()
         except ValueError as e:

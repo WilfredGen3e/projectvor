@@ -4,6 +4,13 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Een filter moet elke leesroute dekken, niet alleen `zoek`.** Bij het kaderfilter lekte kennis eerst langs
+  vijf andere wegen: de kandidaten van `onthoud`, relaties in `lees`, `conflicten`, het dagboek en `INDEX.md`
+  (dat de SessionStart-hook inlas). En een beperkte sessie die schrijft herschrijft `INDEX.md`; dat moet
+  de volledige index blijven. Zoek bij zo'n slot eerst alle plekken waar een notitie of titel de uitvoer
+  haalt, en test per plek.
+- **Een filter mag niet verraden wat er achter zit.** Een notitie buiten het filter geeft dezelfde melding
+  als een notitie die niet bestaat, en foutmeldingen noemen alleen de toegestane kaders.
 - **Een vraag met een voorstel krijgt "ja", en dan weet je niets.** Bij een conflict zei de gebruiker "suiker
   en melk graag"; Vör bevestigde de hele notitie, inclusief "twee suikers" dat uit een testfeit kwam en niet
   van de gebruiker. `los_conflict` bevestigt een notitie als geheel. Nu: Vör vraagt open ("hoeveel suiker?"), en

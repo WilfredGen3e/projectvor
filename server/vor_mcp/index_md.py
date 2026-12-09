@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Iterable
 
 if TYPE_CHECKING:
     from .geheugen import Geheugen
@@ -15,8 +15,17 @@ def _regel(rij, eff) -> str:
     return f"- [[{rij['id']}]] {rij['titel']}{z}"
 
 
-def maak_index_md(g: "Geheugen") -> str:
-    rijen = [r for r in g.index.alle() if r["status"] in ("actief", "conflict")]
+def maak_index_md(g: "Geheugen", kaders: "Iterable[str] | None" = None) -> str:
+    """De index. Zonder `kaders` de volledige (voor de eigenaar); met `kaders` alleen die kaders, zonder
+    dagboek en bronnen, voor een beperkte sessie."""
+    toegestaan = None if kaders is None else frozenset(kaders)
+
+    def mag(r) -> bool:
+        if toegestaan is None:
+            return True
+        return r["type"] not in ("dagboek", "bron") and r["kader"] in toegestaan
+
+    rijen = [r for r in g.index.alle() if r["status"] in ("actief", "conflict") and mag(r)]
     eff = {r["id"]: g.effectief(r) for r in rijen}
 
     def sterkste(filter_, n):
@@ -25,7 +34,9 @@ def maak_index_md(g: "Geheugen") -> str:
         return kies[:n]
 
     delen: list[tuple[str, list[str]]] = []
-    conflicten = g.conflicten()["conflicten"]
+    conflicten = [c for c in g.conflicten(alle=True)["conflicten"]
+                  if toegestaan is None or all(
+                      (r := g.index.rij(c[k]["id"])) and mag(r) for k in ("nieuw", "oud"))]
     if conflicten:
         delen.append(("Open conflicten (voorleggen aan de gebruiker)", [
             f"- [[{c['nieuw']['id']}]] weerspreekt [[{c['oud']['id']}]]: {c['oud']['titel']}" for c in conflicten
@@ -33,6 +44,8 @@ def maak_index_md(g: "Geheugen") -> str:
     delen.append(("Voorkeuren", [_regel(r, eff[r["id"]]) for r in sterkste(lambda r: r["type"] == "voorkeur", 10)]))
     delen.append(("Lopende projecten", [_regel(r, None) for r in sterkste(lambda r: r["type"] == "project", 10)]))
     for kader in g.inst["kaders"]:
+        if toegestaan is not None and kader not in toegestaan:
+            continue
         delen.append((f"Kader {kader}", [
             _regel(r, eff[r["id"]])
             for r in sterkste(lambda r, k=kader: r["kader"] == k and r["type"] in ("kennis", "beslissing", "inzicht"), 3)

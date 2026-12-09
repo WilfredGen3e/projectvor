@@ -63,11 +63,15 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   risico's; open besluit over partner/gezin.
 - 2026-12-09 — Telegram live via de Channels-plugin voor de eigenaar. Besluit (ADR 0007): eigen brug met
   profielen per chat-ID in plaats van de plugin; PRD bijgewerkt (F-06, F-09, F-34).
+- 2026-12-09 — Brug, stap 1: kaderfilter in `vor-mcp` (`VOR_KADERS`): zoek, lees, relaties, kandidaten,
+  conflicten, index en CLI zien alleen de toegestane kaders; dagboek en bronnen alleen voor de eigenaar;
+  `vor index-tekst` en de SessionStart-hook gebruiken het filter. Leeg of fout filter geeft niets. 98 tests.
 
 ## Volgende stappen
 
-1. **De brug bouwen (ADR 0007), in stukken:** profielen en kaderfilter in `vor-mcp`; koppelen; `vor-brug` zelf;
-   daarna de plugin vervangen.
+1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~ (klaar); profielen in `vor.yaml` en per profiel een
+   werkmap met `vor apply`; koppelen; `vor-brug` zelf; daarna de plugin vervangen. Open: dagboek en inbox per
+   profiel (nu voor beperkte profielen uit).
 2. **Fase 2 afmaken:** Stop-hook en tussentijds onthouden (F-30), kennis per vraag (F-31), ochtendbriefing en
    avondvraag (timers + `vor-melding`).
 3. **`vor brain-reset`** (export als back-up, daarna leeg uit `brain-template/`; optie om ook de

@@ -247,3 +247,13 @@ Claude Code heeft geen schrijfrechten op de brain-map; ook dagboek en inbox lope
 Versterkingsfactor 0,3; startwaarden per herkomst; halveringstijden; archiefdrempel 0,20 / 180 dagen;
 FTS5-drempel voor dubbelen (nog te bepalen); max. 8 kB startcontext. Alles staat in `config.yaml` en wordt na
 de nulmeting bijgesteld.
+
+## Kaderfilter per sessie (ADR 0007)
+
+`VOR_KADERS="gezin,homelab"` beperkt een sessie van `vor-mcp` en de `vor`-opdrachtregel tot die kaders. Een
+notitie buiten het filter bestaat voor die sessie niet: `zoek`, `lees` (ook relaties), `onthoud` (kandidaten, `doel`,
+`volgt_uit`), `bevestig`, `relateer`, `los_conflict`, `conflicten` en de index negeren haar, met dezelfde melding als
+bij een onbekend ID. Dagboek en bronnen kennen geen kader en zijn alleen voor de eigenaar. Niet gezet betekent alles;
+gezet maar leeg betekent niets; een onbekend kader is een fout. `vor index-tekst` maakt de index voor de startcontext
+van zo'n sessie; het volledige `INDEX.md` blijft voor de eigenaar en wordt ook na een schrijfactie van een beperkte
+sessie volledig bijgewerkt.
