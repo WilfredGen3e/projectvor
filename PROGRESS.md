@@ -83,6 +83,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   groepen alleen bij vermelding/antwoord/`/cmd@bot`, UTF-16-vermeldingen, opsplitsen, reactie en typ-indicator
   alleen voor gekoppelde chats, herstel na 409/netwerkfouten, token nooit in logs. `vor-brug.service`; `vor check`
   kent brug en agent en meldt als beide draaien.
+- 2026-12-09 — PRD: productdoel (standaardinstallatie vanuit GitHub, nieuwe mogelijkheden standaard uit) en F-35 t/m
+  F-41: installatiescript in één regel, Linux/LXC/WSL2, schone start en migraties, marktplaatsitem (eerst
+  onderzoeken), de eigenaar leren kennen, mail alleen-lezen, nieuwe specialisten op voorstel. Nog niet gebouwd.
 
 ## Volgende stappen
 

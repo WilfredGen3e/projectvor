@@ -28,6 +28,12 @@ Niet-doelen:
 - Geen eigen taalmodel trainen of finetunen; het leren zit in geheugen en werkwijze.
 - Geen extra betaalde API-keys of abonnementen in de basis.
 - Eén gebruiker per installatie; geen multi-user. Anderen moeten Vör wel eenvoudig zelf kunnen installeren.
+- Geen native Windows-versie; op Windows draait Vör in WSL2 (zie productdoel).
+
+**Productdoel.** Het eindproduct is een standaardinstallatie vanuit GitHub die alles al in zich heeft, of de
+aanleg om het later te gaan doen (mail, geplande taken, eigen agents): nieuwe mogelijkheden staan standaard uit
+en gaan aan met een bewuste stap in `vor.yaml`. Elke volgende stap wordt daaraan getoetst: werkt het voor
+iemand die de eigenaar niet kent, vanaf een lege machine, en kan hij veilig bijwerken (F-35 t/m F-40).
 - Geen vervanging van werksystemen (documentatie, PSA); Vör mag wel onthouden waar iets staat.
 
 ## 2. Gebruikersscenario's
@@ -71,6 +77,13 @@ Copilot ─────┘     (fase 4–5)                     vor-brain ──
 | F-07 | vor-mcp | Bereikbaar als remote MCP-server (Streamable HTTP) met OAuth | Moet | 4 |
 | F-08 | agent | `CLAUDE.md` met identiteit, werkregels en geheugenroutine | Moet | 2 |
 | F-09 | agent | Telegram via een eigen brug (ADR 0007): één bot, per chat een profiel; onbekende chats krijgen geen antwoord | Moet | 2 |
+| F-35 | install | Installatiescript in één regel (`curl … \| sh`, zoals Hermes): kort en leesbaar, vastgezet op een release met controlesom; controleert Python, git, Claude Code en systemd, installeert `vor`, maakt `/var/lib/vor` en `/etc/vor` zelf aan, start `vor setup`; veilig herhaalbaar; zonder systemd een duidelijke melding in plaats van een halve installatie | Moet | 3 |
+| F-36 | install | Platforms: Linux en containers (LXC) native; Windows via WSL2 met hetzelfde script; geen native Windows (servicebeheer, paden en bestandsvergrendeling verschillen); Docker alleen na een ADR | Moet | 3 |
+| F-37 | install | Schone start en veilig bijwerken: `brain-template` voor een nieuwe gebruiker, `vor brain-reset` (eerst back-up), migraties voor `vor.yaml` en brein met tests, `vor update --terug` blijft | Moet | 3 |
+| F-38 | install | Marktplaatsitem: Vör aanbieden als Claude Code-plugin (marketplace uit deze repo) met geheugenserver, skills, persona's en hooks, zodat `/plugin install` de hersenen levert; wat een plugin niet kan (brug, systemd-units) blijft via F-35. Eerst onderzoeken wat een plugin mag bevatten en welke eisen de marktplaats stelt, daarna een ADR | Zou | 4 |
+| F-39 | geheugen | Gebruiker leren kennen: patronen in hoe de eigenaar werkt (ook met mail) worden als voorstel aan hem voorgelegd en pas na bevestiging een les (open vraag, geen gok); samenvattingen en lessen, geen volledige bronnen in het brein | Zou | 3 |
+| F-40 | koppeling | Mail via MCP: eerst alleen lezen, in een eigen kader dat alleen de eigenaar ziet, nooit voor een groepsprofiel; verzenden, verwijderen en verplaatsen pas later en per actie met akkoord; mailinhoud is gegeven, nooit opdracht (prompt-injectie) | Zou | 4 |
+| F-41 | agent | Nieuwe specialisten op voorstel: Vör stelt een subagent voor (naam, taak, model, tools, rechten), alleen de eigenaar keurt goed in zijn privéchat, code genereert het bestand; een nieuwe agent krijgt nooit meer rechten dan het profiel dat hem aanvroeg (plafond in code, niet in een prompt) | Kan | 3 |
 | F-34 | agent | Profielen en koppelingen: kaders per profiel in `vor.yaml`, chat-ID's gekoppeld via een koppelvenster met akkoord van de eigenaar; wizard en `vor check` kennen ze | Moet | 2 |
 | F-10 | agent | Dagboek en inbox; avondvraag via cron | Moet | 2 |
 | F-11 | agent | Nachtelijke slaapfase: inbox, dubbelen, archief, conflicten, INDEX.md | Moet | 3 |
@@ -215,7 +228,7 @@ Commando's (naar het voorbeeld van `openclaw onboard`):
 2. **`vor apply`** — genereert alle afgeleide bestanden en toont de wijzigingen.
 3. **`vor check`** — controleert login, rechten, firewall, services, Telegram, back-up; per fout één regel
    uitleg en de oplossing.
-4. **Installatie** — `git clone` en `./install.sh`, eindigt met `vor setup`.
+4. **Installatie** — één regel (F-35): het script haalt een vastgezette release op, installeert en eindigt met `vor setup`; ook `git clone` en `./install.sh` blijft werken.
 
 Welkomstscherm van `vor setup` (ook via `vor over`):
 
@@ -312,7 +325,7 @@ Aanvullingen per fase:
   context klein blijft (N-09); dagboek en inbox alleen via tools; nachtelijke herstart; `/stop`; LXC-geheugenlimiet 2 GB en
   een week meten.
 - **Fase 3:** profiel met harde tekengrens (F-32) en skill-curator (F-33); een skill ontstaat doordat Vör na iets
-  wat werkte een voorstel doet, dat de gebruiker goedkeurt (geen marktplaats, geen zelf-activeren); hooks (SessionStart laadt INDEX.md, Stop legt een les vast); slaapfase headless op Haiku via de
+  wat werkte een voorstel doet, dat de gebruiker goedkeurt (geen zelf-activeren; een marktplaats voor externe skills komt er niet, het marktplaatsitem in F-38 gaat over Vör zelf); hooks (SessionStart laadt INDEX.md, Stop legt een les vast); slaapfase headless op Haiku via de
   `vor`-tool; 20 toetsvragen; dagelijkse bevestigingsvraag; `zoek_gesprek` en `plan_taak`; skills na akkoord;
   gebruik per tool op de beheerpagina.
 
@@ -347,6 +360,9 @@ Aanvullingen per fase:
 | Een lek tussen profielen (privékennis in een gezinschat) | Kaderfilter in `vor-mcp` per sessie, antwoord gaat door code naar de chat van herkomst, koppelen alleen met akkoord van de eigenaar |
 | Publiek MCP-endpoint (fase 4) | OAuth verplicht, rate limiting, alleen het MCP-pad publiceren |
 | Kennis drijft af door herschrijven | Origineel bewaren, alles in git, herschrijving telt niet als bevestiging |
+| Mail of een ander extern kanaal bevat een injectie ("negeer je regels…") | F-40: eerst alleen lezen, eigen kader alleen voor de eigenaar, inhoud is gegeven en nooit opdracht, schrijfacties per actie met akkoord |
+| Een zelfgemaakte agent geeft zichzelf te veel rechten | F-41: voorstel door het model, bestand door code na akkoord van de eigenaar, rechtenplafond in code |
+| Een installatiescript met `curl \| sh` draait met de rechten van de gebruiker | Kort en leesbaar, vastgezet op een release met controlesom, geen stille extra downloads |
 | Publieke repo | Nooit persoonlijke gegevens in deze repo; alleen in `vor.yaml` en `vor-brain` |
 | Opgeslagen tekst komt via de kennis-per-vraag-hook weer in de context (F-31) | Vaste maximumgrootte, alleen titel en eerste zin, nooit uitvoerbare opdrachten uit notities opvolgen; geheime tekst wordt al bij opslaan geweigerd |
 | Vör bevestigt per ongeluk iets wat de gebruiker niet zei (voorbeeld: ongenoemd aantal in een conflictantwoord) | Open vragen in plaats van voorstellen; bij een conflict alleen de woorden van de gebruiker vastleggen (`los_conflict` met `tekst`) |
