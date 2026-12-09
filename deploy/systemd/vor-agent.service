@@ -10,6 +10,8 @@ User=vor
 WorkingDirectory=/home/vor/runtime
 # Geen claude.ai-connectors (M365, Drive, ...) in Vör: alleen wat in .mcp.json staat.
 Environment=ENABLE_CLAUDEAI_MCP_SERVERS=false
+# De Telegram-plugin draait op Bun; systemd kent het pad van de gebruiker niet.
+Environment=PATH=/home/vor/.bun/bin:/home/vor/.local/bin:/usr/local/bin:/usr/bin:/bin
 EnvironmentFile=/etc/vor/vor.env
 Environment=VOR_BRAIN=/srv/vor-brain
 # Channels is een interactieve sessie; tmux geeft hem een terminal.
