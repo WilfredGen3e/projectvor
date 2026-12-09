@@ -189,8 +189,16 @@ pct exec "$VMID" -- bash -c '
 '
 ```
 
-`vor-agent.service` (Telegram via Channels) zet je **nog niet** aan: dat is fase 2 en vraagt eerst een
-Telegram-bot.
+Telegram loopt via `vor-brug.service` (ADR 0007): maak een bot bij @BotFather, zet `TELEGRAM_BOT_TOKEN` en
+`TELEGRAM_CHAT_ID` in `/etc/vor/vor.env` en zet de service aan:
+
+```bash
+sudo cp /home/vor/vor/deploy/systemd/vor-brug.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now vor-brug.service
+```
+
+De oude `vor-agent.service` (Channels-plugin) is niet meer nodig en mag niet tegelijk draaien: een bot heeft één
+lezer. Extra chats koppel je met `vor profiel koppel <profiel>` (zie `vor profiel --help`).
 
 **Controle:** `pct exec "$VMID" -- systemctl list-timers vor-slaapfase.timer` toont de volgende run om 03:00 in jouw tijdzone.
 

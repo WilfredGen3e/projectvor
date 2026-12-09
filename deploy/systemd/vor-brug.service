@@ -1,0 +1,22 @@
+[Unit]
+Description=Vör brug (Telegram naar het juiste profiel, een Claude-sessie per bericht)
+After=network-online.target
+Wants=network-online.target
+# Eén lezer per bot: de plugin-agent en de brug mogen niet tegelijk draaien.
+Conflicts=vor-agent.service
+
+[Service]
+Type=simple
+User=vor
+WorkingDirectory=/home/vor
+Environment=PATH=/home/vor/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/vor/vor.env
+ExecStart=/home/vor/.local/bin/vor brug start
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+# De Claude-sessies per bericht draaien binnen deze service.
+MemoryMax=1500M
+
+[Install]
+WantedBy=multi-user.target
