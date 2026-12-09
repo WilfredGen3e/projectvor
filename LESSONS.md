@@ -4,6 +4,9 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Wat de eigenaar moet beslissen, zet je expliciet op `deny` voor het model.** Een koppeling aan een profiel
+  (toegang!) mag nooit via een prompt tot stand komen. Daarom staan `vor profiel`, `vor setup`, `vor apply`
+  en `vor update` op deny, en lezen sessies `/var/lib/vor` en `/etc/vor` (koppelingen, token) niet.
 - **In een niet-vertrouwde map negeert Claude Code de `allow`-regels uit `settings.json`** (de `deny`-regels
   blijven gelden). Een nieuwe profielmap is nooit interactief goedgekeurd, dus in `claude -p` werden de
   geheugentools geweigerd. De brug geeft de toegestane tools daarom mee met `--allowedTools` (getest: werkt

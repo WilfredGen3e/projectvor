@@ -47,6 +47,7 @@ STANDAARD: dict = {
         "env": "/etc/vor/vor.env",
         "beheer": "/var/www/vor",
         "profielen": "/home/vor/profielen",  # een werkmap per extra profiel, bewust los van `runtime`
+        "staat": "/var/lib/vor",  # tellers en koppelingen (chat → profiel); alleen de gebruiker `vor`
     },
 }
 

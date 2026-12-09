@@ -135,6 +135,9 @@ def controles(config_pad: Path, *, diep: bool = False, repo: Path | None = None)
             else:
                 uit.append(Controle("telegram", OK, "token en chat-ID aanwezig"))
 
+    # 5a. koppelingen chat → profiel
+    uit.extend(_koppel_controles(inst))
+
     # 5b. tijdzone en timer
     uit.extend(_tijdzone_controles(inst, repo))
 
@@ -149,6 +152,34 @@ def controles(config_pad: Path, *, diep: bool = False, repo: Path | None = None)
                                     f"sudo systemctl enable --now {unit}"))
     else:
         uit.append(Controle("services", OVERGESLAGEN, "geen systemd op dit systeem"))
+    return uit
+
+
+def _koppel_controles(inst: dict) -> list[Controle]:
+    from .koppelen import EIGENAAR, Koppelingen
+
+    k = Koppelingen(inst["paden"]["staat"], inst["profielen"].keys())
+    data = k.momentopname()
+    per_profiel: dict[str, int] = {}
+    for kp in data["koppelingen"].values():
+        per_profiel[kp["profiel"]] = per_profiel.get(kp["profiel"], 0) + 1
+    uit: list[Controle] = []
+    onbekend = sorted(set(per_profiel) - {EIGENAAR} - set(inst["profielen"]))
+    if onbekend:
+        uit.append(Controle("koppelingen", WAARSCHUWING,
+                            f"chats hangen aan profiel(en) die niet meer in vor.yaml staan: {', '.join(onbekend)}",
+                            "vor profiel loskoppel <profiel>"))
+    if inst["proactief"]["telegram"]:
+        if not per_profiel.get(EIGENAAR):
+            uit.append(Controle("koppelingen", WAARSCHUWING, "jouw eigen chat is nog niet gekoppeld aan `ik`",
+                                "vor profiel koppel-direct ik telegram:<jouw-chat-id>"))
+        else:
+            tekst = ", ".join(f"{p}: {n}" for p, n in sorted(per_profiel.items()))
+            uit.append(Controle("koppelingen", OK, tekst))
+    if data["wachtend"]:
+        uit.append(Controle("koppelen", WAARSCHUWING,
+                            f"een chat wacht op akkoord voor '{data['wachtend']['profiel']}'",
+                            f"vor profiel akkoord {data['wachtend']['code']}  (of: vor profiel afwijzen)"))
     return uit
 
 

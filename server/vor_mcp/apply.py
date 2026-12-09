@@ -87,6 +87,8 @@ def waarden(inst: dict, profiel: dict | None = None) -> dict[str, object]:
         "max_berichten": pro["max_berichten_per_dag"],
         "kaders": "\n".join(f"- `{k}`" for k in kaders),
         "brain": inst["paden"]["brain"],
+        "staat": inst["paden"]["staat"],
+        "env_map": str(Path(inst["paden"]["env"]).parent),
     }
 
 

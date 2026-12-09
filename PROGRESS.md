@@ -71,10 +71,14 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   toegestane kaders, `VOR_KADERS`, alleen geheugentools, zonder dagboek, specialisten, web of Telegram-plugin.
 - 2026-12-09 — Profiel `gezin` getest op de LXC met een echte sessie: alleen dat kader in werkregels en index,
   Bash en dagboek geweigerd, geen tweede Telegram-lezer. De brug moet `--allowedTools` meegeven (zie LESSONS).
+- 2026-12-09 — Brug, stap 3: koppelen. `koppelingen.json` in `/var/lib/vor` (rechten 600), koppelvenster van tien
+  minuten, wachtende chat met code, akkoord of afwijzen door de eigenaar, `koppel-direct`, `loskoppel`, de
+  laatste eigen chat blijft staan; `vor check` toont koppelingen. Het model kan niet koppelen (`vor profiel` staat
+  op deny) en leest `/var/lib/vor` en `/etc/vor` niet. 118 tests.
 
 ## Volgende stappen
 
-1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~ en ~~profielen~~ (klaar); koppelen; `vor-brug` zelf; daarna de plugin vervangen. Open: dagboek en inbox per
+1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~, ~~profielen~~ en ~~koppelen~~ (klaar); `vor-brug` zelf; daarna de plugin vervangen. Open: dagboek en inbox per
    profiel (nu voor beperkte profielen uit).
 2. **Fase 2 afmaken:** Stop-hook en tussentijds onthouden (F-30), kennis per vraag (F-31), ochtendbriefing en
    avondvraag (timers + `vor-melding`).
