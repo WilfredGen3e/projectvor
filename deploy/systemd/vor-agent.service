@@ -8,6 +8,8 @@ Type=forking
 User=vor
 # Werkmap die `vor apply` maakt; bewust buiten de repo (zie server/vor_mcp/apply.py).
 WorkingDirectory=/home/vor/runtime
+# Geen claude.ai-connectors (M365, Drive, ...) in Vör: alleen wat in .mcp.json staat.
+Environment=ENABLE_CLAUDEAI_MCP_SERVERS=false
 EnvironmentFile=/etc/vor/vor.env
 Environment=VOR_BRAIN=/srv/vor-brain
 # Channels is een interactieve sessie; tmux geeft hem een terminal.

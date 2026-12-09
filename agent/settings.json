@@ -1,5 +1,6 @@
 {
-  "env": { "VOR_BRAIN": "{{brain}}" },
+  "env": { "VOR_BRAIN": "{{brain}}", "ENABLE_CLAUDEAI_MCP_SERVERS": "false" },
+  "disableClaudeAiConnectors": true,
   "enabledMcpjsonServers": ["vor"],
   "permissions": {
     "allow": [
@@ -13,7 +14,6 @@
       "mcp__vor__dagboek",
       "Read(./workspace/**)",
       "Edit(./workspace/**)",
-      "Write(./workspace/**)",
       "Bash(git status)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
@@ -30,17 +30,14 @@
     "ask": [
       "Bash(git push:*)",
       "Bash(gh pr create:*)",
-      "Write(./.claude/skills/**)",
       "Edit(./.claude/skills/**)"
     ],
     "deny": [
       "Read(./.env)",
       "Read(/{{brain}}/**)",
       "Edit(/{{brain}}/**)",
-      "Write(/{{brain}}/**)",
       "Edit(./.claude/settings.json)",
       "Edit(./.claude/agents/**)",
-      "Write(./.claude/agents/**)",
       "Edit(./CLAUDE.md)",
       "Edit(./SOUL.md)",
       "Bash(sudo:*)",
