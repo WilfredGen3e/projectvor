@@ -46,8 +46,8 @@ Niet-doelen:
 ## 3. Architectuur
 
 ```
-Telegram ──(Bot API, uitgaand)──▶ Claude Code-agent ──stdio──▶ vor-mcp ──▶ vor-brain (markdown + git)
-                                   (Channels + cron)             │
+Telegram ──(Bot API, uitgaand)──▶ vor-brug ──▶ Claude Code (per bericht) ──stdio──▶ vor-mcp ──▶ vor-brain
+                                   (profiel per chat-ID, kaders)                   │
 Claude-apps ─┐                                                    ├──▶ SQLite-index (FTS5, afgeleid)
 Claude Code  ├──▶ nginx (alleen /mcp, OAuth) ─────────────────────┘
 Copilot ─────┘     (fase 4–5)                     vor-brain ──▶ nachtelijke export + Proxmox-back-up
@@ -67,10 +67,11 @@ Copilot ─────┘     (fase 4–5)                     vor-brain ──
 | F-03 | vor-mcp | Elke actie loggen in JSONL en committen in de brain-repo | Moet | 1 |
 | F-04 | vor-mcp | SQLite-index met FTS5, volledig opnieuw op te bouwen uit markdown | Moet | 1 |
 | F-05 | vor-mcp | Tegenspraak detecteren en als conflict voorleggen | Moet | 1 |
-| F-06 | vor-mcp | Tools per kader beperken (bijv. alleen werk voor Copilot) | Moet | 4 |
+| F-06 | vor-mcp | Tools per kader beperken via `VOR_KADERS` (eerst voor profielen, later ook voor Copilot) | Moet | 2 |
 | F-07 | vor-mcp | Bereikbaar als remote MCP-server (Streamable HTTP) met OAuth | Moet | 4 |
 | F-08 | agent | `CLAUDE.md` met identiteit, werkregels en geheugenroutine | Moet | 2 |
-| F-09 | agent | Telegram via Claude Code Channels, alleen het eigen account | Moet | 2 |
+| F-09 | agent | Telegram via een eigen brug (ADR 0007): één bot, per chat een profiel; onbekende chats krijgen geen antwoord | Moet | 2 |
+| F-34 | agent | Profielen en koppelingen: kaders per profiel in `vor.yaml`, chat-ID's gekoppeld via een koppelvenster met akkoord van de eigenaar; wizard en `vor check` kennen ze | Moet | 2 |
 | F-10 | agent | Dagboek en inbox; avondvraag via cron | Moet | 2 |
 | F-11 | agent | Nachtelijke slaapfase: inbox, dubbelen, archief, conflicten, INDEX.md | Moet | 3 |
 | F-12 | agent | Ochtendbriefing via Telegram | Zou | 3 |
@@ -240,7 +241,7 @@ standaarden zijn veilig (Telegram uit, geen externe koppelingen, werkkader uit).
 | Client | Hoe | Authenticatie | Fase |
 | --- | --- | --- | --- |
 | Claude Code in de LXC | Lokale MCP-server (stdio) | Niet nodig | 1 |
-| Telegram | Claude Code Channels-plugin | Allowlist op eigen account | 2 |
+| Telegram | Eigen brug (`vor-brug`), ADR 0007 | Koppeling chat-ID → profiel, akkoord van de eigenaar | 2 |
 | Claude-apps | Custom connector naar de remote server | OAuth | 4 |
 | Claude Code op de werkplek | `claude mcp add` met remote URL | OAuth | 4 |
 | Microsoft 365 Copilot | Zie hieronder | — | 5 |
@@ -342,7 +343,8 @@ Aanvullingen per fase:
 | Copilot loopt via de tenant van de werkgever | Alleen werkkader exporteren, nooit klantdata, vooraf akkoord van de werkgever of eigen tenant |
 | Prompt injection via Telegram, web of documenten | Allowlist, deny-regels, firewall, geen admin-tokens |
 | Abonnementslimieten | Kleine context, bundelen in de nacht, verbruik meten |
-| Channels is een research preview | Telegram-laag dun houden; uitgaand via `vor-melding` |
+| Channels is een research preview | Opgelost door een eigen dunne brug (ADR 0007); de plugin blijft alleen tijdelijk voor de eigenaar |
+| Een lek tussen profielen (privékennis in een gezinschat) | Kaderfilter in `vor-mcp` per sessie, antwoord gaat door code naar de chat van herkomst, koppelen alleen met akkoord van de eigenaar |
 | Publiek MCP-endpoint (fase 4) | OAuth verplicht, rate limiting, alleen het MCP-pad publiceren |
 | Kennis drijft af door herschrijven | Origineel bewaren, alles in git, herschrijving telt niet als bevestiging |
 | Publieke repo | Nooit persoonlijke gegevens in deze repo; alleen in `vor.yaml` en `vor-brain` |
@@ -355,5 +357,5 @@ Open:
 - [ ] Besluit over de zeven kennistheorie-voorstellen (vóór fase 3, zie geheugenspec §11)
 - [ ] Obsidian op de laptop voor de brain-repo, ja of nee
 - [ ] Akkoord werkgever of eigen tenant (vóór fase 5)
-- [ ] Partner of gezinslid erbij: één gezamenlijke groep (vraagt een kaderfilter en een tweede persoon op de allowlist) of
-  een eigen agent per persoon met alleen het kader `gezin` gedeeld; besluit vóór het kaderfilter wordt gebouwd
+- [x] Partner of gezinslid erbij: besloten (ADR 0007): één bot met profielen per chat; het kader `gezin` is
+  gedeeld, privé blijft privé. Welke profielen er komen (bijvoorbeeld `gezin`, `haar`) bepaalt de eigenaar later
