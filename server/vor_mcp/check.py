@@ -108,7 +108,7 @@ def controles(config_pad: Path, *, diep: bool = False, repo: Path | None = None)
         if gelukt:
             uit.append(Controle("claude-login", OK, "testvraag beantwoord"))
         else:
-            uit.append(Controle("claude-login", FOUT, f"testvraag mislukt: {melding}", "claude setup-token"))
+            uit.append(Controle("claude-login", FOUT, f"testvraag mislukt: {melding}", "start `claude` als deze gebruiker en log in met je abonnement"))
     else:
         uit.append(Controle("claude", OK, f"{claude} (login niet getest; gebruik --diep)"))
 

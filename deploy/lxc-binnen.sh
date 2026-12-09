@@ -28,13 +28,13 @@ Basis staat. Verder als gebruiker vor:
   su - vor
   npm install --prefix ~/.local -g @anthropic-ai/claude-code   # Claude Code
   curl -fsSL https://bun.sh/install | bash                       # nodig voor de Telegram-plugin
-  ~/.local/bin/claude setup-token                                 # inloggen met je abonnement
 
   git clone https://github.com/<jouw-account>/projectvor.git ~/vor
   cd ~/vor && ./install.sh                                         # installeert en start de wizard
+  cd ~/runtime && claude          # eenmalig: inloggen, map vertrouwen, MCP-server vor goedkeuren
 
-Daarna als root de services aanzetten:
+Daarna als root de slaapfase aanzetten (vor-agent pas in fase 2, met Telegram):
 
   cp ~vor/vor/deploy/systemd/vor-*.{service,timer} /etc/systemd/system/
-  systemctl daemon-reload && systemctl enable --now vor-agent.service vor-slaapfase.timer
+  systemctl daemon-reload && systemctl enable --now vor-slaapfase.timer
 EOF
