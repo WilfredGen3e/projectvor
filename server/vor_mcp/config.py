@@ -35,6 +35,8 @@ STANDAARD = {
     "tegenbewijs_drempel": 2,
     # Vanaf deze gelijkenis (trigram-Jaccard, 0-1) vraagt onthoud eerst om een oordeel.
     "gelijkenis_drempel": 0.30,
+    # Vanaf deze gelijkenis legt de slaapfase twee notities als mogelijk dubbel voor.
+    "dubbel_drempel": 0.60,
     "relatiesoorten": [
         "hoort_bij", "over", "ondersteunt", "weerspreekt", "volgt_uit", "vult_aan",
         "vervangt", "besloten_op_basis_van", "bron",

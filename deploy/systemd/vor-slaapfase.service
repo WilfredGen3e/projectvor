@@ -1,5 +1,5 @@
 [Unit]
-Description=Vör slaapfase (archivaris, headless op een licht model)
+Description=Vör slaapfase (rekenwerk, archivaris op Haiku, export en beheerpagina)
 
 [Service]
 Type=oneshot
@@ -8,7 +8,7 @@ User=vor
 WorkingDirectory=/home/vor/runtime
 EnvironmentFile=/etc/vor/vor.env
 Environment=VOR_BRAIN=/srv/vor-brain
-ExecStart=/home/vor/.local/bin/claude -p --model haiku "Laat de subagent archivaris de slaapfase uitvoeren volgens zijn instructies."
+ExecStart=/home/vor/.local/bin/vor-nacht
 # Na de slaapfase de agent schoon herstarten, zodat de context niet blijft groeien.
 ExecStartPost=/bin/systemctl restart vor-agent.service
 TimeoutStartSec=45min

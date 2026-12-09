@@ -15,7 +15,7 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 | 0. Fundament | Bezig | Geraamte en installatie (wizard) klaar. LXC nog niet aangemaakt. |
 | 1. Geheugenkern | Gebouwd, nog te testen | Alle geheugentools werken; toetsvragen en echte test nog niet. |
 | 2. Assistent | Niet gestart | |
-| 3. Leren | Niet gestart | |
+| 3. Leren | Deels | Slaapfase, beheerpagina en export gebouwd; lessen, skills en briefing nog niet. |
 | 4. Overal bereikbaar | Niet gestart | |
 | 5. Copilot | Niet gestart | |
 | 6. Later | Niet gestart | |
@@ -39,13 +39,18 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   sterke kennis; plafond voor inzichten; weigeren van geheimen; logboek (JSONL), git-commit per actie,
   `INDEX.md` (max. 6 kB) na elke schrijfactie; index herbouwt vanzelf na handmatige wijzigingen.
   CLI: `vor zoek`, `vor lees`, `vor herbouw`. 57 tests groen. Ongeveer 80 ms per schrijfactie bij 1000 notities.
+- 2026-12-09 — Slaapfase, beheerpagina en export (PR #4): `vor slaapfase` (archiveren, gebruik terugschrijven,
+  `INDEX.md`, werklijst), archivaris alleen bij werk (`scripts/vor-nacht`), inbox (MCP-tool `inbox`,
+  `vor inbox`), dubbelen en samenvoegen, export `.tar.gz` (laatste zeven, zonder `.git` en index),
+  statische beheerpagina met alle meetgroepen uit PRD §4. 68 tests groen.
 
 ## Volgende stappen
 
-1. **Fase 2: assistent.** Telegram via Channels, ochtendbriefing en controlevraag (`vor-melding`),
-   Stop-hook, beheerpagina (statisch, met geheugengebruik in procenten) en export.
-2. **Slaapfase** (deel van fase 3, maar klein te beginnen): inbox verwerken, dubbelen zoeken, archiveren,
-   `laatst_gebruikt` terugschrijven, `INDEX.md` en export.
+1. **Eerste echte test in de LXC** (punten 1–3 hieronder). Dit moet nu eerst: alles wat nog komt
+   (Telegram, briefing, Stop-hook, lessen) hangt ervan af dat Claude Code in de werkmap de tools en hooks
+   echt gebruikt, en dat kan alleen in de LXC worden gecontroleerd.
+2. **Daarna fase 2:** Telegram via Channels, ochtendbriefing en avondvraag (`vor-melding` + timer),
+   Stop-hook voor lessen.
 
 ## Te testen met de eigenaar
 
@@ -62,6 +67,10 @@ Verzameld om in één of twee avonden langs te lopen. Niets hiervan blokkeert he
 5. Rechten: Vör mag niet in `/srv/vor-brain` lezen of schrijven buiten de tools om (deny-regels met `//`).
 6. systemd: `vor-agent.service` start Channels in tmux; `vor-slaapfase.timer` draait om 03:00.
 7. `vor check --diep` in de LXC.
+8. Slaapfase met de hand: `vor-nacht`; daarna de beheerpagina openen op poort 8080 (nginx met
+   `htpasswd`) en een export downloaden.
+8. Slaapfase met de hand: `vor-nacht`; daarna de beheerpagina openen op `http://<lxc>:8080` (nginx +
+   `htpasswd`) en een export downloaden.
 
 ## Nog niet gedaan uit PRD §8
 

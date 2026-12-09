@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# vor-nacht: de slaapfase (systemd-timer, 03:00).
+#   1. vor slaapfase        rekenwerk zonder model: archief, gebruik, INDEX.md, werklijst
+#   2. archivaris (Haiku)   alleen als er werk is: inbox, dubbelen
+#   3. vor export + beheer  export (.tar.gz) en beheerpagina
+# Stopt een stap, dan gaan de volgende stappen toch door: export en beheerpagina zijn belangrijker dan
+# een afgemaakte inbox.
+set -uo pipefail
+
+VOR="${VOR_BIN:-$HOME/.local/bin/vor}"
+CLAUDE="${CLAUDE_BIN:-$HOME/.local/bin/claude}"
+RUNTIME="${VOR_RUNTIME:-$HOME/runtime}"
+fout=0
+
+werk=$("$VOR" slaapfase --json) || { echo "slaapfase mislukt" >&2; fout=1; werk='{}'; }
+
+aantal=$(printf '%s' "$werk" | python3 -c 'import json,sys
+try:
+    w=json.load(sys.stdin).get("werk",{})
+    print(w.get("inbox",0)+w.get("dubbelen",0))
+except Exception:
+    print(0)')
+
+if [[ "$aantal" -gt 0 && -x "$CLAUDE" ]]; then
+  lijst=$(printf '%s' "$werk" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["werklijst"], ensure_ascii=False))')
+  ( cd "$RUNTIME" && timeout 40m "$CLAUDE" -p --model haiku \
+      "Laat de subagent archivaris de slaapfase afmaken volgens zijn instructies. Werklijst (JSON): $lijst" ) \
+    || { echo "archivaris mislukt of te lang" >&2; fout=1; }
+fi
+
+"$VOR" export || fout=1
+"$VOR" beheer || fout=1
+exit $fout

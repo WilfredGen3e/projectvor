@@ -40,6 +40,7 @@ STANDAARD: dict = {
         "brain": "/srv/vor-brain",
         "runtime": "/home/vor/runtime",
         "env": "/etc/vor/vor.env",
+        "beheer": "/var/www/vor",
     },
 }
 
