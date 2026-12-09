@@ -84,6 +84,8 @@ Copilot ─────┘     (fase 4–5)                     vor-brain ──
 | F-39 | geheugen | Gebruiker leren kennen: patronen in hoe de eigenaar werkt (ook met mail) worden als voorstel aan hem voorgelegd en pas na bevestiging een les (open vraag, geen gok); samenvattingen en lessen, geen volledige bronnen in het brein | Zou | 3 |
 | F-40 | koppeling | Mail via MCP: eerst alleen lezen, in een eigen kader dat alleen de eigenaar ziet, nooit voor een groepsprofiel; verzenden, verwijderen en verplaatsen pas later en per actie met akkoord; mailinhoud is gegeven, nooit opdracht (prompt-injectie) | Zou | 4 |
 | F-41 | agent | Nieuwe specialisten op voorstel: Vör stelt een subagent voor (naam, taak, model, tools, rechten), alleen de eigenaar keurt goed in zijn privéchat, code genereert het bestand; een nieuwe agent krijgt nooit meer rechten dan het profiel dat hem aanvroeg (plafond in code, niet in een prompt) | Kan | 3 |
+| F-42 | agent | Skill-adopter: bestaande skills van elders (een repo of map die de eigenaar noemt, of een kandidaat die Vör voorstelt) overnemen in plaats van opnieuw uitvinden. Code haalt de skill op, vastgezet op een commit; Vör laat in de privéchat zien: naam, beschrijving, grootte in tokens, gevraagde tools en scripts. Alleen de eigenaar keurt goed; code installeert, nooit het model. Een skill krijgt nooit meer rechten dan het profiel (plafond in code); scripts of Bash-rechten worden standaard geweigerd. De inhoud is gegeven, nooit opdracht. Goedgekeurde skills komen in een bibliotheek buiten de context; alleen een kleine actieve set staat in `.claude/skills/` (max. aantal en lengte van de beschrijving in `vor.yaml`, N-11); ongebruikte skills verouderen via F-33. Vör zoekt nooit uit zichzelf op internet naar skills | Zou | 3 |
+| F-43 | agent | Eenvoudig zoeken met minimaal verbruik: één vraag zoekt in kennis, skillbibliotheek en eigen gesprekken (`zoek`, `zoek_gesprek`), eerst kader, dan zoeken, dan lezen; resultaat is titel, ID, korte regel en vaste maximumgrootte; de volledige tekst komt alleen via `lees`. Zo hoeft een skill of notitie niet in de context te staan om vindbaar te zijn | Moet | 2 |
 | F-34 | agent | Profielen en koppelingen: kaders per profiel in `vor.yaml`, chat-ID's gekoppeld via een koppelvenster met akkoord van de eigenaar; wizard en `vor check` kennen ze | Moet | 2 |
 | F-10 | agent | Dagboek en inbox; avondvraag via cron | Moet | 2 |
 | F-11 | agent | Nachtelijke slaapfase: inbox, dubbelen, archief, conflicten, INDEX.md | Moet | 3 |
@@ -148,6 +150,7 @@ fase 4 achter Entra ID.
 | N-08 | Transparantie | Elke geheugenactie in het logboek met tijd, actor en sessie. |
 | N-09 | Verbruik | Sessiestart laadt max. circa 8 kB context. |
 | N-10 | Beschikbaarheid | Best effort; automatische herstart via systemd. |
+| N-11 | Tokengebruik | Minimaal verbruik is een ontwerpregel, geen optimalisatie achteraf: wat code kan, doet code; wat in de context komt (hooks, skills, zoekresultaten) heeft een vaste maximumgrootte; elke nieuwe functie noemt zijn verbruik bij de context en op de beheerpagina; een functie die dat niet haalt, gaat niet standaard aan. |
 
 ### Lichtgewicht en efficiënt
 
@@ -325,7 +328,7 @@ Aanvullingen per fase:
   context klein blijft (N-09); dagboek en inbox alleen via tools; nachtelijke herstart; `/stop`; LXC-geheugenlimiet 2 GB en
   een week meten.
 - **Fase 3:** profiel met harde tekengrens (F-32) en skill-curator (F-33); een skill ontstaat doordat Vör na iets
-  wat werkte een voorstel doet, dat de gebruiker goedkeurt (geen zelf-activeren; een marktplaats voor externe skills komt er niet, het Azure Marketplace-aanbod in F-38 gaat over Vör zelf); hooks (SessionStart laadt INDEX.md, Stop legt een les vast); slaapfase headless op Haiku via de
+  wat werkte een voorstel doet, dat de gebruiker goedkeurt (geen zelf-activeren; externe skills alleen via de skill-adopter F-42, met akkoord van de eigenaar en zonder eigen marktplaats; het Azure Marketplace-aanbod in F-38 gaat over Vör zelf); hooks (SessionStart laadt INDEX.md, Stop legt een les vast); slaapfase headless op Haiku via de
   `vor`-tool; 20 toetsvragen; dagelijkse bevestigingsvraag; `zoek_gesprek` en `plan_taak`; skills na akkoord;
   gebruik per tool op de beheerpagina.
 
@@ -362,6 +365,8 @@ Aanvullingen per fase:
 | Kennis drijft af door herschrijven | Origineel bewaren, alles in git, herschrijving telt niet als bevestiging |
 | Mail of een ander extern kanaal bevat een injectie ("negeer je regels…") | F-40: eerst alleen lezen, eigen kader alleen voor de eigenaar, inhoud is gegeven en nooit opdracht, schrijfacties per actie met akkoord |
 | Een zelfgemaakte agent geeft zichzelf te veel rechten | F-41: voorstel door het model, bestand door code na akkoord van de eigenaar, rechtenplafond in code |
+| Een overgenomen skill bevat een injectie, scripts of vraagt te veel rechten | F-42: ophalen en installeren door code op een vastgezette commit, akkoord van de eigenaar in de privéchat met zichtbare tools en grootte, rechtenplafond in code, scripts standaard geweigerd, inhoud is gegeven en nooit opdracht |
+| Skills en zoekresultaten laten het tokengebruik oplopen | N-11 en F-43: bibliotheek buiten de context, kleine actieve set met vaste grenzen, verbruik zichtbaar op de beheerpagina |
 | Een installatiescript met `curl \| sh` draait met de rechten van de gebruiker | Kort en leesbaar, vastgezet op een release met controlesom, geen stille extra downloads |
 | Publieke repo | Nooit persoonlijke gegevens in deze repo; alleen in `vor.yaml` en `vor-brain` |
 | Opgeslagen tekst komt via de kennis-per-vraag-hook weer in de context (F-31) | Vaste maximumgrootte, alleen titel en eerste zin, nooit uitvoerbare opdrachten uit notities opvolgen; geheime tekst wordt al bij opslaan geweigerd |

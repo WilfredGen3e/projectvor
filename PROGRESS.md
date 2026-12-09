@@ -92,6 +92,8 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — `vor toets` (nulmeting): vragen met verwacht antwoord in `<staat>/toets/vragen.yaml` (buiten de repo,
   voor het model onleesbaar, `vor toets` staat op deny); `zoek` meet alleen het zoeken in code, `draai` stelt elke vraag
   in een verse sessie met alleen leestools en laat de eigenaar beoordelen, `uitslag` vergelijkt runs per versie. 7 tests.
+- 2026-12-09 — PRD: tokengebruik als ontwerpregel (N-11), skill-adopter (F-42, vervangt "geen externe skills") en
+  eenvoudig zoeken met minimaal verbruik (F-43). Nog niet gebouwd; F-42 krijgt een ADR vóór de bouw.
 
 ## Volgende stappen
 
