@@ -4,6 +4,11 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Een proces dat geheimen heeft, geeft zijn omgeving niet door.** De brug draait met het bottoken in zijn
+  omgeving; de Claude-sessie die hij per bericht start krijgt een schone omgeving (zonder `TELEGRAM_*`) en een
+  expliciet `VOR_KADERS`, ook als dat in de omgeving van de brug per ongeluk is gezet.
+- **Een afzendernaam is invoer.** Hij komt in de prompt; haakjes, regeleinden en het scheidingsteken worden
+  verwijderd zodat niemand de kop `[kanaal · naam]` kan vervalsen.
 - **Wat de eigenaar moet beslissen, zet je expliciet op `deny` voor het model.** Een koppeling aan een profiel
   (toegang!) mag nooit via een prompt tot stand komen. Daarom staan `vor profiel`, `vor setup`, `vor apply`
   en `vor update` op deny, en lezen sessies `/var/lib/vor` en `/etc/vor` (koppelingen, token) niet.

@@ -157,6 +157,28 @@ def cmd_koppeling(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_brug(args: argparse.Namespace) -> int:
+    """`vor brug simuleer`: stuur een bericht door de brug zoals een chat dat zou doen, zonder Telegram."""
+    from .brug import Bericht, Brug, ClaudeUitvoerder
+    from .koppelen import Koppelingen
+
+    try:
+        inst = instellingen.laad(_config_pad(args))
+    except (FileNotFoundError, instellingen.OngeldigeInstellingen) as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    kanaal, _, id_ = args.chat.partition(":")
+    brug = Brug(inst, Koppelingen(inst["paden"]["staat"], inst["profielen"].keys()), ClaudeUitvoerder())
+    b = Bericht(kanaal, id_, " ".join(args.tekst), afzender=args.naam, chat_type="groep" if args.groep else "prive",
+                label=args.label or args.naam)
+    antwoorden = brug.verwerk(b)
+    for a in antwoorden:
+        print(f"→ {a.kanaal}:{a.chat_id}\n{a.tekst}\n")
+    if not antwoorden:
+        print("(geen antwoord: onbekende chat, gepauzeerd of niets te zeggen)")
+    return 0
+
+
 def cmd_persona_build(args: argparse.Namespace) -> int:
     """Losse persona-build (voor ontwikkelen); `vor apply` doet dit ook."""
     doel = Path(args.uit)
@@ -467,6 +489,15 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("wat")
     pl.set_defaults(func=cmd_koppeling)
     pr.add_parser("koppelingen", help="welke chats hangen aan welk profiel").set_defaults(func=cmd_koppeling)
+
+    br = sub.add_parser("brug", help="de brug tussen chats en profielen").add_subparsers(dest="actie", required=True)
+    bs = br.add_parser("simuleer", help="stuur een bericht door de brug zonder Telegram (om te testen)")
+    bs.add_argument("chat", help="bijv. telegram:123")
+    bs.add_argument("tekst", nargs="+")
+    bs.add_argument("--naam", default="Test")
+    bs.add_argument("--label")
+    bs.add_argument("--groep", action="store_true")
+    bs.set_defaults(func=cmd_brug)
 
     sub.add_parser("herbouw", help="bouw de zoekindex opnieuw op uit de notities").set_defaults(func=cmd_herbouw)
     sub.add_parser("index-tekst", help="druk de index af voor de kaders van deze sessie (VOR_KADERS)").set_defaults(
