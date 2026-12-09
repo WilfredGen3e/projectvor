@@ -133,7 +133,7 @@ def stel_vragen(inst: dict, vragen: list[Vraag], uitvoerder, *, basis_env=None, 
         res = uitvoerder.uitvoeren(cwd=cwd, env=env, prompt=prompt, sessie=None, toegestaan=toegestaan)
         duur = round((datetime.now() - start).total_seconds(), 1)
         rij = {"nr": v.nr, "vraag": v.vraag, "verwacht": v.verwacht, "antwoord": res.tekst, "fout": res.fout,
-               "duur": duur, "oordeel": None}
+               "duur": duur, "oordeel": None, "verbruik": res.meta}
         if log:
             log(rij)
         uit.append(rij)
@@ -156,12 +156,13 @@ def oordeel_vragen(rijen: list[dict], *, invoer=input, uit=None) -> None:
 # ---------------------------------------------------------------- bewaren en vergelijken
 
 
-def bewaar(inst: dict, modus: str, rijen: list[dict], versie: str, *, nu: datetime | None = None) -> Path:
+def bewaar(inst: dict, modus: str, rijen: list[dict], versie: str, *, nu: datetime | None = None,
+           label: str = "") -> Path:
     nu = nu or datetime.now().astimezone()
     pad = toets_map(inst) / "resultaten" / f"{nu:%Y%m%d-%H%M%S}-{modus}.json"
     pad.parent.mkdir(parents=True, exist_ok=True)
     pad.write_text(json.dumps({"tijd": nu.isoformat(timespec="seconds"), "versie": versie, "modus": modus,
-                               "vragen": rijen}, ensure_ascii=False, indent=2), encoding="utf-8")
+                               "label": label, "vragen": rijen}, ensure_ascii=False, indent=2), encoding="utf-8")
     pad.chmod(0o600)
     return pad
 
@@ -190,6 +191,29 @@ def score(run: dict) -> str:
     return f"goed: {goed}/{len(beoordeeld)}" + (f" ({len(v) - len(beoordeeld)} niet beoordeeld)" if len(beoordeeld) < len(v) else "")
 
 
+def verbruik_totaal(run: dict) -> dict | None:
+    """Gemiddeld verbruik per vraag van een run, of None als dat niet is vastgelegd."""
+    metas = [r["verbruik"] for r in run["vragen"] if r.get("verbruik")]
+    if not metas:
+        return None
+
+    def gem(sleutel: str) -> float | None:
+        waarden = [m[sleutel] for m in metas if m.get(sleutel) is not None]
+        return round(sum(waarden) / len(waarden), 4) if waarden else None
+
+    return {k: gem(k) for k in ("beurten", "uitvoer", "cache_gelezen", "cache_gemaakt", "invoer", "kosten")} | {"n": len(metas)}
+
+
+def verbruik_tekst(run: dict) -> str:
+    v = verbruik_totaal(run)
+    if not v:
+        return ""
+    delen = [f"beurten {v['beurten']:.1f}" if v["beurten"] is not None else "",
+             f"uit {v['uitvoer']:.0f} tok" if v["uitvoer"] is not None else "",
+             f"kosten ${v['kosten']:.4f}" if v["kosten"] is not None else ""]
+    return "  per vraag: " + ", ".join(d for d in delen if d)
+
+
 def _goed(modus: str, r: dict) -> bool | None:
     if modus == "zoek":
         return None if r.get("overgeslagen") else (r["rang"] is not None and r["rang"] <= 5)
@@ -215,7 +239,8 @@ def uitslag(inst: dict, uit=None) -> int:
         print("Nog geen runs. Begin met `vor toets zoek` of `vor toets draai`.", file=uit)
         return 0
     for run in alle:
-        print(f"{run['tijd'][:16]}  {run['modus']:5}  {run['versie']:9}  {score(run)}", file=uit)
+        etiket = f"  [{run['label']}]" if run.get("label") else ""
+        print(f"{run['tijd'][:16]}  {run['modus']:5}  {run['versie']:9}  {score(run)}{verbruik_tekst(run)}{etiket}", file=uit)
     for modus in ("zoek", "draai"):
         dezelfde = [r for r in alle if r["modus"] == modus]
         if len(dezelfde) >= 2:

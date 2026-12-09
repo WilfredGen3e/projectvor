@@ -110,3 +110,24 @@ def test_verschil_tussen_twee_runs(inst):
 
     regels = toets.verschil(run(False, True, None, True), run(True, False, True, True))
     assert regels == ["  vraag 1: fout → goed  (v1)", "  vraag 2: goed → fout  (v2)"]
+
+
+def test_verbruik_wordt_vastgelegd_en_gemiddeld(inst):
+    from vor_mcp.brug import verbruik
+
+    data = {"num_turns": 3, "total_cost_usd": 0.02, "usage": {"input_tokens": 5, "output_tokens": 40,
+                                                              "cache_read_input_tokens": 9000}}
+    assert verbruik(data) == {"beurten": 3, "invoer": 5, "cache_gelezen": 9000, "cache_gemaakt": None,
+                              "uitvoer": 40, "kosten": 0.02}
+    assert verbruik({}) == {k: None for k in ("beurten", "invoer", "cache_gelezen", "cache_gemaakt", "uitvoer", "kosten")}
+
+    class Nep:
+        def uitvoeren(self, **kw):
+            return Resultaat(tekst="x", meta=verbruik(data))
+
+    schrijf_vragen(inst, "- vraag: a\n  verwacht: b\n- vraag: c\n  verwacht: d\n")
+    rijen = toets.stel_vragen(inst, toets.lees_vragen(inst), Nep(), basis_env={})
+    toets.bewaar(inst, "draai", rijen, "abc", label="hook uit")
+    run = toets.runs(inst)[0]
+    assert run["label"] == "hook uit" and toets.verbruik_totaal(run)["beurten"] == 3
+    assert "beurten 3.0" in toets.verbruik_tekst(run) and "$0.0200" in toets.verbruik_tekst(run)
