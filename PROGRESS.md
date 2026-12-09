@@ -104,7 +104,14 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — Kennis per vraag (F-31, ADR 0008): `UserPromptSubmit`-hook `vor-hook` met het feit zelf, max. 4 treffers en
   600 tekens, per sessie één keer, faalveilig, zelfde kaderfilter; schakelaar `kennis_per_vraag` in `vor.yaml`;
   werkregels zeggen dat het blok al in de context staat. Uitgangssituatie op de LXC: 3,2 beurten, ~300 uitvoertokens,
-  $0,014 per vraag. 16 tests. Standaard aan na meting op de LXC (zie hieronder als dat is afgerond).
+  $0,014 per vraag. 16 tests.
+- 2026-12-09 — Kennis per vraag gemeten op de LXC en aangezet (`kennis_per_vraag: true`): per vraag 1,3–1,5 beurten
+  (was 3,2), 94–123 uitvoertokens (was ~300), $0,005 (was $0,014) bij een warme cache; 12/12 antwoorden goed (oordeel door
+  Claude, niet door de eigenaar). 11 van 12 vragen kosten één beurt. De hook start in 75 ms. Kaderfilter getest in de
+  echte hook (profiel `gezin` ziet de router niet). Gevonden en gefixt tijdens het testen: `vor-hook` stond niet in
+  `~/.local/bin` (hook deed stil niets) en bij "niets gevonden" zocht het model tot 6 beurten (nu: hoogstens één extra poging).
+  Open: de hondvraag blijft 3–6 beurten, omdat het model het gearchiveerde dagboekspoor volgt; de eerste vraag na een wijziging
+  van `CLAUDE.md` kost eenmalig meer door een koude prompt-cache.
 - 2026-12-09 — Fix: `prompt.sh` vond `vor-hook` niet op een bestaande installatie (alleen `vor` stond in `~/.local/bin`);
   het script zoekt nu ook naast de symlink van `vor`, en `install.sh` linkt `vor-hook`. Gevonden vóór het aanzetten.
 
@@ -113,8 +120,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~, ~~profielen~~, ~~koppelen~~ en ~~brugkern~~ (klaar); de Telegram-aansluiting is klaar en de brug draait op de LXC; nu samen met de eigenaar testen
    (testbericht, `/koppel`, een tweede profiel); daarna de plugin-agent definitief weghalen uit de runbook en wizard. Open: dagboek en inbox per
    profiel (nu voor beperkte profielen uit).
-2. **Fase 2 afmaken:** Stop-hook en tussentijds onthouden (F-30), kennis per vraag (F-31), ochtendbriefing en
-   avondvraag (timers + `vor-melding`).
+2. **Fase 2 afmaken:** ~~kennis per vraag (F-31)~~ (klaar, gemeten); tussentijds onthouden (F-30, kan in dezelfde hook:
+   elke N beurten een herinnering; N in `vor.yaml`), ochtendbriefing en avondvraag (timers + `vor-melding`).
+   Eerst `vor toets` opnieuw draaien als vergelijking na elke wijziging.
 3. **`vor brain-reset`** (export als back-up, daarna leeg uit `brain-template/`; optie om ook de
    gespreksgeschiedenis op te ruimen), voor de productiestart.
 4. **Toetsvragen en nulmeting** (`vor toets` staat; de eigenaar vult het geheugen en schrijft de vragen), dan `plan_taak` (taken met bevestiging via Telegram).
