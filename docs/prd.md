@@ -198,7 +198,7 @@ daaruit gegenereerd.
 Commando's (naar het voorbeeld van `openclaw onboard`):
 
 1. **`vor setup`** — wizard.
-   - Eerst Claude: controleert de login met een echte testvraag; begeleidt anders `claude setup-token`.
+   - Eerst Claude: controleert de login met een echte testvraag; begeleidt anders het inloggen (`claude`, dan inloggen met het abonnement).
    - Snel of uitgebreid: snelle start vraagt naam, taal en Telegram; uitgebreid loopt alles langs.
    - Bestaande installatie: behouden, nalopen en bijwerken, of opnieuw beginnen. Wist nooit stil iets.
    - Geheimen worden onzichtbaar ingevoerd.

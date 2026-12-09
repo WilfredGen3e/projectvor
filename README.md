@@ -17,6 +17,7 @@ Zie [`PROGRESS.md`](PROGRESS.md).
 | --- | --- |
 | [`docs/prd.md`](docs/prd.md) | Wat Vör is en moet kunnen: eisen, koppelingen, fasering |
 | [`docs/geheugenspec.md`](docs/geheugenspec.md) | Hoe het geheugen werkt: formaten, ID's, zekerheid, verval, slaapfase |
+| [`docs/installatie-lxc.md`](docs/installatie-lxc.md) | Installatie in een Proxmox-LXC, stap voor stap (ook uit te voeren door een Claude-sessie) |
 | [`docs/adr/`](docs/adr/) | Belangrijke ontwerpkeuzes, één bestand per besluit |
 | [`PROGRESS.md`](PROGRESS.md) | Waar we staan, wat er nog getest moet worden, volgende stap |
 | [`LESSONS.md`](LESSONS.md) | Wat we onderweg leerden |

@@ -4,6 +4,13 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **`claude setup-token` logt niet in.** Het geeft een langlevend token voor `CLAUDE_CODE_OAUTH_TOKEN` (CI,
+  headless). Gewoon inloggen met het abonnement gaat door `claude` te starten; dat bewaart de login voor
+  dezelfde gebruiker, ook voor `claude -p` en de systemd-units.
+- **Bij het schrijven van het runbook kwamen drie fouten boven:** `htpasswd` in `/etc/vor` (700, alleen
+  vor) was onleesbaar voor nginx; `systemctl restart` na de slaapfase zou `vor-agent` starten terwijl die nog
+  niet ingericht is, en kan als User=vor niet eens (nu `+…try-restart`). Een runbook stap voor stap uitschrijven
+  is een goede review.
 - **Wat code kan, hoort niet bij het model.** De slaapfase was eerst één grote opdracht aan de archivaris.
   Nu rekent `vor slaapfase` alles uit en start de archivaris alleen als er inbox of dubbelen zijn. Scheelt
   elke nacht een sessie op het abonnement.

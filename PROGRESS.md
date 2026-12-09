@@ -56,10 +56,10 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 
 Verzameld om in één of twee avonden langs te lopen. Niets hiervan blokkeert het bouwen.
 
-1. LXC aanmaken en installeren: `deploy/lxc-setup.sh` → `deploy/lxc-binnen.sh` → als `vor`: Claude Code,
-   bun, `claude setup-token` → `git clone` + `./install.sh`.
-2. Eenmalig `cd ~/runtime && claude`: map vertrouwen en MCP-server `vor` goedkeuren. Controleren dat
-   `INDEX.md` in de startcontext zit (SessionStart-hook).
+1. LXC aanmaken en installeren volgens [`docs/installatie-lxc.md`](docs/installatie-lxc.md) (kan een
+   andere Claude-sessie uitvoeren, bijvoorbeeld vanuit Home Assistant).
+2. Eenmalig `cd ~/runtime && claude`: inloggen met het abonnement, map vertrouwen en MCP-server `vor`
+   goedkeuren. Controleren dat `INDEX.md` in de startcontext zit (SessionStart-hook).
 3. Gesprek met Vör: tien echte feiten vertellen en de vier uitkomsten zien (nieuw, zelfde, aanvulling,
    tegenspraak met conflictvraag).
 4. Twintig toetsvragen opstellen en beantwoorden (nulmeting); drempels bijstellen
@@ -68,8 +68,6 @@ Verzameld om in één of twee avonden langs te lopen. Niets hiervan blokkeert he
 6. systemd: `vor-agent.service` start Channels in tmux; `vor-slaapfase.timer` draait om 03:00.
 7. `vor check --diep` in de LXC.
 8. Slaapfase met de hand: `vor-nacht`; daarna de beheerpagina openen op poort 8080 (nginx met
-   `htpasswd`) en een export downloaden.
-8. Slaapfase met de hand: `vor-nacht`; daarna de beheerpagina openen op `http://<lxc>:8080` (nginx +
    `htpasswd`) en een export downloaden.
 
 ## Nog niet gedaan uit PRD §8

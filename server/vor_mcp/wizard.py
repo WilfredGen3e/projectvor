@@ -122,8 +122,8 @@ def stap_claude(v: Vrager) -> bool:
         v.zeg("  ✓ Claude werkt.")
         return True
     v.zeg(f"  ✗ Claude antwoordt niet: {melding}")
-    if v.jn("  Nu inloggen met je abonnement (claude setup-token)?", True):
-        subprocess.run([claude, "setup-token"])
+    if v.jn("  Nu inloggen met je abonnement? (Claude start; log in en sluit af met /exit)", True):
+        subprocess.run([claude])
         gelukt, melding = check_mod.test_claude_login(claude)
         v.zeg("  ✓ Claude werkt." if gelukt else f"  ✗ Nog steeds niet: {melding}")
     return gelukt
@@ -313,8 +313,8 @@ def afronden(v: Vrager, inst: dict, config_pad: Path, geheimen: dict[str, str], 
     runtime = inst["paden"]["runtime"]
     v.zeg("\nVolgende stap:")
     v.zeg(f"  Eén keer:     cd {runtime} && claude")
-    v.zeg("                vertrouw de map en keur de MCP-server 'vor' goed; daarna /exit")
-    v.zeg("  Altijd aan:   sudo systemctl enable --now vor-agent.service vor-slaapfase.timer")
+    v.zeg("                log in, vertrouw de map en keur de MCP-server 'vor' goed; daarna /exit")
+    v.zeg("  Slaapfase:    sudo systemctl enable --now vor-slaapfase.timer")
     return code
 
 
@@ -387,7 +387,7 @@ def niet_interactief(
     if test_claude:
         claude = check_mod.claude_pad()
         if not claude or not check_mod.test_claude_login(claude)[0]:
-            v.zeg("✗ Claude werkt niet; log in met `claude setup-token`.")
+            v.zeg("✗ Claude werkt niet; start `claude` als deze gebruiker en log in.")
             return 1
     basis = instellingen.laad(config_pad) if config_pad.exists() else instellingen.aanvullen({})
     inst = instellingen._samenvoegen(basis, waarden)
