@@ -90,8 +90,9 @@ def cmd_persona_build(args: argparse.Namespace) -> int:
 
 def _geheugen(args: argparse.Namespace):
     from .geheugen import Geheugen
+    from .server import kaders_uit_omgeving
 
-    return Geheugen(args.brain or _brain_uit_config(args))
+    return Geheugen(args.brain or _brain_uit_config(args), kaders=kaders_uit_omgeving())
 
 
 def _brain_uit_config(args: argparse.Namespace) -> str | None:
@@ -119,6 +120,20 @@ def cmd_herbouw(args: argparse.Namespace) -> int:
     for p in uit["problemen"]:
         print(f"  ! {p}")
     return 1 if uit["problemen"] else 0
+
+
+def cmd_index_tekst(args: argparse.Namespace) -> int:
+    """Druk de index af die bij de kaders van deze sessie hoort (VOR_KADERS); voor de SessionStart-hook."""
+    from .geheugen import GeheugenFout
+    from .index_md import maak_index_md
+
+    try:
+        g = _geheugen(args)
+    except GeheugenFout as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    print(maak_index_md(g, g.kaders), end="")
+    return 0
 
 
 def cmd_zoek(args: argparse.Namespace) -> int:
@@ -343,6 +358,8 @@ def main(argv: list[str] | None = None) -> int:
     build.set_defaults(func=cmd_persona_build)
 
     sub.add_parser("herbouw", help="bouw de zoekindex opnieuw op uit de notities").set_defaults(func=cmd_herbouw)
+    sub.add_parser("index-tekst", help="druk de index af voor de kaders van deze sessie (VOR_KADERS)").set_defaults(
+        func=cmd_index_tekst)
     z = sub.add_parser("zoek", help="zoek in het geheugen")
     z.add_argument("vraag", nargs="+")
     z.add_argument("--kader")

@@ -25,10 +25,17 @@ TOOLS = [
 _geheugen: Geheugen | None = None
 
 
+def kaders_uit_omgeving() -> list[str] | None:
+    """VOR_KADERS="gezin,homelab" beperkt deze sessie tot die kaders (ADR 0007). Niet gezet: alles. Wel gezet maar
+    leeg: niets (een foute instelling mag nooit meer toegang geven)."""
+    waarde = os.environ.get("VOR_KADERS")
+    return None if waarde is None else [k.strip() for k in waarde.split(",") if k.strip()]
+
+
 def geheugen() -> Geheugen:
     global _geheugen
     if _geheugen is None:
-        _geheugen = Geheugen(os.environ.get("VOR_BRAIN"))
+        _geheugen = Geheugen(os.environ.get("VOR_BRAIN"), kaders=kaders_uit_omgeving())
     return _geheugen
 
 
