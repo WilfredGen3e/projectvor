@@ -4,6 +4,15 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Tests gingen lokaal goed en in CI fout:** `vor check` vond in CI geen Claude Code. Voortaan in tests nooit
+  afhangen van wat er op de machine staat (monkeypatch), en vóór het mergen de CI-uitslag afwachten.
+- **Een attribuut en een methode met dezelfde naam (`Index.pad`) botsen stil.** Pas bij gebruik viel het op
+  ("PosixPath is not callable"). Voortaan unieke namen en eerst een rooktest met het echte pad.
+- **MCP SDK 2.x: `call_tool` geeft een `CallToolResult`**; de tekst staat in `.content[0].text`.
+- **Een lees-tool moet ook de index verversen.** Handmatige wijzigingen werden pas na een schrijfactie gezien.
+  Nu controleert elke leesactie de handtekening (aantal, grootte, nieuwste mtime; goedkoop).
+- **Elke dag een bronnotitie voor "gesprek" was rommel.** Wat de gebruiker zegt telt nu als bron
+  `gesprek:JJJJ-MM-DD` zonder aparte notitie.
 - **Absolute paden in Claude Code-rechten beginnen met `//`.** `Read(/srv/x/**)` is relatief aan de map van
   het settings-bestand; voor een absoluut pad is het `Read(//srv/x/**)`.
 - **Een `.mcp.json` in de projectmap vraagt eenmalig goedkeuring.** Ook met `enabledMcpjsonServers` toont
@@ -13,8 +22,8 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
   Voortaan `uit=None` en binnen de functie `uit = uit or sys.stdout`.
 - **Tijden in YAML altijd tussen aanhalingstekens.** YAML 1.1 leest `21:00` zonder aanhalingstekens als
   getal (1260). De controle van `vor.yaml` zegt dat er nu bij.
-- **Mergen doet de eigenaar.** Claude mag zelf geen PR's mergen (wordt ook technisch geblokkeerd); de
-  eigenaar klikt op Merge, Claude doet de rest.
+- **Mergen door Claude mag, als de eigenaar het zegt.** Zonder expliciete opdracht wordt mergen geblokkeerd;
+  sinds 2026-12-09 merget Claude eigen PR's na groene tests (via `gh api -X PUT .../pulls/<n>/merge`).
 - **`gh pr create` werkt niet vanuit Claude-sessies (GraphQL geblokkeerd).** Voortaan PR's openen via de
   REST API: `gh api repos/<owner>/<repo>/pulls -f title=… -f head=… -f base=main -f body=…`.
 - **MCP SDK 2.x heeft FastMCP hernoemd.** `from mcp.server.fastmcp import FastMCP` bestaat niet meer; het is

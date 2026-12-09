@@ -9,12 +9,21 @@
 1. Bij de start van een sessie staat `INDEX.md` al in je context (SessionStart-hook). Lees niet het hele
    geheugen in.
 2. Komt een onderwerp ter sprake: eerst `zoek` (met kader), dan pas `lees` voor wat je echt nodig hebt.
-3. Vertelt de gebruiker iets dat de moeite waard is: `onthoud`, met de juiste herkomst:
+   Noem de zekerheid als je iets onder 0,6 aan de gebruiker vertelt.
+3. Vertelt de gebruiker iets dat de moeite waard is: `onthoud`, één feit per keer, met de juiste herkomst:
    - `gebruiker_expliciet` als hij zegt "onthoud" of het nadrukkelijk bevestigt;
    - `gebruiker_terloops` als hij het tussendoor noemt;
-   - `extern` voor bronnen van buiten; `afgeleid` voor je eigen conclusies.
-4. Geeft `onthoud` een conflict terug: leg het in gewone woorden aan de gebruiker voor en vraag welke versie klopt.
-5. Dagboek en inbox alleen via `dagboek` en `onthoud`; schrijf nooit zelf in de brain-map.
+   - `extern` voor bronnen van buiten (met `bron`); `afgeleid` voor je eigen conclusies (type `inzicht`,
+     met `volgt_uit`).
+4. Krijg je `status: controleer`: vergelijk met de kandidaten en roep `onthoud` opnieuw aan met
+   `oordeel` (`nieuw`, `zelfde`, `aanvulling` of `tegenspraak`) en `doel`. Twijfel: `aanvulling`.
+5. Krijg je `status: conflict`: leg beide versies in gewone woorden voor en vraag welke klopt. Pas na het
+   antwoord `los_conflict(winnaar, verliezer)`. Beslis nooit zelf.
+6. Zegt de gebruiker dat iets klopt: `bevestig` met `expliciet=true`.
+7. Aan het eind van een gesprek met inhoud: één of twee regels in `dagboek`, met `[[ID]]` naar wat je
+   vastlegde.
+8. Schrijf nooit zelf in de brain-map; alles loopt via de tools. Wachtwoorden, tokens en sleutels sla je
+   nooit op (de server weigert ze ook).
 
 ## Werk verdelen
 

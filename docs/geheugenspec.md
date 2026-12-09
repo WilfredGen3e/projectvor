@@ -90,11 +90,17 @@ Zie ook [[J-000002]].
 
 | Veld | Wie schrijft |
 | --- | --- |
-| `id`, `zekerheid`, `bevestigingen`, `status`, datums, `bronnen`, `vervangen_door` | Alleen `vor-mcp` |
+| `id`, `zekerheid`, `bevestigingen`, `tegenbewijs`, `status`, datums, `bronnen`, `vervangen_door` | Alleen `vor-mcp` |
 | `type`, `titel`, `kader`, `onderwerpen`, `synoniemen`, `herkomst`, `relaties` | Claude, via de tools |
 
-`onderwerpen` komen uit een vaste lijst in `config.yaml`. Personen, projecten en dagboek hebben geen
-zekerheidsvelden.
+`onderwerpen` komen uit een vaste lijst in `config.yaml` (lege lijst = vrij). Personen, projecten, bronnen en
+dagboek hebben geen zekerheidsvelden.
+
+Statussen: `actief`, `tegenbewijs` (telt als tegenbewijs, nog geen conflict), `conflict`, `vervangen` en
+`gearchiveerd` (beide in `archief/`), `samengevoegd`.
+
+`laatst_gebruikt` wordt niet bij elke `zoek` of `lees` in het bestand gezet (dat zou elke leesactie een
+commit maken). Gebruik staat in het logboek en de index; de slaapfase schrijft het terug.
 
 ## 6. Relaties
 
@@ -108,6 +114,7 @@ de omgekeerde richting berekent de index.
 | `ondersteunt` | Maakt een andere notitie waarschijnlijker | `ondersteund_door` |
 | `weerspreekt` | Tegenspraak | `weersproken_door` |
 | `volgt_uit` | Afgeleid uit | `leidt_tot` |
+| `vult_aan` | Aanvulling op een bestaande notitie | `aangevuld_door` |
 | `vervangt` | Nieuwere versie | `vervangen_door` |
 | `besloten_op_basis_van` | Reden achter een beslissing | `basis_voor` |
 | `bron` | Herkomst | `bron_van` |
@@ -124,21 +131,32 @@ inzichten moeten minstens één `volgt_uit` hebben; dagboeknotities linken naar 
 | `extern` | 0,40 |
 | `afgeleid` | 0,30 |
 
+Bronnen zijn S-ID's, behalve wat de gebruiker zelf zegt (`gesprek:JJJJ-MM-DD`) en eigen conclusies
+(`afgeleid:JJJJ-MM-DD`). Zo telt herhaling door de gebruiker op een andere dag als bevestiging, op dezelfde
+dag niet. Een URL of documentnaam als bron wordt automatisch een bronnotitie (S-).
+
 Bevestiging uit een nieuwe, onafhankelijke bron: `z_nieuw = z + (1 − z) × 0,3`
 (0,50 → 0,65 → 0,76 → 0,83). Dezelfde bron telt één keer. Expliciete bevestiging door de gebruiker: minimaal
-0,95. Een inzicht is nooit zekerder dan de zwakste notitie waaruit het volgt.
+0,95. Een inzicht is nooit zekerder dan de zwakste notitie waaruit het volgt (`volgt_uit` is verplicht).
 
 Tegenspraak: beide notities op `conflict`; na de keuze van de gebruiker krijgt de winnaar 0,95 en gaat de
 verliezer naar `vervangen`.
 
 ## 8. Nieuwe kennis verwerken
 
-Elke invoer gaat via `onthoud` en eindigt in één van vier uitkomsten:
+Elke invoer gaat via `onthoud`. De server zoekt eerst notities van hetzelfde type die erop lijken
+(trigram-Jaccard ≥ `gelijkenis_drempel`, standaard 0,30). Zijn die er, dan antwoordt hij `controleer` met
+maximaal drie kandidaten en roept Claude `onthoud` opnieuw aan met een `oordeel` en `doel`. Zo oordeelt
+Claude en rekent de server. Zonder kandidaten is de uitkomst direct *nieuw*.
+
+Vier uitkomsten:
 
 1. **Nieuw** → aanmaken met startwaarde per herkomst.
 2. **Zelfde feit** → bevestigen, zekerheid omhoog.
 3. **Aanvulling** → nieuwe notitie met relatie naar de oude.
-4. **Tegenspraak** → bij sterke kennis (> 0,80) eerst als tegenbewijs tellen; anders direct conflict.
+4. **Tegenspraak** → bij sterke kennis (effectief > `sterk_drempel`, 0,80) eerst als tegenbewijs tellen
+   (status `tegenbewijs`) tot `tegenbewijs_drempel` (2) is bereikt; anders, of als de gebruiker het expliciet
+   zegt, direct conflict. De gebruiker kiest; `los_conflict(winnaar, verliezer)` voert het uit.
 
 Bij twijfel tussen zelfde en aanvulling: aanvulling. Daarna altijd loggen en committen.
 
@@ -197,9 +215,11 @@ ingelezen.
 | Notitie aanmaken | via `onthoud` | ID en startwaarde | ja |
 | Inhoud wijzigen | via tool, gelogd | — | ja |
 | Zekerheid, bevestigingen, datums | nooit | alleen hier | via bevestigen/corrigeren |
-| Conflict beslissen | nooit | voert uit | altijd |
+| Conflict beslissen | nooit (alleen `los_conflict` na de keuze) | voert uit | altijd |
 | Verwijderen | nooit (wel archiveren) | archiveert | ja |
 | `CLAUDE.md` / `config.yaml` | voorstel | — | ja |
+
+Tekst die op een wachtwoord, token of sleutel lijkt, weigert `vor-mcp` altijd.
 
 Claude Code heeft geen schrijfrechten op de brain-map; ook dagboek en inbox lopen via `dagboek` en `onthoud`.
 `vor-mcp` gebruikt een schrijfslot.

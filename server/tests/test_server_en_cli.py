@@ -10,7 +10,7 @@ REPO = Path(__file__).resolve().parents[2]
 def test_alle_negen_tools_geregistreerd():
     namen = {t.name for t in asyncio.run(mcp.list_tools())}
     assert namen == set(TOOLS)
-    assert len(namen) == 9
+    assert len(namen) == len(TOOLS)
 
 
 def test_persona_build(tmp_path):

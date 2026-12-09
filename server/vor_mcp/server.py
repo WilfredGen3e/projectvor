@@ -1,22 +1,48 @@
-"""vor-mcp: de geheugenserver van Vör.
+"""vor-mcp: de geheugenserver van Vör (MCP over stdio).
 
-Fase 0: alle negen tools zijn gedefinieerd met hun uiteindelijke handtekening, maar geven nog
-"niet geïmplementeerd" terug. Fase 1 vult onthoud, zoek, lees, bevestig, relateer en conflicten in;
-fase 2 dagboek; fase 3 zoek_gesprek en plan_taak.
+Fase 1: onthoud, zoek, lees, bevestig, relateer, conflicten, los_conflict en dagboek werken.
+Fase 3: zoek_gesprek en plan_taak.
 """
 
 from __future__ import annotations
 
+import functools
+import os
+
 from mcp.server.mcpserver import MCPServer
 
 from . import __version__
+from .geheugen import Geheugen, GeheugenFout
+from .notitie import NotitieFout
 
 mcp = MCPServer("vor")
 
 TOOLS = [
-    "onthoud", "zoek", "lees", "bevestig", "relateer", "conflicten",
+    "onthoud", "zoek", "lees", "bevestig", "relateer", "conflicten", "los_conflict",
     "dagboek", "zoek_gesprek", "plan_taak",
 ]
+
+_geheugen: Geheugen | None = None
+
+
+def geheugen() -> Geheugen:
+    global _geheugen
+    if _geheugen is None:
+        _geheugen = Geheugen(os.environ.get("VOR_BRAIN"))
+    return _geheugen
+
+
+def _veilig(fn):
+    """Fouten worden een antwoord dat Claude kan uitleggen, geen crash van de server."""
+
+    @functools.wraps(fn)
+    def omhulsel(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except (GeheugenFout, NotitieFout) as e:
+            return {"status": "fout", "fout": str(e)}
+
+    return omhulsel
 
 
 def _niet_klaar(tool: str, fase: int) -> dict:
@@ -24,59 +50,107 @@ def _niet_klaar(tool: str, fase: int) -> dict:
 
 
 @mcp.tool()
-def onthoud(tekst: str, type: str = "kennis", herkomst: str = "gebruiker_terloops",
-            bron: str | None = None, kader: str | None = None) -> dict:
-    """Leg nieuwe kennis vast. De server bepaalt of het nieuw, hetzelfde, een aanvulling of
-    tegenspraak is, kent het ID en de startzekerheid toe, logt en commit."""
-    return _niet_klaar("onthoud", 1)
+@_veilig
+def onthoud(tekst: str, kader: str, type: str = "kennis", herkomst: str = "gebruiker_terloops",
+            titel: str | None = None, onderwerpen: list[str] | None = None, synoniemen: list[str] | None = None,
+            bron: str | None = None, oordeel: str | None = None, doel: str | None = None,
+            volgt_uit: list[str] | None = None) -> dict:
+    """Leg één feit, voorkeur, beslissing, les, inzicht, persoon of project vast.
+
+    Eén feit per aanroep. kader: een van de kaders uit je werkregels. type: kennis, voorkeur, inzicht,
+    beslissing, les, persoon of project. herkomst: gebruiker_expliciet ("onthoud dit"), gebruiker_terloops
+    (tussendoor genoemd), extern (bron van buiten), afgeleid (je eigen conclusie). bron: waar het vandaan komt
+    (URL, document of S-ID); laat leeg bij iets wat de gebruiker zegt. Een inzicht (je eigen conclusie,
+    herkomst afgeleid) vraagt volgt_uit = de ID's waaruit het volgt.
+
+    Lijkt het op iets wat al bestaat, dan krijg je status "controleer" met kandidaten. Roep dan opnieuw aan
+    met oordeel = nieuw | zelfde | aanvulling | tegenspraak en doel = het ID van de kandidaat (niet bij nieuw).
+    Bij status "conflict": leg beide versies aan de gebruiker voor.
+    """
+    return geheugen().onthoud(tekst, titel=titel, type_=type, herkomst=herkomst, kader=kader,
+                              onderwerpen=onderwerpen, synoniemen=synoniemen, bron=bron, oordeel=oordeel, doel=doel,
+                              volgt_uit=volgt_uit)
 
 
 @mcp.tool()
-def zoek(vraag: str, kader: str | None = None, min_zekerheid: float = 0.0, max: int = 10) -> dict:
-    """Zoek in het geheugen. Geeft alleen ID, titel, effectieve zekerheid en eerste zin terug."""
-    return _niet_klaar("zoek", 1)
+@_veilig
+def zoek(vraag: str, kader: str | None = None, min_zekerheid: float = 0.0, max: int = 10,
+         ook_archief: bool = False) -> dict:
+    """Zoek in het geheugen op trefwoorden (minstens 3 letters per woord werkt het best).
+
+    Geeft per treffer ID, titel, type, eerste zin en de huidige (effectieve) zekerheid. Lees daarna alleen wat
+    je echt nodig hebt met lees. Noem de zekerheid als je iets met minder dan 0,6 aan de gebruiker vertelt.
+    """
+    return geheugen().zoek(vraag, kader=kader, min_zekerheid=min_zekerheid, max_=max, ook_archief=ook_archief)
 
 
 @mcp.tool()
+@_veilig
 def lees(id: str) -> dict:
-    """Lees één volledige notitie plus de titels van direct gekoppelde notities."""
-    return _niet_klaar("lees", 1)
+    """Lees één volledige notitie, met zekerheid, herkomst en de titels van gekoppelde notities."""
+    return geheugen().lees(id)
 
 
 @mcp.tool()
-def bevestig(id: str, bron: str, expliciet: bool = False) -> dict:
-    """Versterk een bestaande notitie met een onafhankelijke bron."""
-    return _niet_klaar("bevestig", 1)
+@_veilig
+def bevestig(id: str, bron: str | None = None, expliciet: bool = False) -> dict:
+    """Versterk een bestaande notitie.
+
+    Met een nieuwe, onafhankelijke bron (URL, document, S-ID) stijgt de zekerheid; dezelfde bron telt één
+    keer. expliciet=true als de gebruiker zelf zegt dat het klopt (zekerheid wordt minstens 0,95).
+    """
+    return geheugen().bevestig(id, bron, expliciet=expliciet)
 
 
 @mcp.tool()
+@_veilig
 def relateer(van: str, soort: str, naar: str) -> dict:
-    """Leg een getypeerde relatie tussen twee notities."""
-    return _niet_klaar("relateer", 1)
+    """Leg een relatie tussen twee notities.
+
+    soort: hoort_bij, over, ondersteunt, weerspreekt, volgt_uit, vult_aan, vervangt,
+    besloten_op_basis_van of bron. Eén richting is genoeg; de omgekeerde wordt berekend.
+    weerspreekt zet beide notities op conflict.
+    """
+    return geheugen().relateer(van, soort, naar)
 
 
 @mcp.tool()
+@_veilig
 def conflicten() -> dict:
-    """Toon open tegenspraak als paren van ID's."""
-    return _niet_klaar("conflicten", 1)
+    """Toon open tegenspraak als paren (nieuw tegenover oud). Leg ze voor; beslis nooit zelf."""
+    return geheugen().conflicten()
 
 
 @mcp.tool()
+@_veilig
+def los_conflict(winnaar: str, verliezer: str) -> dict:
+    """Voer de keuze van de gebruiker uit bij een conflict. Alleen aanroepen nadat de gebruiker heeft gekozen.
+
+    De winnaar wordt bevestigd (zekerheid minstens 0,95), de verliezer gaat naar het archief als vervangen.
+    """
+    return geheugen().los_conflict(winnaar, verliezer)
+
+
+@mcp.tool()
+@_veilig
 def dagboek(actie: str = "lees", tekst: str | None = None, datum: str | None = None) -> dict:
-    """Lees of vul de dagboeknotitie van vandaag (of van een datum) aan."""
-    return _niet_klaar("dagboek", 2)
+    """Lees (actie=lees) of vul aan (actie=schrijf) het dagboek van vandaag of van datum (JJJJ-MM-DD).
+
+    Schrijf korte regels over wat er die dag besproken, geleerd of besloten is, met [[ID]] naar notities.
+    """
+    return geheugen().dagboek(actie, tekst, datum)
 
 
 @mcp.tool()
 def zoek_gesprek(vraag: str, max: int = 5) -> dict:
-    """Zoek in eerdere Claude Code-sessies (de slaapfase indexeert ze)."""
+    """Zoek in eerdere Claude Code-sessies (de slaapfase indexeert ze). Nog niet beschikbaar (fase 3)."""
     return _niet_klaar("zoek_gesprek", 3)
 
 
 @mcp.tool()
 def plan_taak(actie: str, naam: str | None = None, wanneer: str | None = None,
               opdracht: str | None = None) -> dict:
-    """Maak, toon of stop een eigen geplande taak, binnen vaste grenzen (jobs.yaml)."""
+    """Maak, toon of stop een eigen geplande taak, binnen vaste grenzen. Nog niet beschikbaar (fase 3)."""
     return _niet_klaar("plan_taak", 3)
 
 
