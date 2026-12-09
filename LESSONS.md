@@ -4,6 +4,11 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Tests voor het beheerwerk draaien op Linux, niet op macOS.** `vor-nacht` gebruikt `timeout`, dat op een Mac
+  ontbreekt (één test faalt lokaal). Draai de suite op de LXC met de hele repo in de map (de tests zoeken
+  `agent/` en `scripts/` via de repo-root), en zet geen testvenv in de repo.
+- **Headless (`claude -p`) weigert elk Bash-commando buiten de allow-lijst**, dus een geweigerde `cat` bewijst
+  de deny-regels niet. Alleen de Read/Edit-weigering van het brein is een echte deny-regel.
 - **Eerste echte test: `vor` verbonden in Claude Code.** Maar de connectors van het claude.ai-account
   (Microsoft 365, Drive, Garmin, Docs) laadden ook mee in Vör. Dat botst met "werk later" en het akkoord van de
   werkgever. Nu uit met `disableClaudeAiConnectors` en `ENABLE_CLAUDEAI_MCP_SERVERS=false` (settings én

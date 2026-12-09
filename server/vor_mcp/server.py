@@ -1,7 +1,7 @@
 """vor-mcp: de geheugenserver van Vör (MCP over stdio).
 
 Fase 1: onthoud, zoek, lees, bevestig, relateer, conflicten, los_conflict en dagboek werken.
-Fase 3: zoek_gesprek en plan_taak.
+Fase 3: zoek_gesprek werkt; plan_taak volgt.
 """
 
 from __future__ import annotations
@@ -156,8 +156,10 @@ def dagboek(actie: str = "lees", tekst: str | None = None, datum: str | None = N
 
 @mcp.tool()
 def zoek_gesprek(vraag: str, max: int = 5) -> dict:
-    """Zoek in eerdere Claude Code-sessies (de slaapfase indexeert ze). Nog niet beschikbaar (fase 3)."""
-    return _niet_klaar("zoek_gesprek", 3)
+    """Zoek in eerdere gesprekken met Vör (woorden uit de vraag). Geeft fragmenten met sessie en tijdstip."""
+    from . import gesprekken
+
+    return gesprekken.zoek(vraag, max_=max)
 
 
 @mcp.tool()
