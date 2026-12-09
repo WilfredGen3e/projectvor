@@ -47,6 +47,8 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — `vor update` (PR #7): `--controleer` (elke nacht, getoond op de beheerpagina), bijwerken
   met alleen fast-forward op `main` zonder lokale wijzigingen, pakket opnieuw installeren, `vor apply` en
   `vor check`, melding als systemd of nginx root vraagt, `--terug`. Versie 0.1.0. 74 tests groen.
+- 2026-12-09 — LXC staat; inloggen werkt; `claude mcp list` toont `vor` verbonden. Fix (0.1.1): connectors
+  van het claude.ai-account uit voor Vör, `Write`-regels vervangen door de bestaande `Edit`-regels.
 
 ## Volgende stappen
 

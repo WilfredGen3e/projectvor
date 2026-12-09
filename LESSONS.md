@@ -4,6 +4,12 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Eerste echte test: `vor` verbonden in Claude Code.** Maar de connectors van het claude.ai-account
+  (Microsoft 365, Drive, Garmin, Docs) laadden ook mee in Vör. Dat botst met "werk later" en het akkoord van de
+  werkgever. Nu uit met `disableClaudeAiConnectors` en `ENABLE_CLAUDEAI_MCP_SERVERS=false` (settings én
+  systemd). Koppelingen voor Vör komen alleen via `.mcp.json`, per besluit.
+- **`Write(...)`-regels doen niets in Claude Code**; alleen `Edit(...)` geldt voor alle bestandsbewerkingen.
+  Claude Code waarschuwt er zelf voor bij het starten.
 - **`git fetch origin main` werkt niet in elke clone.** Zonder fetch-refspec (zoals in de Claude-sessie) komt
   er geen `origin/main`. Altijd met expliciete refspec: `+refs/heads/main:refs/remotes/origin/main`.
 - **Na een update draait het proces nog de oude code.** `vor update` start `vor apply` en `vor check` daarom
