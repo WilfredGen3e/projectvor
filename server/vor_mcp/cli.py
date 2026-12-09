@@ -415,7 +415,7 @@ def cmd_update(args: argparse.Namespace) -> int:
     # Apply en check in een nieuw proces: dit proces draait nog de oude code.
     extra = ["--config", args.config] if args.config else []
     code = 0
-    for stap in (["apply"], ["check"]):
+    for stap in (["apply"], ["units"], ["check"]):
         print(f"\nvor {stap[0]}:")
         code |= subprocess.run([sys.executable, "-m", "vor_mcp.cli", *extra, *stap]).returncode
     if res.root_acties:
@@ -424,6 +424,29 @@ def cmd_update(args: argparse.Namespace) -> int:
             print(f"  → {actie}")
     print("\nTerug naar de vorige versie kan met: vor update --terug" if not args.terug else "")
     return code
+
+
+def cmd_units(args: argparse.Namespace) -> int:
+    from . import units
+
+    inst = instellingen.laad(_config_pad(args))
+    repo = _repo(args) or apply_mod.repo_map()
+    res = units.synchroniseer(repo, Path(inst["paden"]["runtime"]))
+    if not res.gewijzigd:
+        print("systemd-units: al bijgewerkt")
+        return 0
+    if res.fout:
+        print(f"✗ {res.fout}", file=sys.stderr)
+        return 1
+    if res.handmatig:
+        print("! systemd-units zijn gewijzigd en sudo zonder wachtwoord is niet beschikbaar; als root:")
+        for c in res.handmatig:
+            print(f"  → {c}")
+        return 0
+    print(f"✓ systemd-units bijgewerkt: {', '.join(res.gewijzigd)}")
+    if res.herstart:
+        print(f"  opnieuw gestart: {', '.join(res.herstart)}")
+    return 0
 
 
 def cmd_niet_klaar(args: argparse.Namespace) -> int:
@@ -550,6 +573,9 @@ def main(argv: list[str] | None = None) -> int:
     groep.add_argument("--controleer", action="store_true", help="alleen kijken of er een update is")
     groep.add_argument("--terug", action="store_true", help="terug naar de versie van vóór de laatste update")
     up.set_defaults(func=cmd_update)
+    un = sub.add_parser("units", help="systemd-units van Vör installeren of bijwerken (sudo zonder wachtwoord)")
+    un.add_argument("--repo", help=argparse.SUPPRESS)
+    un.set_defaults(func=cmd_units)
     sub.add_parser("dubbelen", help="mogelijke dubbele notities").set_defaults(func=cmd_dubbelen)
     sv = sub.add_parser("samenvoegen", help="voeg twee notities over hetzelfde samen (oudste ID blijft)")
     sv.add_argument("behoud")

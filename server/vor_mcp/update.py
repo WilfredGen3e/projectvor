@@ -5,7 +5,8 @@
   Python-pakket opnieuw installeren, `vor apply` en `vor check`.
 - `vor update --terug` gaat terug naar de versie van vóór de laatste update.
 
-Wat root vraagt (systemd-units, nginx), doet `vor update` niet: het meldt wel wat er veranderd is.
+Systemd-units installeert `vor units` (aan het eind van `vor update`, met `sudo -n`). Nginx en systeempakketten
+vragen root; die doet `vor update` niet: het meldt wel wat er veranderd is.
 """
 
 from __future__ import annotations
@@ -21,9 +22,9 @@ from pathlib import Path
 from . import __version__
 
 TAK = "main"
-# Bestanden die buiten de repo zijn geïnstalleerd en na een wijziging met de hand (als root) opnieuw moeten.
+# Bestanden die buiten de repo zijn geïnstalleerd en na een wijziging met de hand (als root) opnieuw moeten
+# (de systemd-units gaan vanzelf: `vor units`).
 ROOTBESTANDEN = {
-    "deploy/systemd/": "vor apply && sudo cp ~vor/vor/deploy/systemd/*.service ~vor/runtime/systemd/*.timer /etc/systemd/system/ && sudo systemctl daemon-reload",
     "deploy/nginx/": "pas /etc/nginx/sites-available/vor aan (zie deploy/nginx/vor.conf) en: sudo systemctl reload nginx",
     "deploy/lxc-binnen.sh": "bekijk de wijziging in deploy/lxc-binnen.sh; mogelijk is er een pakket bijgekomen",
 }

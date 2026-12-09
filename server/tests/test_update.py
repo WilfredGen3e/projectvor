@@ -66,7 +66,8 @@ def test_update_beschikbaar_en_bijwerken(repos):
     assert (lxc / "server" / "x.py").exists()
     assert nep_installeer.aanroepen == [lxc]
     assert r.titels == ["Unit aangepast", "Fase 2: Telegram"]
-    assert any("systemd" in a for a in r.root_acties)
+    assert not any("systemd" in a for a in r.root_acties)  # de units gaan vanzelf (`vor units`)
+    assert "deploy/systemd/vor-agent.service" in r.gewijzigd
     assert update.laatste_status()["achter"] == 0
 
     t = update.terug(lxc, installeer=nep_installeer)

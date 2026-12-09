@@ -86,11 +86,14 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — PRD: productdoel (standaardinstallatie vanuit GitHub, nieuwe mogelijkheden standaard uit) en F-35 t/m
   F-41: installatiescript in één regel, Linux/LXC/WSL2, schone start en migraties, Azure Marketplace-aanbod (eerst
   onderzoeken), de eigenaar leren kennen, mail alleen-lezen, nieuwe specialisten op voorstel. Nog niet gebouwd.
+- 2026-12-09 — Overgeschakeld van de Telegram-plugin naar `vor-brug.service` op de LXC (`vor-agent` uit, brug
+  luistert als de bot). `vor update` installeert voortaan zelf gewijzigde systemd-units (`vor units`, met `sudo -n`,
+  alleen `vor-*.service|timer`, herstart alleen wat al draaide); zonder sudo toont het de commando's.
 
 ## Volgende stappen
 
-1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~, ~~profielen~~, ~~koppelen~~ en ~~brugkern~~ (klaar); de Telegram-aansluiting is klaar; nu de overschakeling van de plugin naar
-   `vor-brug.service` (samen met de eigenaar testen); `vor-brug` zelf; daarna de plugin vervangen. Open: dagboek en inbox per
+1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~, ~~profielen~~, ~~koppelen~~ en ~~brugkern~~ (klaar); de Telegram-aansluiting is klaar en de brug draait op de LXC; nu samen met de eigenaar testen
+   (testbericht, `/koppel`, een tweede profiel); daarna de plugin-agent definitief weghalen uit de runbook en wizard. Open: dagboek en inbox per
    profiel (nu voor beperkte profielen uit).
 2. **Fase 2 afmaken:** Stop-hook en tussentijds onthouden (F-30), kennis per vraag (F-31), ochtendbriefing en
    avondvraag (timers + `vor-melding`).
@@ -120,7 +123,7 @@ Verzameld om in één of twee avonden langs te lopen. Niets hiervan blokkeert he
 ## Nog niet gedaan uit PRD §8
 
 - Wizard in het Engels (nu alleen Nederlands).
-- Systemd-units installeren vanuit de wizard (nu een instructie; vraagt root).
+- Systemd-units installeren vanuit de wizard (`vor update` doet het nu wel, via `vor units`).
 - `vor check`: firewall en back-up controleren.
 
 ## Open beslissingen
