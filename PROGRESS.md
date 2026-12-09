@@ -75,10 +75,15 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   minuten, wachtende chat met code, akkoord of afwijzen door de eigenaar, `koppel-direct`, `loskoppel`, de
   laatste eigen chat blijft staan; `vor check` toont koppelingen. Het model kan niet koppelen (`vor profiel` staat
   op deny) en leest `/var/lib/vor` en `/etc/vor` niet. 118 tests.
+- 2026-12-09 — Brug, stap 4a: de kern zonder netwerk (`brug.py`). Routeren per chat, commando's alleen voor de
+  eigenaar in een privéchat (`/ja`, `/nee`, `/koppel`, `/stop`, `/hervat`, `/nieuw`), sessie per chat per dag
+  (`--resume`), `--allowedTools` en `VOR_KADERS` per profiel, bottoken niet in de omgeving van het model,
+  afzendernaam kan de kop niet vervalsen, limiet per chat. `vor brug simuleer` om het zonder Telegram te proberen.
 
 ## Volgende stappen
 
-1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~, ~~profielen~~ en ~~koppelen~~ (klaar); `vor-brug` zelf; daarna de plugin vervangen. Open: dagboek en inbox per
+1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~, ~~profielen~~, ~~koppelen~~ en ~~brugkern~~ (klaar); nu de Telegram-aansluiting
+   (`vor-brug`: berichten ophalen en versturen, groepen, typindicator) en `vor-brug.service`; `vor-brug` zelf; daarna de plugin vervangen. Open: dagboek en inbox per
    profiel (nu voor beperkte profielen uit).
 2. **Fase 2 afmaken:** Stop-hook en tussentijds onthouden (F-30), kennis per vraag (F-31), ochtendbriefing en
    avondvraag (timers + `vor-melding`).
