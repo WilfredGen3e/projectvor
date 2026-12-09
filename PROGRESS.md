@@ -13,7 +13,7 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 | Fase | Status | Toelichting |
 | --- | --- | --- |
 | 0. Fundament | Bezig | Geraamte en installatie (wizard) klaar. LXC nog niet aangemaakt. |
-| 1. Geheugenkern | Niet gestart | |
+| 1. Geheugenkern | Gebouwd, nog te testen | Alle geheugentools werken; toetsvragen en echte test nog niet. |
 | 2. Assistent | Niet gestart | |
 | 3. Leren | Niet gestart | |
 | 4. Overal bereikbaar | Niet gestart | |
@@ -32,16 +32,36 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   uitgebreid, behouden/nalopen/opnieuw met back-up, geheimen onzichtbaar, `--non-interactive`),
   `vor apply` (werkmap buiten de repo, `--droog`, `--diff`), `vor check` (`--diep`), `vor over`. Sjablonen
   met `{{variabelen}}` en `{{#als}}`-blokken. ADR 0005. 32 tests groen; installatie getest als gewone gebruiker.
+- 2026-12-09 — Claude merget voortaan zelf na groene tests (afspraak met de eigenaar).
+- 2026-12-09 — Geheugenkern (PR #3): `onthoud` in twee stappen (ADR 0006) met de vier uitkomsten,
+  `zoek` (FTS5-trigram, effectieve zekerheid), `lees`, `bevestig` (bron telt één keer, expliciet ≥ 0,95,
+  herstel uit archief), `relateer`, `conflicten`, nieuwe tool `los_conflict`, `dagboek`; tegenbewijs tegen
+  sterke kennis; plafond voor inzichten; weigeren van geheimen; logboek (JSONL), git-commit per actie,
+  `INDEX.md` (max. 6 kB) na elke schrijfactie; index herbouwt vanzelf na handmatige wijzigingen.
+  CLI: `vor zoek`, `vor lees`, `vor herbouw`. 57 tests groen. Ongeveer 80 ms per schrijfactie bij 1000 notities.
 
 ## Volgende stappen
 
-1. **Fase 0 afronden met de eigenaar** (stap voor stap, één stap per keer):
-   LXC aanmaken met `deploy/lxc-setup.sh` → `deploy/lxc-binnen.sh` → als `vor`: Claude Code, bun,
-   `claude setup-token` → `git clone` + `./install.sh` → eenmalig `cd ~/runtime && claude` (map vertrouwen,
-   MCP-server `vor` goedkeuren) → systemd-units aanzetten → firewall-allowlist.
-2. **Fase 1: geheugenkern.** `onthoud`, `zoek`, `lees`, `bevestig`, `relateer`, `conflicten` echt
-   implementeren, met SQLite-index (trigram), logboek en git-commits; `vor herbouw`; tien testnotities door
-   alle vier uitkomsten.
+1. **Fase 2: assistent.** Telegram via Channels, ochtendbriefing en controlevraag (`vor-melding`),
+   Stop-hook, beheerpagina (statisch, met geheugengebruik in procenten) en export.
+2. **Slaapfase** (deel van fase 3, maar klein te beginnen): inbox verwerken, dubbelen zoeken, archiveren,
+   `laatst_gebruikt` terugschrijven, `INDEX.md` en export.
+
+## Te testen met de eigenaar
+
+Verzameld om in één of twee avonden langs te lopen. Niets hiervan blokkeert het bouwen.
+
+1. LXC aanmaken en installeren: `deploy/lxc-setup.sh` → `deploy/lxc-binnen.sh` → als `vor`: Claude Code,
+   bun, `claude setup-token` → `git clone` + `./install.sh`.
+2. Eenmalig `cd ~/runtime && claude`: map vertrouwen en MCP-server `vor` goedkeuren. Controleren dat
+   `INDEX.md` in de startcontext zit (SessionStart-hook).
+3. Gesprek met Vör: tien echte feiten vertellen en de vier uitkomsten zien (nieuw, zelfde, aanvulling,
+   tegenspraak met conflictvraag).
+4. Twintig toetsvragen opstellen en beantwoorden (nulmeting); drempels bijstellen
+   (`gelijkenis_drempel`, startwaarden).
+5. Rechten: Vör mag niet in `/srv/vor-brain` lezen of schrijven buiten de tools om (deny-regels met `//`).
+6. systemd: `vor-agent.service` start Channels in tmux; `vor-slaapfase.timer` draait om 03:00.
+7. `vor check --diep` in de LXC.
 
 ## Nog niet gedaan uit PRD §8
 

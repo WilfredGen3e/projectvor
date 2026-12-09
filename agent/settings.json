@@ -9,6 +9,7 @@
       "mcp__vor__bevestig",
       "mcp__vor__relateer",
       "mcp__vor__conflicten",
+      "mcp__vor__los_conflict",
       "mcp__vor__dagboek",
       "Read(./workspace/**)",
       "Edit(./workspace/**)",

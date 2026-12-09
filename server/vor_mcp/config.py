@@ -30,6 +30,17 @@ STANDAARD = {
         "dagboek": None,
     },
     "archief": {"drempel": 0.20, "dagen_onbruik": 180},
+    # Tegenspraak tegen sterke kennis eerst als tegenbewijs tellen (spec §8, Kuhn).
+    "sterk_drempel": 0.80,
+    "tegenbewijs_drempel": 2,
+    # Vanaf deze gelijkenis (trigram-Jaccard, 0-1) vraagt onthoud eerst om een oordeel.
+    "gelijkenis_drempel": 0.30,
+    "relatiesoorten": [
+        "hoort_bij", "over", "ondersteunt", "weerspreekt", "volgt_uit", "vult_aan",
+        "vervangt", "besloten_op_basis_van", "bron",
+    ],
+    # Maximale grootte van INDEX.md in bytes (startcontext klein houden, spec §10).
+    "index_max_bytes": 6000,
     "kaders": ["gezin", "homelab", "huis_sport_hobby"],
     "onderwerpen": [],
 }

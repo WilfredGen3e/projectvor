@@ -11,9 +11,11 @@ Dit bestand is voor Claude-sessies die aan deze repo bouwen, op welk apparaat da
 
 ## Afspraken
 
-- Claude bouwt alle code; de eigenaar raakt de code niet aan en merget alleen pull requests.
-- Eén branch en één PR per onderdeel; nooit direct naar `main` pushen na de eerste commit.
+- Claude bouwt alle code; de eigenaar raakt de code niet aan.
+- Eén branch en één PR per onderdeel; nooit direct naar `main` pushen.
 - Tests in `server/` moeten slagen (`pytest`) voordat een PR open gaat.
+- Claude mag eigen PR's mergen als de tests slagen en de persoonlijke-gegevenscheck schoon is (de eigenaar
+  is de enige contributor). Vör zelf merget nooit.
 - Uitleg aan de eigenaar: in het Nederlands, kort, stap voor stap (één stap, wachten op "gedaan").
 - Lichtgewicht: geen Docker, geen extra services, geen vectordatabase zonder besluit.
 - Belangrijke ontwerpkeuzes krijgen een ADR in `docs/adr/`.

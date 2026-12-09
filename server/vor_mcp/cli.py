@@ -1,6 +1,5 @@
-"""vor: commandoregeltool. Instellen (`setup`, `apply`, `check`, `over`) en onderhoud.
-
-Instellen werkt; `herbouw`, `slaapfase`, `export` en `beheer` volgen per fase.
+"""vor: commandoregeltool. Instellen (`setup`, `apply`, `check`, `over`), geheugen (`zoek`, `lees`,
+`herbouw`) en onderhoud. `slaapfase`, `export` en `beheer` volgen per fase.
 """
 
 from __future__ import annotations
@@ -89,6 +88,66 @@ def cmd_persona_build(args: argparse.Namespace) -> int:
     return 0
 
 
+def _geheugen(args: argparse.Namespace):
+    from .geheugen import Geheugen
+
+    return Geheugen(args.brain or _brain_uit_config(args))
+
+
+def _brain_uit_config(args: argparse.Namespace) -> str | None:
+    try:
+        return instellingen.laad(_config_pad(args))["paden"]["brain"]
+    except (FileNotFoundError, instellingen.OngeldigeInstellingen):
+        return None
+
+
+def _json(uit: dict) -> None:
+    import json
+
+    print(json.dumps(uit, ensure_ascii=False, indent=2, default=str))
+
+
+def cmd_herbouw(args: argparse.Namespace) -> int:
+    from .geheugen import GeheugenFout
+
+    try:
+        uit = _geheugen(args).herbouw()
+    except GeheugenFout as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    print(f"Index opnieuw opgebouwd: {uit['notities']} notities.")
+    for p in uit["problemen"]:
+        print(f"  ! {p}")
+    return 1 if uit["problemen"] else 0
+
+
+def cmd_zoek(args: argparse.Namespace) -> int:
+    from .geheugen import GeheugenFout
+
+    try:
+        uit = _geheugen(args).zoek(" ".join(args.vraag), kader=args.kader, max_=args.max)
+    except GeheugenFout as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    for t in uit["treffers"]:
+        z = f" ({t['zekerheid']:.2f})" if "zekerheid" in t else ""
+        print(f"{t['id']}{z}  {t['titel']}")
+    if not uit["treffers"]:
+        print("Niets gevonden.")
+    return 0
+
+
+def cmd_lees(args: argparse.Namespace) -> int:
+    from .geheugen import GeheugenFout
+
+    try:
+        _json(_geheugen(args).lees(args.id))
+    except GeheugenFout as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    return 0
+
+
 def cmd_niet_klaar(args: argparse.Namespace) -> int:
     print(f"'{args.commando}' is nog niet geïmplementeerd.", file=sys.stderr)
     return 2
@@ -137,7 +196,17 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("--uit", default=".claude/agents")
     build.set_defaults(func=cmd_persona_build)
 
-    for naam in ("herbouw", "slaapfase", "export", "beheer"):
+    sub.add_parser("herbouw", help="bouw de zoekindex opnieuw op uit de notities").set_defaults(func=cmd_herbouw)
+    z = sub.add_parser("zoek", help="zoek in het geheugen")
+    z.add_argument("vraag", nargs="+")
+    z.add_argument("--kader")
+    z.add_argument("--max", type=int, default=10)
+    z.set_defaults(func=cmd_zoek)
+    le = sub.add_parser("lees", help="lees één notitie")
+    le.add_argument("id")
+    le.set_defaults(func=cmd_lees)
+
+    for naam in ("slaapfase", "export", "beheer"):
         sub.add_parser(naam, help="(volgt later)").set_defaults(func=cmd_niet_klaar)
 
     args = p.parse_args(argv)
