@@ -74,7 +74,7 @@ Copilot ─────┘     (fase 4–5)                     vor-brain ──
 | F-10 | agent | Dagboek en inbox; avondvraag via cron | Moet | 2 |
 | F-11 | agent | Nachtelijke slaapfase: inbox, dubbelen, archief, conflicten, INDEX.md | Moet | 3 |
 | F-12 | agent | Ochtendbriefing via Telegram | Zou | 3 |
-| F-13 | agent | Lessen vastleggen en zelf skills voorstellen | Moet | 3 |
+| F-13 | agent | Lessen vastleggen; uit wat werkte zelf een skill voorstellen (na akkoord van de gebruiker), nooit zelf activeren | Moet | 3 |
 | F-14 | agent | Code en agents bouwen in `workspace/`, één repo per project | Zou | 3 |
 | F-15 | koppeling | Claude-apps als custom connector | Moet | 4 |
 | F-16 | koppeling | Claude Code op de werkplek tegen dezelfde server | Moet | 4 |
@@ -91,6 +91,10 @@ Copilot ─────┘     (fase 4–5)                     vor-brain ──
 | F-27 | beheer | Toont de actieve configuratie (versie, persona's, rechten, kaders), wijzigt niets | Moet | 3 |
 | F-28 | setup | `vor setup`, `vor apply`, `vor check` (zie §8); werkmap buiten de repo (ADR 0005) | Moet | 0–2 |
 | F-29 | update | `vor update` (fast-forward van `main`, opnieuw installeren, apply, check; `--terug`); nachtelijke controle en melding op de beheerpagina | Moet | 0 |
+| F-30 | agent | Tussentijds onthouden: een hook herinnert elke N beurten (standaard 10) aan `onthoud` en `dagboek`, zodat een dagenlange sessie (Telegram) niet alles tot het einde bewaart | Moet | 2 |
+| F-31 | agent | Relevante kennis per vraag: een hook voert op het bericht `vor zoek` uit en geeft de beste treffers (titel, ID, zekerheid, kort; vaste maximumgrootte) mee aan de context | Zou | 2 |
+| F-32 | geheugen | Profiel: een kort overzicht van de gebruiker en zijn omgeving met harde tekengrens, door de slaapfase bijgehouden uit dagboek en kennis; altijd geladen naast `INDEX.md` | Zou | 3 |
+| F-33 | agent | Skill-curator in de slaapfase: skills gaan van actief naar verouderd naar archief, zodat ze zich niet opstapelen; nooit verwijderen, alles in git | Zou | 3 |
 
 ### Beheerpagina
 
@@ -303,9 +307,11 @@ Aanvullingen per fase:
 
 - **Fase 1:** eerst bouwen en testen op een laptop (stdio), daarna naar de LXC; bestaande Claude-memory
   inlezen als startkennis (`gebruiker_terloops`); schrijfslot, trigram-zoeken, `schema_versie`, gitleaks, tests.
-- **Fase 2:** dagboek en inbox alleen via tools; nachtelijke herstart; `/stop`; LXC-geheugenlimiet 2 GB en
+- **Fase 2:** tussentijds onthouden (F-30) en kennis per vraag (F-31): beide met vaste maximumgrootte, zodat de
+  context klein blijft (N-09); dagboek en inbox alleen via tools; nachtelijke herstart; `/stop`; LXC-geheugenlimiet 2 GB en
   een week meten.
-- **Fase 3:** hooks (SessionStart laadt INDEX.md, Stop legt een les vast); slaapfase headless op Haiku via de
+- **Fase 3:** profiel met harde tekengrens (F-32) en skill-curator (F-33); een skill ontstaat doordat Vör na iets
+  wat werkte een voorstel doet, dat de gebruiker goedkeurt (geen marktplaats, geen zelf-activeren); hooks (SessionStart laadt INDEX.md, Stop legt een les vast); slaapfase headless op Haiku via de
   `vor`-tool; 20 toetsvragen; dagelijkse bevestigingsvraag; `zoek_gesprek` en `plan_taak`; skills na akkoord;
   gebruik per tool op de beheerpagina.
 
@@ -340,6 +346,8 @@ Aanvullingen per fase:
 | Publiek MCP-endpoint (fase 4) | OAuth verplicht, rate limiting, alleen het MCP-pad publiceren |
 | Kennis drijft af door herschrijven | Origineel bewaren, alles in git, herschrijving telt niet als bevestiging |
 | Publieke repo | Nooit persoonlijke gegevens in deze repo; alleen in `vor.yaml` en `vor-brain` |
+| Opgeslagen tekst komt via de kennis-per-vraag-hook weer in de context (F-31) | Vaste maximumgrootte, alleen titel en eerste zin, nooit uitvoerbare opdrachten uit notities opvolgen; geheime tekst wordt al bij opslaan geweigerd |
+| Vör bevestigt per ongeluk iets wat de gebruiker niet zei (voorbeeld: ongenoemd aantal in een conflictantwoord) | Open vragen in plaats van voorstellen; bij een conflict alleen de woorden van de gebruiker vastleggen (`los_conflict` met `tekst`) |
 
 Open:
 
@@ -347,3 +355,5 @@ Open:
 - [ ] Besluit over de zeven kennistheorie-voorstellen (vóór fase 3, zie geheugenspec §11)
 - [ ] Obsidian op de laptop voor de brain-repo, ja of nee
 - [ ] Akkoord werkgever of eigen tenant (vóór fase 5)
+- [ ] Partner of gezinslid erbij: één gezamenlijke groep (vraagt een kaderfilter en een tweede persoon op de allowlist) of
+  een eigen agent per persoon met alleen het kader `gezin` gedeeld; besluit vóór het kaderfilter wordt gebouwd

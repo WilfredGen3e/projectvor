@@ -59,14 +59,18 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   Channels-plugin getest (conflict opgelost via Telegram). Agent-unit met `PATH` voor Bun.
 - 2026-12-09 — Conflicten: `los_conflict` kan `tekst` meekrijgen (alleen wat de gebruiker zei); werkregels en
   SOUL: open vragen in plaats van voorstellen. 84 tests (op macOS faalt de `timeout`-test).
+- 2026-12-09 — PRD bijgewerkt met ideeën uit een video over een vergelijkbare agent: F-30 t/m F-33 en twee
+  risico's; open besluit over partner/gezin.
 
 ## Volgende stappen
 
-1. **Eerste echte test in de LXC** (punten 1–3 hieronder). Dit moet nu eerst: alles wat nog komt
-   (Telegram, briefing, Stop-hook, lessen) hangt ervan af dat Claude Code in de werkmap de tools en hooks
-   echt gebruikt, en dat kan alleen in de LXC worden gecontroleerd.
-2. **Daarna fase 2:** Telegram via Channels, ochtendbriefing en avondvraag (`vor-melding` + timer),
-   Stop-hook voor lessen.
+1. **Fase 2 afmaken:** Stop-hook en tussentijds onthouden (F-30), kennis per vraag (F-31), ochtendbriefing en
+   avondvraag (timers + `vor-melding`).
+2. **`vor brain-reset`** (export als back-up, daarna leeg uit `brain-template/`; optie om ook de
+   gespreksgeschiedenis op te ruimen), voor de productiestart.
+3. **Toetsvragen en nulmeting**, dan `plan_taak` (taken met bevestiging via Telegram).
+4. **Fase 3:** profiel (F-32) en skill-curator (F-33).
+5. **Gezinsgroep:** eerst het besluit (groep of aparte agent, zie PRD §16), dan het kaderfilter (F-06).
 
 ## Te testen met de eigenaar
 
