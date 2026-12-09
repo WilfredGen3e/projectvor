@@ -384,8 +384,8 @@ class Geheugen:
         treffers = []
         for id_, _ in self.index.zoek(vraag, limiet=100):
             rij = self.index.rij(id_)
-            if not rij or rij["status"] in ("vervangen", "samengevoegd"):
-                continue
+            if not rij or rij["status"] in ("vervangen", "samengevoegd") or rij["type"] == "bron":
+                continue  # bronnen zijn herkomst, geen kennis; je ziet ze via lees
             if rij["status"] == "gearchiveerd" and not ook_archief:
                 continue
             if kader and rij["kader"] != kader:

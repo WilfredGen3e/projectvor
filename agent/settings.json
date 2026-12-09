@@ -18,6 +18,12 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(vor status)",
+      "Bash(vor zoek:*)",
+      "Bash(vor lees:*)",
+      "Bash(vor inbox:*)",
+      "Bash(vor dubbelen)",
+      "Bash(vor samenvoegen:*)",
+      "mcp__vor__inbox",
       "WebSearch",
       "WebFetch"
     ],

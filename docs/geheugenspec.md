@@ -173,14 +173,19 @@ dagen sinds `laatst_bevestigd` en *h* de halveringstijd.
 | Les | 240 dagen |
 | Inzicht | 120 dagen |
 
-Slaapfase, elke nacht 03:00:
+Slaapfase, elke nacht 03:00 (`scripts/vor-nacht`). Stap 1, 3, 4 en 6 rekent `vor slaapfase` zonder model; de
+archivaris (Haiku) doet alleen inbox en dubbelen, en wordt alleen gestart als daar werk voor is:
 
 1. Inbox verwerken.
-2. Dubbelen zoeken (FTS5-overlap boven drempel → Claude oordeelt).
+2. Dubbelen zoeken (gelijkenis ≥ `dubbel_drempel`, 0,60 → Claude oordeelt; samenvoegen houdt het oudste ID,
+   zet relaties om en archiveert het andere als `samengevoegd`).
 3. Archiveren: effectief < 0,20 én 180 dagen ongebruikt.
 4. Conflicten verzamelen voor de briefing.
 5. Maximaal drie inzichten voorstellen (`afgeleid`).
-6. `INDEX.md` en export opnieuw maken, committen.
+6. `laatst_gebruikt` terugschrijven, `INDEX.md`, export (`.tar.gz`, laatste zeven) en beheerpagina maken,
+   committen.
+
+Verwerkte inboxberichten gaan naar `inbox/verwerkt/JJJJ-MM/`; niets wordt gewist.
 
 Gearchiveerde notities blijven doorzoekbaar en komen terug bij een nieuwe bevestiging.
 

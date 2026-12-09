@@ -18,7 +18,8 @@ id vor &>/dev/null || useradd --create-home --shell /bin/bash vor
 install -d -o vor -g vor -m 700 /srv/vor-brain /var/lib/vor
 # Geheimen: alleen vor (en root) mag erbij; `vor setup` schrijft hier vor.env met rechten 600.
 install -d -o vor -g vor -m 700 /etc/vor
-install -d -o vor -g www-data -m 750 /var/www/vor
+# setgid: nieuwe bestanden krijgen groep www-data, zodat nginx de beheerpagina kan lezen (rechten 640).
+install -d -o vor -g www-data -m 2750 /var/www/vor
 
 cat <<'EOF'
 

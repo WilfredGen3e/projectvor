@@ -1,5 +1,5 @@
 """vor: commandoregeltool. Instellen (`setup`, `apply`, `check`, `over`), geheugen (`zoek`, `lees`,
-`herbouw`) en onderhoud. `slaapfase`, `export` en `beheer` volgen per fase.
+`herbouw`) en onderhoud (`slaapfase`, `inbox`, `dubbelen`, `samenvoegen`, `export`, `beheer`).
 """
 
 from __future__ import annotations
@@ -148,6 +148,106 @@ def cmd_lees(args: argparse.Namespace) -> int:
     return 0
 
 
+def _beheermap(args: argparse.Namespace) -> Path:
+    if getattr(args, "uit", None):
+        return Path(args.uit)
+    try:
+        return Path(instellingen.laad(_config_pad(args))["paden"]["beheer"])
+    except (FileNotFoundError, instellingen.OngeldigeInstellingen):
+        return Path(instellingen.STANDAARD["paden"]["beheer"])
+
+
+def _met_geheugen(fn):
+    """Voer fn(geheugen, args) uit; geheugenfouten worden één regel op stderr."""
+
+    def omhulsel(args: argparse.Namespace) -> int:
+        from .geheugen import GeheugenFout
+
+        try:
+            g = _geheugen(args)
+        except GeheugenFout as e:
+            print(f"✗ {e}", file=sys.stderr)
+            return 2
+        try:
+            return fn(g, args)
+        except GeheugenFout as e:
+            print(f"✗ {e}", file=sys.stderr)
+            return 2
+        finally:
+            g.sluit()
+
+    return omhulsel
+
+
+@_met_geheugen
+def cmd_slaapfase(g, args: argparse.Namespace) -> int:
+    from . import onderhoud
+
+    uit = onderhoud.slaapfase(g)
+    if args.json:
+        _json(uit)
+    else:
+        print(f"Slaapfase {uit['datum']}: {len(uit['gearchiveerd'])} gearchiveerd, "
+              f"{uit['gebruik_bijgewerkt']} keer gebruik bijgewerkt.")
+        print("Werk voor de archivaris: " + ", ".join(f"{k} {v}" for k, v in uit["werk"].items()))
+    return 0
+
+
+@_met_geheugen
+def cmd_export(g, args: argparse.Namespace) -> int:
+    from .export import maak_export
+
+    pad = maak_export(g.brain, _beheermap(args) / "export")
+    print(f"Export: {pad}")
+    return 0
+
+
+@_met_geheugen
+def cmd_beheer(g, args: argparse.Namespace) -> int:
+    from .beheer import schrijf_beheer
+
+    pad = schrijf_beheer(g, _beheermap(args))
+    print(f"Beheerpagina: {pad}")
+    return 0
+
+
+@_met_geheugen
+def cmd_inbox(g, args: argparse.Namespace) -> int:
+    from . import onderhoud
+
+    if args.actie == "verwerkt":
+        _json(onderhoud.inbox_verwerkt(g, args.bestand, args.ids))
+    elif args.actie == "schrijf":
+        delen = ([args.bestand] if args.bestand else []) + list(args.tekst)
+        _json(onderhoud.inbox_schrijf(g, " ".join(delen), bron="cli"))
+    else:
+        lijst = onderhoud.inbox_lijst(g)
+        if args.json:
+            _json({"inbox": lijst})
+        else:
+            for item in lijst:
+                print(f"{item['bestand']}: {item['tekst'][:100]}")
+            if not lijst:
+                print("Inbox is leeg.")
+    return 0
+
+
+@_met_geheugen
+def cmd_dubbelen(g, args: argparse.Namespace) -> int:
+    from . import onderhoud
+
+    _json({"dubbelen": onderhoud.dubbelen(g)})
+    return 0
+
+
+@_met_geheugen
+def cmd_samenvoegen(g, args: argparse.Namespace) -> int:
+    from . import onderhoud
+
+    _json(onderhoud.voeg_samen(g, args.behoud, args.weg))
+    return 0
+
+
 def cmd_niet_klaar(args: argparse.Namespace) -> int:
     print(f"'{args.commando}' is nog niet geïmplementeerd.", file=sys.stderr)
     return 2
@@ -206,8 +306,26 @@ def main(argv: list[str] | None = None) -> int:
     le.add_argument("id")
     le.set_defaults(func=cmd_lees)
 
-    for naam in ("slaapfase", "export", "beheer"):
-        sub.add_parser(naam, help="(volgt later)").set_defaults(func=cmd_niet_klaar)
+    sf = sub.add_parser("slaapfase", help="nachtelijk onderhoud (archief, gebruik, INDEX.md) en werklijst")
+    sf.add_argument("--json", action="store_true", help="volledige werklijst als JSON (voor de archivaris)")
+    sf.set_defaults(func=cmd_slaapfase)
+    for naam, functie, uitleg in (("export", cmd_export, "maak een .tar.gz van de brain (laatste zeven)"),
+                                  ("beheer", cmd_beheer, "maak de beheerpagina")):
+        s2 = sub.add_parser(naam, help=uitleg)
+        s2.add_argument("--uit", help="map voor beheerpagina en exports (standaard paden.beheer)")
+        s2.set_defaults(func=functie)
+    ib = sub.add_parser("inbox", help="inbox bekijken of een bericht als verwerkt markeren")
+    ib.add_argument("actie", nargs="?", default="lijst", choices=["lijst", "schrijf", "verwerkt"])
+    ib.add_argument("bestand", nargs="?", help="(verwerkt) bestandsnaam uit de inbox")
+    ib.add_argument("tekst", nargs="*", help="(schrijf) tekst")
+    ib.add_argument("--ids", nargs="*", help="(verwerkt) ID's die eruit zijn voortgekomen")
+    ib.add_argument("--json", action="store_true")
+    ib.set_defaults(func=cmd_inbox)
+    sub.add_parser("dubbelen", help="mogelijke dubbele notities").set_defaults(func=cmd_dubbelen)
+    sv = sub.add_parser("samenvoegen", help="voeg twee notities over hetzelfde samen (oudste ID blijft)")
+    sv.add_argument("behoud")
+    sv.add_argument("weg")
+    sv.set_defaults(func=cmd_samenvoegen)
 
     args = p.parse_args(argv)
     return args.func(args)

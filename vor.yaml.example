@@ -37,3 +37,4 @@ paden:                         # standaarden voor de LXC; alleen aanpassen als j
   brain: /srv/vor-brain        # het geheugen (blijft op de LXC, nooit in git-remote)
   runtime: /home/vor/runtime   # werkmap van Vör; gegenereerd door `vor apply`, buiten de repo
   env: /etc/vor/vor.env        # geheimen, rechten 600
+  beheer: /var/www/vor         # beheerpagina en exports (nginx, alleen thuisnetwerk)

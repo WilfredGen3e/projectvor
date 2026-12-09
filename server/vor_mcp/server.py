@@ -18,7 +18,7 @@ from .notitie import NotitieFout
 mcp = MCPServer("vor")
 
 TOOLS = [
-    "onthoud", "zoek", "lees", "bevestig", "relateer", "conflicten", "los_conflict",
+    "onthoud", "inbox", "zoek", "lees", "bevestig", "relateer", "conflicten", "los_conflict",
     "dagboek", "zoek_gesprek", "plan_taak",
 ]
 
@@ -70,6 +70,19 @@ def onthoud(tekst: str, kader: str, type: str = "kennis", herkomst: str = "gebru
     return geheugen().onthoud(tekst, titel=titel, type_=type, herkomst=herkomst, kader=kader,
                               onderwerpen=onderwerpen, synoniemen=synoniemen, bron=bron, oordeel=oordeel, doel=doel,
                               volgt_uit=volgt_uit)
+
+
+@mcp.tool()
+@_veilig
+def inbox(tekst: str) -> dict:
+    """Zet een los idee of bericht in de inbox, zonder te ordenen. De slaapfase verwerkt het 's nachts.
+
+    Gebruik dit voor snelle invallen ("idee: ...", "niet vergeten: ...") als uitzoeken nu niet nodig is.
+    Duidelijke feiten leg je liever direct vast met onthoud.
+    """
+    from .onderhoud import inbox_schrijf
+
+    return inbox_schrijf(geheugen(), tekst)
 
 
 @mcp.tool()
