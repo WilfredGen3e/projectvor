@@ -61,16 +61,19 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   SOUL: open vragen in plaats van voorstellen. 84 tests (op macOS faalt de `timeout`-test).
 - 2026-12-09 — PRD bijgewerkt met ideeën uit een video over een vergelijkbare agent: F-30 t/m F-33 en twee
   risico's; open besluit over partner/gezin.
+- 2026-12-09 — Telegram live via de Channels-plugin voor de eigenaar. Besluit (ADR 0007): eigen brug met
+  profielen per chat-ID in plaats van de plugin; PRD bijgewerkt (F-06, F-09, F-34).
 
 ## Volgende stappen
 
-1. **Fase 2 afmaken:** Stop-hook en tussentijds onthouden (F-30), kennis per vraag (F-31), ochtendbriefing en
+1. **De brug bouwen (ADR 0007), in stukken:** profielen en kaderfilter in `vor-mcp`; koppelen; `vor-brug` zelf;
+   daarna de plugin vervangen.
+2. **Fase 2 afmaken:** Stop-hook en tussentijds onthouden (F-30), kennis per vraag (F-31), ochtendbriefing en
    avondvraag (timers + `vor-melding`).
-2. **`vor brain-reset`** (export als back-up, daarna leeg uit `brain-template/`; optie om ook de
+3. **`vor brain-reset`** (export als back-up, daarna leeg uit `brain-template/`; optie om ook de
    gespreksgeschiedenis op te ruimen), voor de productiestart.
-3. **Toetsvragen en nulmeting**, dan `plan_taak` (taken met bevestiging via Telegram).
-4. **Fase 3:** profiel (F-32) en skill-curator (F-33).
-5. **Gezinsgroep:** eerst het besluit (groep of aparte agent, zie PRD §16), dan het kaderfilter (F-06).
+4. **Toetsvragen en nulmeting**, dan `plan_taak` (taken met bevestiging via Telegram).
+5. **Fase 3:** profiel (F-32) en skill-curator (F-33).
 
 ## Te testen met de eigenaar
 
