@@ -90,6 +90,7 @@ Copilot ─────┘     (fase 4–5)                     vor-brain ──
 | F-26 | beheer | Download van de nachtelijke export (`.tar.gz`, laatste zeven) | Moet | 3 |
 | F-27 | beheer | Toont de actieve configuratie (versie, persona's, rechten, kaders), wijzigt niets | Moet | 3 |
 | F-28 | setup | `vor setup`, `vor apply`, `vor check` (zie §8); werkmap buiten de repo (ADR 0005) | Moet | 0–2 |
+| F-29 | update | `vor update` (fast-forward van `main`, opnieuw installeren, apply, check; `--terug`); nachtelijke controle en melding op de beheerpagina | Moet | 0 |
 
 ### Beheerpagina
 

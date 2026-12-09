@@ -196,6 +196,19 @@ Telegram-bot.
 Neem de LXC op in een bestaande Proxmox-back-uptaak (Datacenter → Back-up), dagelijks. Dit is de enige kopie
 van het geheugen buiten de container (ADR 0002). Doe dit alleen na akkoord van de gebruiker.
 
+## Later bijwerken
+
+Als gebruiker `vor` in de container:
+
+```bash
+vor update --controleer   # alleen kijken (gebeurt ook elke nacht; zichtbaar op de beheerpagina)
+vor update                # bijwerken: git pull (alleen fast-forward), pakket opnieuw, vor apply, vor check
+vor update --terug        # terug naar de versie van vóór de laatste update
+```
+
+Meldt `vor update` dat systemd-units of nginx zijn gewijzigd, voer dan als root het commando uit dat erbij
+staat.
+
 ## Rapportage
 
 Sluit af met:

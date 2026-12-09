@@ -216,11 +216,22 @@ def test_vor_nacht_roept_archivaris_alleen_aan_bij_werk(tmp_path):
     geen_werk = json.dumps({"werk": {"inbox": 0, "dubbelen": 0}, "werklijst": {}})
     r = subprocess.run([REPO / "scripts" / "vor-nacht"], env={**omgeving, "VOR_NEP_WERK": geen_werk})
     assert r.returncode == 0
-    assert log.read_text().splitlines() == ["vor slaapfase --json", "vor export", "vor beheer"]
+    assert log.read_text().splitlines() == [
+        "vor slaapfase --json", "vor update --controleer", "vor export", "vor beheer"]
 
     log.unlink()
     werk = json.dumps({"werk": {"inbox": 2, "dubbelen": 0}, "werklijst": {"inbox": [{"bestand": "a.md"}]}})
     r = subprocess.run([REPO / "scripts" / "vor-nacht"], env={**omgeving, "VOR_NEP_WERK": werk})
     assert r.returncode == 0
     assert log.read_text().splitlines() == [
-        "vor slaapfase --json", "claude -p --model haiku", "vor export", "vor beheer"]
+        "vor slaapfase --json", "claude -p --model haiku", "vor update --controleer", "vor export", "vor beheer"]
+
+
+def test_beheerpagina_toont_update(g, tmp_path, monkeypatch):
+    from vor_mcp import update
+
+    monkeypatch.setattr(update, "status_pad", lambda: tmp_path / "update.json")
+    (tmp_path / "update.json").write_text(json.dumps(
+        {"versie": "0.1.0 (abc1234, 09-12-2026)", "achter": 2, "nieuw": ["Fase 2: Telegram"], "fout": None}))
+    tekst = beheer.schrijf_beheer(g, tmp_path / "www").read_text()
+    assert "update beschikbaar" in tekst and "Fase 2: Telegram" in tekst and "abc1234" in tekst
