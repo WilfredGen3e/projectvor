@@ -4,6 +4,10 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Telegram-plugin (Channels) werkt, met drie punten.** (1) Hij draait op Bun; de systemd-unit heeft een eigen
+  `PATH` nodig. (2) Zet je numerieke ID direct in `~/.claude/channels/telegram/access.json` met `dmPolicy:
+  allowlist`; koppelcode is dan niet nodig. (3) De allowlist wordt bij elk bericht opnieuw gelezen. Berichten
+  van vóór het starten worden alsnog afgeleverd (de eerste "hoi" kwam binnen).
 - **De LXC draait in UTC.** `OnCalendar=03:00` was dus 04:00 Nederlandse tijd. Zet de tijdzone in de timer
   zelf (`03:00:00 Europe/Amsterdam`); dat blijft kloppen bij zomertijd. Controle: `systemd-analyze calendar`.
 - **Tests voor het beheerwerk draaien op Linux, niet op macOS.** `vor-nacht` gebruikt `timeout`, dat op een Mac

@@ -55,6 +55,8 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-09 — Tijdzone in de setup: `tijdzone` in `vor.yaml` (standaard Europe/Amsterdam), gevraagd door
   `vor setup` (`--tijdzone`), `vor apply` maakt de slaapfase-timer daaruit, `vor check` meldt een afwijkende
   systeemtijdzone of timer met het commando om het te herstellen. 82 tests.
+- 2026-12-09 — Telegram live: bot, token in `/etc/vor/vor.env`, `vor-melding` en tweerichtingsverkeer via de
+  Channels-plugin getest (conflict opgelost via Telegram). Agent-unit met `PATH` voor Bun.
 
 ## Volgende stappen
 
