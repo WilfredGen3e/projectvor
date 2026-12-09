@@ -98,6 +98,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   (`los_conflict` kiest alleen een winnaar). Nieuw: `vergeet(ids, reden)` (MCP-tool en `vor vergeet`): archiveert op
   woord van de gebruiker, heft conflicten op, meldt notities die er nog naar verwijzen; dagboek en bronnen blijven. 3 tests.
   Open: afhankelijke notities (zoals een leeftijd bij een vergeten hond) worden gemeld maar niet vanzelf meegenomen.
+- 2026-12-09 — Nulmeting gedraaid (12 vragen, 12/12 goed, zoeken 7/9 op plaats 1) en `vor toets` legt nu het verbruik per
+  vraag vast (beurten, tokens, kosten uit de JSON van `claude -p`) en een `--label`, zodat A en later de profielkaart
+  op tokengebruik vergeleken kunnen worden.
 
 ## Volgende stappen
 

@@ -65,6 +65,20 @@ class Resultaat:
     tekst: str = ""
     sessie: str | None = None
     fout: str | None = None
+    meta: dict | None = None      # verbruik van deze beurt: beurten, tokens, kosten (voor `vor toets`)
+
+
+def verbruik(data: dict) -> dict:
+    """Het verbruik uit de JSON-uitvoer van `claude -p`: genoeg om twee versies te vergelijken."""
+    u = data.get("usage") or {}
+    return {
+        "beurten": data.get("num_turns"),
+        "invoer": u.get("input_tokens"),
+        "cache_gelezen": u.get("cache_read_input_tokens"),
+        "cache_gemaakt": u.get("cache_creation_input_tokens"),
+        "uitvoer": u.get("output_tokens"),
+        "kosten": data.get("total_cost_usd"),
+    }
 
 
 class Uitvoerder(Protocol):
@@ -114,7 +128,8 @@ class ClaudeUitvoerder:
             return Resultaat(fout=(r.stderr or r.stdout or f"exit {r.returncode}").strip()[-300:])
         if data.get("is_error") or r.returncode != 0:
             return Resultaat(sessie=data.get("session_id"), fout=str(data.get("result") or "fout")[:300])
-        return Resultaat(tekst=str(data.get("result") or "").strip(), sessie=data.get("session_id"))
+        return Resultaat(tekst=str(data.get("result") or "").strip(), sessie=data.get("session_id"),
+                         meta=verbruik(data))
 
 
 # ---------------------------------------------------------------- sessies en staat
