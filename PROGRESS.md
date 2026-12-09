@@ -43,6 +43,10 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   `INDEX.md`, werklijst), archivaris alleen bij werk (`scripts/vor-nacht`), inbox (MCP-tool `inbox`,
   `vor inbox`), dubbelen en samenvoegen, export `.tar.gz` (laatste zeven, zonder `.git` en index),
   statische beheerpagina met alle meetgroepen uit PRD §4. 68 tests groen.
+- 2026-12-09 — Runbook `docs/installatie-lxc.md` (PR #6), uit te voeren door een Claude-sessie op de node.
+- 2026-12-09 — `vor update` (PR #7): `--controleer` (elke nacht, getoond op de beheerpagina), bijwerken
+  met alleen fast-forward op `main` zonder lokale wijzigingen, pakket opnieuw installeren, `vor apply` en
+  `vor check`, melding als systemd of nginx root vraagt, `--terug`. Versie 0.1.0. 74 tests groen.
 
 ## Volgende stappen
 

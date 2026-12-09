@@ -248,6 +248,51 @@ def cmd_samenvoegen(g, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_update(args: argparse.Namespace) -> int:
+    import subprocess
+
+    from . import update
+
+    repo = _repo(args) or apply_mod.repo_map()
+    if args.controleer:
+        s = update.controleer(repo)
+        if s.fout:
+            print(f"✗ controleren mislukt: {s.fout}", file=sys.stderr)
+            return 2
+        print(f"Huidige versie: {s.versie.tekst}")
+        if s.achter:
+            print(f"Update beschikbaar: {s.achter} wijziging(en) op GitHub.")
+            for titel in s.nieuw:
+                print(f"  - {titel}")
+            print("Bijwerken: vor update")
+        else:
+            print("Je hebt de nieuwste versie.")
+        return 0
+    try:
+        res = update.terug(repo) if args.terug else update.werk_bij(repo)
+    except update.UpdateFout as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    if res.van == res.naar:
+        print(f"Je hebt de nieuwste versie ({res.naar}).")
+        return 0
+    print(f"{'Teruggezet' if args.terug else 'Bijgewerkt'}: {res.van} → {res.naar}")
+    for titel in res.titels:
+        print(f"  - {titel}")
+    # Apply en check in een nieuw proces: dit proces draait nog de oude code.
+    extra = ["--config", args.config] if args.config else []
+    code = 0
+    for stap in (["apply"], ["check"]):
+        print(f"\nvor {stap[0]}:")
+        code |= subprocess.run([sys.executable, "-m", "vor_mcp.cli", *extra, *stap]).returncode
+    if res.root_acties:
+        print("\nOok gewijzigd, vraagt root:")
+        for actie in res.root_acties:
+            print(f"  → {actie}")
+    print("\nTerug naar de vorige versie kan met: vor update --terug" if not args.terug else "")
+    return code
+
+
 def cmd_niet_klaar(args: argparse.Namespace) -> int:
     print(f"'{args.commando}' is nog niet geïmplementeerd.", file=sys.stderr)
     return 2
@@ -321,6 +366,12 @@ def main(argv: list[str] | None = None) -> int:
     ib.add_argument("--ids", nargs="*", help="(verwerkt) ID's die eruit zijn voortgekomen")
     ib.add_argument("--json", action="store_true")
     ib.set_defaults(func=cmd_inbox)
+    up = sub.add_parser("update", help="werk Vör bij vanuit GitHub (alleen fast-forward op main)")
+    up.add_argument("--repo", help=argparse.SUPPRESS)
+    groep = up.add_mutually_exclusive_group()
+    groep.add_argument("--controleer", action="store_true", help="alleen kijken of er een update is")
+    groep.add_argument("--terug", action="store_true", help="terug naar de versie van vóór de laatste update")
+    up.set_defaults(func=cmd_update)
     sub.add_parser("dubbelen", help="mogelijke dubbele notities").set_defaults(func=cmd_dubbelen)
     sv = sub.add_parser("samenvoegen", help="voeg twee notities over hetzelfde samen (oudste ID blijft)")
     sv.add_argument("behoud")

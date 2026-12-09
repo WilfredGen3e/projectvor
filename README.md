@@ -37,6 +37,7 @@ vraagt daarna een paar dingen (snel of uitgebreid) en maakt dan de brain, de wer
 | `vor setup` | Wizard; kan altijd opnieuw (behouden, nalopen of opnieuw beginnen) |
 | `vor apply` | Maakt de werkmap van Vör opnieuw uit `vor.yaml` (`--droog`, `--diff`) |
 | `vor check` | Controleert de installatie (`--diep` test ook de Claude-login) |
+| `vor update` | Bijwerken vanuit GitHub (`--controleer` alleen kijken, `--terug` vorige versie) |
 | `vor over` | Wat is Vör? |
 | `vor zoek`, `vor lees` | In het geheugen zoeken en lezen |
 | `vor slaapfase`, `vor export`, `vor beheer` | Nachtelijk onderhoud, export en beheerpagina (draait vanzelf via `vor-nacht`) |

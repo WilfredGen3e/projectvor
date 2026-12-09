@@ -14,6 +14,7 @@ from . import __version__, logboek
 from .export import exports
 from .geheugen import Geheugen
 from .onderhoud import laatste_slaapfase
+from .update import laatste_status
 
 ACTIEF = ("actief", "conflict", "tegenbewijs")
 BANDEN = [("< 0,3", 0.0, 0.3), ("0,3–0,6", 0.3, 0.6), ("0,6–0,8", 0.6, 0.8), ("> 0,8", 0.8, 1.01)]
@@ -131,6 +132,7 @@ def metingen(g: Geheugen, *, vandaag: date | None = None) -> dict:
         "verbruik_per_dag": sorted(verbruik.items()),
         "activiteit": log[-15:][::-1],
         "slaapfase": laatste_slaapfase(g.brain),
+        "update": laatste_status(),
     }
 
 
@@ -191,11 +193,27 @@ def maak_html(m: dict, *, exportlijst: list[Path], config: dict) -> str:
                  f'{p.stat().st_size // 1024} kB</span>' for p in exportlijst]
     conf = "".join(f"<tr><td>{_e(k)}</td><td>{_e(v)}</td></tr>" for k, v in config.items())
     bijgewerkt = datetime.now().astimezone().strftime("%d-%m-%Y %H:%M")
+    up = m.get("update")
+    if not up:
+        updateregel = '<p class="sub">Update: nog niet gecontroleerd (<code>vor update --controleer</code>).</p>'
+        updatekop = ""
+    elif up.get("fout"):
+        updateregel = f'<p class="let">Update-controle mislukt: {_e(up["fout"])}</p>'
+        updatekop = ""
+    elif up.get("achter"):
+        titels = "".join(f"<li>{_e(t)}</li>" for t in up.get("nieuw", [])[:5])
+        updateregel = (f'<p><b class="let">Update beschikbaar</b> ({up["achter"]} wijziging(en)). '
+                       f'Bijwerken: <code>vor update</code></p><ul>{titels}</ul>')
+        updatekop = ' · <b class="let">update beschikbaar</b>'
+    else:
+        updateregel = f'<p>Nieuwste versie <span class="sub">(gecontroleerd {_e(up.get("gecontroleerd", "")[:16].replace("T", " "))})</span></p>'
+        updatekop = ""
+    versie = _e(up["versie"]) if up else __version__
 
     return f"""<!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vör — beheer</title><style>{CSS}</style></head><body><main>
-<header><h1>Vör — beheer</h1><span class="sub">Bijgewerkt {bijgewerkt} · vor {__version__}</span></header>
+<header><h1>Vör — beheer</h1><span class="sub">Bijgewerkt {bijgewerkt} · vor {versie}{updatekop}</span></header>
 <div class="raster">
 <section><h2>Overzicht</h2><div class="groot">{m['totaal']}</div><p class="sub">actieve notities</p>
 <div style="overflow-x:auto"><table><tr><th>type</th>{kop}<th class="n">totaal</th></tr>{rijen}</table></div></section>
@@ -213,7 +231,7 @@ def maak_html(m: dict, *, exportlijst: list[Path], config: dict) -> str:
 <h2 style="margin-top:14px">Archief</h2>{_balken(list(m['archief'].items())) or '<p class="sub">Geen bewegingen.</p>'}
 <p class="sub">Toetsvragen: nog niet ingesteld.</p></section>
 <section><h2>Verbruik (tool-aanroepen per dag)</h2>{_balken([(d[5:], n) for d, n in m['verbruik_per_dag']]) or '<p class="sub">Nog niets.</p>'}</section>
-<section><h2>Gezondheid</h2><p>Slaapfase: {slaap}</p><p class="sub">Back-up: via Proxmox, niet zichtbaar vanuit de LXC.</p>
+<section><h2>Gezondheid</h2>{updateregel}<p>Slaapfase: {slaap}</p><p class="sub">Back-up: via Proxmox, niet zichtbaar vanuit de LXC.</p>
 <h2>Export</h2>{_lijst(downloads, 'Nog geen export.')}</section>
 <section><h2>Activiteit</h2>{_lijst(activiteit)}</section>
 <section><h2>Configuratie</h2><table>{conf}</table></section>
@@ -224,7 +242,7 @@ def maak_html(m: dict, *, exportlijst: list[Path], config: dict) -> str:
 def schrijf_beheer(g: Geheugen, doelmap: Path, *, extra_config: dict | None = None) -> Path:
     m = metingen(g)
     config = {
-        "versie": __version__,
+        "versie": (m["update"] or {}).get("versie", __version__),
         "brain": str(g.brain),
         "kaders": ", ".join(g.inst["kaders"]),
         "startwaarden": ", ".join(f"{k} {v}" for k, v in g.inst["startwaarden"].items()),

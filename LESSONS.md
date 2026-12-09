@@ -4,6 +4,10 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **`git fetch origin main` werkt niet in elke clone.** Zonder fetch-refspec (zoals in de Claude-sessie) komt
+  er geen `origin/main`. Altijd met expliciete refspec: `+refs/heads/main:refs/remotes/origin/main`.
+- **Na een update draait het proces nog de oude code.** `vor update` start `vor apply` en `vor check` daarom
+  in een nieuw proces.
 - **`claude setup-token` logt niet in.** Het geeft een langlevend token voor `CLAUDE_CODE_OAUTH_TOKEN` (CI,
   headless). Gewoon inloggen met het abonnement gaat door `claude` te starten; dat bewaart de login voor
   dezelfde gebruiker, ook voor `claude -p` en de systemd-units.
