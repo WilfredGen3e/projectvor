@@ -11,6 +11,7 @@ Inhoud van de runtime-map:
     .claude/settings.json   rechten, hooks en VOR_BRAIN (uit agent/settings.json)
     .claude/agents/*.md     specialisten (uit agent/agents/*/)
     .claude/hooks/*.sh      hooks (uit agent/hooks/)
+    systemd/vor-slaapfase.timer   timer met jouw tijdzone (root kopieert hem naar /etc/systemd/system)
     workspace/              de enige map waarin Vör zelf bestanden mag schrijven
 
 Daarnaast `<brain>/.vor/gegenereerd.yaml` met de kaders en proactieve instellingen, als de brain bestaat.
@@ -68,6 +69,7 @@ def waarden(inst: dict) -> dict[str, object]:
     return {
         "naam": naam,
         "taal": inst["taal"],
+        "tijdzone": inst["tijdzone"],
         "eenheden": inst["eenheden"],
         "toon": inst["toon"],
         "over_gebruiker": inst["over_gebruiker"].strip(),
@@ -181,6 +183,11 @@ def maak_plan(inst: dict, repo: Path | None = None) -> Plan:
 
     for hook in sorted((agent / "hooks").glob("*.sh")):
         plan.bestanden[runtime / ".claude" / "hooks" / hook.name] = (hook.read_text(encoding="utf-8"), True)
+
+    # De timer van de slaapfase volgt de tijdzone uit vor.yaml. Root installeert hem (zie `vor check`).
+    timer = repo / "deploy" / "systemd" / "vor-slaapfase.timer.sjabloon"
+    plan.bestanden[runtime / "systemd" / "vor-slaapfase.timer"] = (
+        vul_in(timer.read_text(encoding="utf-8"), w, bron=timer.name), False)
 
     plan.mappen.append(runtime / "workspace")
 

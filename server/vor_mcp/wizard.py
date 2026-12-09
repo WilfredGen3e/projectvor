@@ -137,6 +137,11 @@ def vragen(v: Vrager, huidig: dict, *, uitgebreid: bool) -> dict:
     v.zeg("\n2. Over jou")
     inst["naam"] = v.tekst("  Hoe mag Vör je noemen?", huidig["naam"], verplicht=True)
     inst["taal"] = v.tekst("  In welke taal praat Vör met je?", huidig["taal"], verplicht=True)
+    while True:
+        inst["tijdzone"] = v.tekst("  Tijdzone (voor de slaapfase en meldingen)", huidig["tijdzone"], verplicht=True)
+        if not any(f.startswith("tijdzone") for f in instellingen.controleer(inst)):
+            break
+        v.zeg("  Die tijdzone ken ik niet; probeer bijv. Europe/Amsterdam.")
 
     if uitgebreid:
         inst["eenheden"] = v.tekst("  Eenheden en notatie", huidig["eenheden"], verplicht=True)
@@ -208,6 +213,7 @@ def samenvatting(inst: dict) -> list[str]:
     regels = [
         f"  Naam:        {inst['naam']}",
         f"  Taal:        {inst['taal']}",
+        f"  Tijdzone:    {inst['tijdzone']}",
         f"  Toon:        {inst['toon']} (tegenspraak: {inst['tegenspraak']})",
         f"  Kaders:      {', '.join(inst['kaders'])}",
         f"  Telegram:    {'aan' if pro['telegram'] else 'uit'}",

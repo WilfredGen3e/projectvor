@@ -4,6 +4,8 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **De LXC draait in UTC.** `OnCalendar=03:00` was dus 04:00 Nederlandse tijd. Zet de tijdzone in de timer
+  zelf (`03:00:00 Europe/Amsterdam`); dat blijft kloppen bij zomertijd. Controle: `systemd-analyze calendar`.
 - **Tests voor het beheerwerk draaien op Linux, niet op macOS.** `vor-nacht` gebruikt `timeout`, dat op een Mac
   ontbreekt (één test faalt lokaal). Draai de suite op de LXC met de hele repo in de map (de tests zoeken
   `agent/` en `scripts/` via de repo-root), en zet geen testvenv in de repo.

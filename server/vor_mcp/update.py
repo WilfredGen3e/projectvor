@@ -23,7 +23,7 @@ from . import __version__
 TAK = "main"
 # Bestanden die buiten de repo zijn geïnstalleerd en na een wijziging met de hand (als root) opnieuw moeten.
 ROOTBESTANDEN = {
-    "deploy/systemd/": "sudo cp ~vor/vor/deploy/systemd/vor-* /etc/systemd/system/ && sudo systemctl daemon-reload",
+    "deploy/systemd/": "vor apply && sudo cp ~vor/vor/deploy/systemd/*.service ~vor/runtime/systemd/*.timer /etc/systemd/system/ && sudo systemctl daemon-reload",
     "deploy/nginx/": "pas /etc/nginx/sites-available/vor aan (zie deploy/nginx/vor.conf) en: sudo systemctl reload nginx",
     "deploy/lxc-binnen.sh": "bekijk de wijziging in deploy/lxc-binnen.sh; mogelijk is er een pakket bijgekomen",
 }

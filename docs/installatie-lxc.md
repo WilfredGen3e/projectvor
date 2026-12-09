@@ -179,9 +179,12 @@ en één export. De gebruiker opent `http://<IP>:8080` in de browser.
 
 ## Stap 8 — Slaapfase elke nacht
 
+De timer wordt door `vor apply` gemaakt uit de tijdzone in `vor.yaml` (standaard Europe/Amsterdam), dus 03:00
+lokale tijd, ook bij zomertijd. De LXC zelf draait vaak in UTC; `vor check` meldt dat en geeft het commando.
+
 ```bash
 pct exec "$VMID" -- bash -c '
-  cp /home/vor/vor/deploy/systemd/vor-slaapfase.service /home/vor/vor/deploy/systemd/vor-slaapfase.timer /etc/systemd/system/
+  cp /home/vor/vor/deploy/systemd/vor-slaapfase.service /home/vor/runtime/systemd/vor-slaapfase.timer /etc/systemd/system/
   systemctl daemon-reload && systemctl enable --now vor-slaapfase.timer
 '
 ```
@@ -189,7 +192,7 @@ pct exec "$VMID" -- bash -c '
 `vor-agent.service` (Telegram via Channels) zet je **nog niet** aan: dat is fase 2 en vraagt eerst een
 Telegram-bot.
 
-**Controle:** `pct exec "$VMID" -- systemctl list-timers vor-slaapfase.timer` toont de volgende run om 03:00.
+**Controle:** `pct exec "$VMID" -- systemctl list-timers vor-slaapfase.timer` toont de volgende run om 03:00 in jouw tijdzone.
 
 ## Stap 9 — Back-up (aanbevolen)
 

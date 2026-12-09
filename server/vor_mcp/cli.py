@@ -64,7 +64,7 @@ def cmd_setup(args: argparse.Namespace) -> int:
     if not args.non_interactive:
         return wizard.interactief(pad, repo=_repo(args), zonder_claude=args.zonder_claude)
     waarden: dict = {}
-    for veld in ("naam", "taal", "toon", "tegenspraak"):
+    for veld in ("naam", "taal", "tijdzone", "toon", "tegenspraak"):
         if getattr(args, veld):
             waarden[veld] = getattr(args, veld)
     if args.kaders:
@@ -315,6 +315,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--test-claude", action="store_true", help="(non-interactive) Claude-login testen")
     s.add_argument("--naam")
     s.add_argument("--taal")
+    s.add_argument("--tijdzone", help="bijv. Europe/Amsterdam")
     s.add_argument("--toon", choices=instellingen.TOON_OPTIES)
     s.add_argument("--tegenspraak", choices=instellingen.TEGENSPRAAK_OPTIES)
     s.add_argument("--kaders", help="komma-gescheiden, bijv. gezin,homelab")
