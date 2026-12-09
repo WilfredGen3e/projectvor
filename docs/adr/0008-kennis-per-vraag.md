@@ -39,7 +39,8 @@ dezelfde beurt in de context.
 
 ## Gevolgen
 
-- Winst alleen als het model daadwerkelijk minder zelf zoekt: de werkregels zeggen dat. Meten met `vor toets draai
+- Winst alleen als het model daadwerkelijk minder zelf zoekt: de werkregels zeggen dat, en bij "niets gevonden" mag het
+  hoogstens één extra zoekpoging doen (zonder die grens zocht het model bij een onbekende vraag tot 6 beurten). Meten met `vor toets draai
   --label …`, vóór en na (beurten, tokens, kosten per vraag).
 - Zwakte: lexicaal zoeken mist vragen waarvan geen woord in de notitie staat. Dan staat er "niets gevonden" en zoekt het
   model zelf, zoals nu. Meer `synoniemen` bij het opslaan verkleint dit.
