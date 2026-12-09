@@ -315,3 +315,45 @@ def test_tools_via_mcp(brain, monkeypatch):
     assert roep("zoek", vraag="NFS")["aantal"] == 1
     assert roep("onthoud", tekst=FEIT, kader="werk")["status"] == "fout"
     monkeypatch.setattr(server, "_geheugen", None)
+
+
+# ---------------------------------------------------------------- vergeten op woord van de gebruiker
+
+
+def test_vergeet_archiveert_zonder_te_wissen_en_heft_conflict_op(g, brain):
+    a = g.onthoud("Stefans hond heet Bram en is een labrador.", kader="gezin")["id"]
+    b = g.onthoud("De kat heet Mees en is zwart.", kader="gezin")["id"]
+    g.relateer(a, "weerspreekt", b)
+    uit = g.vergeet([a], "dat was testinhoud")
+    assert uit["vergeten"] == [a]
+    assert g.lees(a)["status"] == "gearchiveerd" and (brain / "archief").glob(f"{a}*")
+    assert g.lees(b)["status"] == "actief"  # het conflict is opgeheven
+    assert not [r for r in g.lees(b)["relaties"] if r["soort"] == "weerspreekt"]
+    assert all(t["id"] != a for t in g.zoek("Bram")["treffers"])
+    assert "vor: vergeet " + a in commits(brain)[0]
+    from vor_mcp import logboek
+
+    regel = [r for r in logboek.lees(brain) if r["actie"] == "vergeet"][0]
+    assert regel["id"] == a and "testinhoud" in regel["reden"] and regel["door"] == "gebruiker"
+
+
+def test_vergeet_meldt_wat_nog_verwijst_en_laat_dagboek_staan(g):
+    a = g.onthoud("Stefans hond heet Bram en is een labrador.", kader="gezin")["id"]
+    b = g.onthoud("De kat heet Mees en is zwart.", kader="gezin")["id"]
+    g.relateer(b, "volgt_uit", a)
+    uit = g.vergeet([a, a], "testinhoud")
+    assert [v["id"] for v in uit["verwijzen_nog_naar"]] == [b]
+    assert g.vergeet([a], "nog eens")["al_gearchiveerd"] == [a]
+    g.dagboek("schrijf", "iets")
+    with pytest.raises(GeheugenFout, match="blijft staan"):
+        g.vergeet(["D-2026-12-09"], "weg")
+
+
+def test_vergeet_vraagt_om_reden_en_geen_geheim(g):
+    a = g.onthoud("Stefans hond heet Bram en is een labrador.", kader="gezin")["id"]
+    with pytest.raises(GeheugenFout, match="reden ontbreekt"):
+        g.vergeet([a], "  ")
+    with pytest.raises(GeheugenFout, match="geheim"):
+        g.vergeet([a], "password=hunter2hunter2hunter2")
+    with pytest.raises(GeheugenFout, match="bestaat niet"):
+        g.vergeet(["K-999999"], "weg")

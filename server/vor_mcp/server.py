@@ -18,7 +18,7 @@ from .notitie import NotitieFout
 mcp = MCPServer("vor")
 
 TOOLS = [
-    "onthoud", "inbox", "zoek", "lees", "bevestig", "relateer", "conflicten", "los_conflict",
+    "onthoud", "inbox", "zoek", "lees", "bevestig", "relateer", "conflicten", "los_conflict", "vergeet",
     "dagboek", "zoek_gesprek", "plan_taak",
 ]
 
@@ -151,6 +151,18 @@ def los_conflict(winnaar: str, verliezer: str, tekst: str | None = None) -> dict
     door met een open vraag, of geef `tekst` mee met alleen wat hij zelf zei (zonder aanvullingen van jou).
     """
     return geheugen().los_conflict(winnaar, verliezer, tekst)
+
+
+@mcp.tool()
+@_veilig
+def vergeet(ids: list[str], reden: str) -> dict:
+    """Zet notities in het archief omdat de gebruiker dat zelf zegt (bijvoorbeeld "dat was testinhoud, mag weg").
+
+    Alleen aanroepen nadat de gebruiker dit heeft gezegd; `reden` is wat hij zei. Niets wordt gewist: de
+    notities blijven in git en komen terug bij een nieuwe bevestiging. Noemt de uitkomst `verwijzen_nog_naar`,
+    leg die notities dan aan de gebruiker voor in een open vraag; verwijder ze niet op eigen gezag.
+    """
+    return geheugen().vergeet(ids, reden)
 
 
 @mcp.tool()

@@ -381,6 +381,12 @@ def cmd_samenvoegen(g, args: argparse.Namespace) -> int:
     return 0
 
 
+@_met_geheugen
+def cmd_vergeet(g, args: argparse.Namespace) -> int:
+    _json(g.vergeet(args.id, args.reden))
+    return 0
+
+
 def cmd_update(args: argparse.Namespace) -> int:
     import subprocess
 
@@ -627,6 +633,10 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--zonder-oordeel", action="store_true", help="bij draai: niet vragen om goed of fout")
     t.add_argument("--repo", help=argparse.SUPPRESS)
     t.set_defaults(func=cmd_toets)
+    vg = sub.add_parser("vergeet", help="zet notities in het archief op jouw woord (niets wordt gewist)")
+    vg.add_argument("id", nargs="+")
+    vg.add_argument("--reden", required=True, help="wat je zei, bijvoorbeeld 'testinhoud'")
+    vg.set_defaults(func=cmd_vergeet)
     sub.add_parser("dubbelen", help="mogelijke dubbele notities").set_defaults(func=cmd_dubbelen)
     sv = sub.add_parser("samenvoegen", help="voeg twee notities over hetzelfde samen (oudste ID blijft)")
     sv.add_argument("behoud")
