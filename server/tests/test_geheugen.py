@@ -145,6 +145,29 @@ def test_gebruiker_expliciet_spreekt_sterke_kennis_direct_tegen(g):
     assert r["status"] == "conflict"
 
 
+def test_los_conflict_met_tekst_bevestigt_alleen_wat_de_gebruiker_zei(g, brain):
+    g.onthoud("Koffie zwart, zonder suiker.", kader="gezin", type_="voorkeur")
+    g.onthoud("Koffie met melk en twee suikers.", kader="gezin", type_="voorkeur", oordeel="tegenspraak",
+              doel="V-000001")
+    uit = g.los_conflict("V-000002", "V-000001", tekst="Koffie met melk en suiker.")
+    assert uit["status"] == "opgelost" and uit["zekerheid"] == 0.95
+    n = g.lees("V-000002")
+    assert "twee" not in n["tekst"] and n["tekst"].startswith("Koffie met melk en suiker")
+    assert "twee" not in n["titel"]
+    assert g.lees("V-000001")["vervangen_door"] == "V-000002"
+    assert "tekst_aangepast" in (brain / ".vor" / "log").glob("*.jsonl").__next__().read_text()
+
+
+def test_los_conflict_weigert_lege_of_geheime_tekst(g):
+    g.onthoud(FEIT, kader="homelab")
+    g.onthoud("De VM-disks staan op de NAS.", kader="homelab", oordeel="tegenspraak", doel="K-000001")
+    with pytest.raises(GeheugenFout):
+        g.los_conflict("K-000002", "K-000001", tekst="  ")
+    with pytest.raises(GeheugenFout):
+        g.los_conflict("K-000002", "K-000001", tekst="wachtwoord=hunter2hunter2")
+    assert g.conflicten()["aantal"] == 1
+
+
 def test_los_conflict_weigert_zonder_tegenspraak(g):
     g.onthoud(FEIT, kader="homelab")
     g.onthoud("Iets heel anders over het gezin.", kader="gezin")

@@ -4,6 +4,13 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-09
 
+- **Een vraag met een voorstel krijgt "ja", en dan weet je niets.** Bij een conflict zei de gebruiker "suiker
+  en melk graag"; Vör bevestigde de hele notitie, inclusief "twee suikers" dat uit een testfeit kwam en niet
+  van de gebruiker. `los_conflict` bevestigt een notitie als geheel. Nu: Vör vraagt open ("hoeveel suiker?"), en
+  bevestigt alleen wat de gebruiker zei (`tekst` bij `los_conflict`; de oude tekst blijft in git).
+- **Grijze voorgestelde invoer in tmux is geen getypte invoer.** Claude Code toont een voorstel voor de
+  volgende vraag in de invoerregel; `tmux capture-pane` laat dat zien alsof het getypt is. Controleer het
+  logboek en de sessie voordat je zegt dat de gebruiker iets heeft gezegd.
 - **Telegram-plugin (Channels) werkt, met drie punten.** (1) Hij draait op Bun; de systemd-unit heeft een eigen
   `PATH` nodig. (2) Zet je numerieke ID direct in `~/.claude/channels/telegram/access.json` met `dmPolicy:
   allowlist`; koppelcode is dan niet nodig. (3) De allowlist wordt bij elk bericht opnieuw gelezen. Berichten

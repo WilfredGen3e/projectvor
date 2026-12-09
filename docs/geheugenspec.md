@@ -156,7 +156,7 @@ Vier uitkomsten:
 3. **Aanvulling** → nieuwe notitie met relatie naar de oude.
 4. **Tegenspraak** → bij sterke kennis (effectief > `sterk_drempel`, 0,80) eerst als tegenbewijs tellen
    (status `tegenbewijs`) tot `tegenbewijs_drempel` (2) is bereikt; anders, of als de gebruiker het expliciet
-   zegt, direct conflict. De gebruiker kiest; `los_conflict(winnaar, verliezer)` voert het uit.
+   zegt, direct conflict. De gebruiker kiest; `los_conflict(winnaar, verliezer)` voert het uit. Bevestigen telt voor de hele winnende notitie; noemt de gebruiker minder, dan geeft Vör `tekst` mee met alleen wat hij zei, of vraagt open door.
 
 Bij twijfel tussen zelfde en aanvulling: aanvulling. Daarna altijd loggen en committen.
 
