@@ -37,6 +37,7 @@ STANDAARD: dict = {
     # achtergrondwerk (slaapfase, leren) start niet boven `achtergrond_stopt_bij`. `melden_vanaf`: Telegram-bericht.
     "budget": {
         "melden_vanaf": 80,
+        "leren_per_week": 5,
         "achtergrond_stopt_bij": {"zevendaags": 70, "vijfuurs": 80},
     },
     "proactief": {
@@ -145,7 +146,9 @@ def controleer(inst: dict) -> list[str]:
         stop = budget.get("achtergrond_stopt_bij")
         if not isinstance(stop, dict) or set(stop) - {"zevendaags", "vijfuurs"} or not all(_procent(v) for v in stop.values()):
             fouten.append("budget.achtergrond_stopt_bij: zevendaags en/of vijfuurs, elk een percentage tussen 1 en 100")
-        if set(budget) - {"melden_vanaf", "achtergrond_stopt_bij"}:
+        if not _procent(budget.get("leren_per_week")):
+            fouten.append("budget.leren_per_week: een aantal procentpunten tussen 1 en 100")
+        if set(budget) - {"melden_vanaf", "achtergrond_stopt_bij", "leren_per_week"}:
             fouten.append("budget: onbekende sleutel(s)")
 
     pro = inst.get("proactief") or {}

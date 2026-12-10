@@ -24,10 +24,12 @@ except Exception:
 if [[ "$aantal" -gt 0 ]] && ! reden=$("$VOR" waak --mag-achtergrond 2>&1); then
   echo "archivaris overgeslagen: $reden (de werklijst blijft staan voor de volgende nacht)"
 elif [[ "$aantal" -gt 0 && -x "$CLAUDE" ]]; then
+  "$VOR" leerbudget start --taak archivaris --soort onderhoud >/dev/null 2>&1 || true
   lijst=$(printf '%s' "$werk" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["werklijst"], ensure_ascii=False))')
   ( cd "$RUNTIME" && CLAUDE_CODE_PLUGIN_DIRS="$RUNTIME/mods/vor-meter" timeout 40m "$CLAUDE" -p --model haiku \
       "Laat de subagent archivaris de slaapfase afmaken volgens zijn instructies. Werklijst (JSON): $lijst" ) \
     || { echo "archivaris mislukt of te lang" >&2; fout=1; }
+  "$VOR" leerbudget stop >/dev/null 2>&1 || true   # boekt wat de archivaris van de week kostte (inzicht)
 fi
 
 "$VOR" update --controleer >/dev/null || true   # alleen kijken; bijwerken doet de gebruiker
