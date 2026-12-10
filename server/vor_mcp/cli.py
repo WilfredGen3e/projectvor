@@ -373,6 +373,20 @@ def cmd_inbox(g, args: argparse.Namespace) -> int:
 
 
 @_met_geheugen
+def cmd_conflicten(g, args: argparse.Namespace) -> int:
+    """Open tegenspraak tonen. Oplossen doe je in een gesprek: Vör vraagt welke versie klopt."""
+    uit = g.conflicten()
+    if args.json:
+        _json(uit)
+        return 0
+    for c in uit["conflicten"]:
+        print(f"{c['oud']['id']}  {c['oud']['eerste_zin']}\n{c['nieuw']['id']}  {c['nieuw']['eerste_zin']}\n")
+    print(f"{uit['aantal']} open. Los op in een gesprek, bijvoorbeeld: \"welke tegenstrijdigheden heb je?\""
+          if uit["aantal"] else "Geen tegenstrijdige notities.")
+    return 0
+
+
+@_met_geheugen
 def cmd_dubbelen(g, args: argparse.Namespace) -> int:
     from . import onderhoud
 
@@ -919,6 +933,9 @@ def main(argv: list[str] | None = None) -> int:
     vg.add_argument("--reden", required=True, help="wat je zei, bijvoorbeeld 'testinhoud'")
     vg.set_defaults(func=cmd_vergeet)
     sub.add_parser("dubbelen", help="mogelijke dubbele notities").set_defaults(func=cmd_dubbelen)
+    cf = sub.add_parser("conflicten", help="notities die elkaar tegenspreken")
+    cf.add_argument("--json", action="store_true")
+    cf.set_defaults(func=cmd_conflicten)
     sv = sub.add_parser("samenvoegen", help="voeg twee notities over hetzelfde samen (oudste ID blijft)")
     sv.add_argument("behoud")
     sv.add_argument("weg")
