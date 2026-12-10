@@ -114,7 +114,7 @@ def test_koppelflow_via_de_chat_van_de_eigenaar(opzet):
     assert aanroep["cwd"] == Path(inst["paden"]["profielen"]) / "gezin"
     assert aanroep["env"]["VOR_KADERS"] == "gezin"
     assert aanroep["prompt"].startswith("[telegram · Sam · groep]")
-    assert "mcp__vor__dagboek" not in aanroep["toegestaan"]
+    assert aanroep["env"]["VOR_PROFIEL"] == "gezin" and "mcp__vor__dagboek" in aanroep["toegestaan"]   # eigen dagboek
     assert all(r.startswith("mcp__vor__") for r in aanroep["toegestaan"])
 
 

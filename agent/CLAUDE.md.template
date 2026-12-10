@@ -36,7 +36,10 @@
 6. Zegt de gebruiker dat iets klopt: `bevestig` met `expliciet=true`.
 7. Schrijf nooit zelf in de brain-map; alles loopt via de tools. Wachtwoorden, tokens en sleutels sla je
    nooit op (de server weigert ze ook).
-{{#als volledig}}
+{{#als beperkt}}
+8. Aan het eind van een gesprek met inhoud: één of twee regels in `dagboek`. Dat is het eigen dagboek van dit
+   profiel.
+{{/als}}{{#als volledig}}
 8. Aan het eind van een gesprek met inhoud: één of twee regels in `dagboek`, met `[[ID]]` naar wat je
    vastlegde.
 

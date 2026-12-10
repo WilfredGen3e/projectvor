@@ -331,13 +331,13 @@ def test_profielen_controle(inst):
         assert any(f.startswith("profielen") for f in instellingen.controleer({**inst, "profielen": slecht})), slecht
 
 
-def test_profielmap_krijgt_alleen_eigen_kaders_en_geen_dagboek(met_gezin):
+def test_profielmap_krijgt_alleen_eigen_kaders_en_een_eigen_dagboek(met_gezin):
     plan = apply_mod.maak_plan(met_gezin, REPO)
     map_ = Path(met_gezin["paden"]["profielen"]) / "gezin"
     claude = plan.bestanden[map_ / "CLAUDE.md"][0]
     soul = plan.bestanden[map_ / "SOUL.md"][0]
     assert "`gezin`" in claude and "homelab" not in claude and "huis_sport_hobby" not in claude
-    assert "dagboek" not in claude and "onderzoeker" not in claude and "{{" not in claude + soul
+    assert "eigen dagboek" in claude and "[[ID]]" not in claude and "onderzoeker" not in claude and "{{" not in claude + soul
     assert "Dit gesprek" in soul and "Proactief" not in soul
     # De eigenaar behoudt alles.
     eigen = plan.bestanden[Path(met_gezin["paden"]["runtime"]) / "CLAUDE.md"][0]
@@ -353,7 +353,8 @@ def test_profiel_settings_en_mcp_zijn_beperkt(met_gezin):
     assert mcp["mcpServers"]["vor"]["env"]["VOR_KADERS"] == "gezin"
     allow = settings["permissions"]["allow"]
     assert allow and all(r.startswith("mcp__vor__") for r in allow)
-    assert "mcp__vor__dagboek" not in allow and settings["permissions"]["ask"] == []
+    assert "mcp__vor__dagboek" in allow and settings["permissions"]["ask"] == []
+    assert settings["env"]["VOR_PROFIEL"] == mcp["mcpServers"]["vor"]["env"]["VOR_PROFIEL"] == "gezin"
     assert settings["enabledPlugins"] == {"telegram@claude-plugins-official": False}
     deny = settings["permissions"]["deny"]
     assert "Bash(vor profiel:*)" in deny and "Bash(vor apply:*)" in deny  # koppelen beslist nooit het model
