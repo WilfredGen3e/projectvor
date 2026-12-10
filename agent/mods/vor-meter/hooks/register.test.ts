@@ -56,3 +56,20 @@ test('schrijft niets als de limieten niet bewogen zijn', async ($, on) => {
   await $.session.measure({ ...(MEET as object), changed: ['context'] } as never)
   expect(isGeschreven).toBe(false)
 })
+
+test('schrijft per geladen skill een klein bestand weg', async ($, on) => {
+  const geschreven: Record<string, string> = {}
+  on('tool.call', () => ({ result: 'ok' }) as never)
+  on('fs.stat', () => ({ value: { size: 0 } }) as never)
+  on('fs.write', (_, e) => {
+    geschreven[(e as { path: string }).path] = (e as { text: string }).text
+    return { value: undefined } as never
+  })
+  on('clock.now', () => ({ value: Date.UTC(2026, 11, 10, 9, 0, 0) }) as never)
+
+  await $.tool.call({ tool: 'Skill', skill: 'afspraken', tool_use_id: 'toolu_1' } as never)
+
+  const sleutel = Object.keys(geschreven).find(k => k.startsWith('/var/lib/vor/skill-gebruik-'))
+  expect(sleutel).toContain('-afspraken-toolu_1.json')
+  expect(JSON.parse(geschreven[sleutel as string]).skill).toBe('afspraken')
+})

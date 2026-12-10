@@ -8,7 +8,25 @@ import type { Register } from 'claude-code'
 const MAP = '/var/lib/vor'
 const BESTAND = `${MAP}/limiet.json`
 
+const GEBRUIK = `${MAP}/skill-gebruik-`
+
 export const register: Register = on => {
+  // Een skill die Claude laadt: één klein bestand per aanroep. De code van Vör telt ze in de slaapfase en ruimt ze op.
+  on('tool.call', { tool: 'Skill' }, async ($, e, next) => {
+    try {
+      const naam = String((e as { skill?: unknown }).skill ?? '').replace(/[^a-z0-9-]/g, '')
+      if (naam) {
+        await $.fs.stat(MAP)
+        const nu = await $.clock.now()
+        await $.fs.write(`${GEBRUIK}${nu}-${naam}-${String(e.tool_use_id).replace(/[^A-Za-z0-9_-]/g, '')}.json`,
+          JSON.stringify({ skill: naam, tijd: new Date(nu).toISOString() }))
+      }
+    } catch {
+      // Een meter mag een aanroep nooit storen.
+    }
+    return next(e)
+  })
+
   on('session.measure', async ($, e, next) => {
     if (e.changed.includes('rateLimits') && e.rateLimits.length > 0) {
       try {

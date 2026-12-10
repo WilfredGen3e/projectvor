@@ -143,6 +143,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   lezen + `vor skill maak`), toets opnieuw, bij een lagere score draait code de skill terug (git revert); automatisch
   oordeel door Haiku zonder tools (JA/NEE). Meldingen staan in een wachtrij en gaan via de waakhond pas na de stille uren.
   Open: gebruik van skills meten (nu verlopen ze na de proef tenzij behouden), correcties koppelen, klasse B, adopter.
+- 2026-12-10 — Skillgebruik meten: de mod `vor-meter` schrijft per geladen skill een klein bestand
+  (`<staat>/skill-gebruik-*.json`); `vor skill gebruik` (en `verval`, dus elke nacht) telt ze bij `gebruikt` op. Een skill die in
+  de proef is gebruikt, wordt vast; zonder gebruik gaat hij na 14 dagen naar het archief.
 
 ## Volgende stappen
 

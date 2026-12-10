@@ -201,9 +201,37 @@ def behoud(inst: dict, naam: str) -> None:
     _commit(winkel(inst), f"skill behouden: {naam}")
 
 
+def verwerk_gebruik(inst: dict) -> dict[str, int]:
+    """Tel de bestanden die de mod `vor-meter` per geladen skill schreef bij `gebruikt` op en ruim ze op."""
+    staat = Path(inst["paden"]["staat"])
+    telling: dict[str, int] = {}
+    for f in sorted(staat.glob("skill-gebruik-*.json")):
+        try:
+            naam = str(json.loads(f.read_text(encoding="utf-8")).get("skill", ""))
+        except (OSError, ValueError):
+            naam = ""
+        f.unlink(missing_ok=True)
+        if naam:
+            telling[naam] = telling.get(naam, 0) + 1
+    w = winkel(inst)
+    veranderd = False
+    for naam, n in telling.items():
+        map_ = w / "actief" / naam
+        if map_.is_dir():
+            meta = _meta(map_)
+            meta["gebruikt"] = int(meta.get("gebruikt", 0)) + n
+            meta["laatst_gebruikt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            _schrijf_meta(map_, meta)
+            veranderd = True
+    if veranderd:
+        _commit(w, "skill gebruik bijgewerkt")
+    return {k: v for k, v in telling.items() if (w / "actief" / k).is_dir()}
+
+
 def verval(inst: dict, nu: datetime | None = None) -> list[str]:
     """Na de proefperiode zonder gebruik of behoud: naar het archief; verlopen concepten ook. Geeft de namen terug."""
     nu = _nu(nu)
+    verwerk_gebruik(inst)
     weg = []
     for s in lijst(inst):
         proef = s.get("proef_tot")
