@@ -122,14 +122,16 @@ def personas(agents_map: Path) -> dict[str, str]:
 
 # Een beperkt profiel krijgt alleen de geheugentools: geen opdrachtregel, geen werkmap, geen web, geen git.
 _BEPERKT_TOEGESTAAN = ("mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__onthoud", "mcp__vor__bevestig",
-                       "mcp__vor__relateer", "mcp__vor__conflicten", "mcp__vor__los_conflict", "mcp__vor__inbox")
+                       "mcp__vor__relateer", "mcp__vor__conflicten", "mcp__vor__los_conflict", "mcp__vor__inbox",
+                       "mcp__vor__dagboek")
 
 
-def _settings(repo: Path, w: dict, kaders: list[str] | None = None) -> str:
+def _settings(repo: Path, w: dict, kaders: list[str] | None = None, profiel: str | None = None) -> str:
     tekst = vul_in((repo / "agent" / "settings.json").read_text(encoding="utf-8"), w, bron="agent/settings.json")
     data = json.loads(tekst)  # geldige JSON afdwingen
     if kaders is not None:
         data["env"]["VOR_KADERS"] = ",".join(kaders)
+        data["env"]["VOR_PROFIEL"] = profiel or ""
         data["permissions"]["allow"] = [r for r in data["permissions"]["allow"] if r in _BEPERKT_TOEGESTAAN]
         data["permissions"]["ask"] = []
         # De Telegram-plugin (gebruikersniveau) mag in een profielsessie niet meedraaien: twee lezers van één bot.
@@ -137,10 +139,11 @@ def _settings(repo: Path, w: dict, kaders: list[str] | None = None) -> str:
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def _mcp(inst: dict, kaders: list[str] | None = None) -> str:
+def _mcp(inst: dict, kaders: list[str] | None = None, profiel: str | None = None) -> str:
     env = {"VOR_BRAIN": inst["paden"]["brain"]}
     if kaders is not None:
         env["VOR_KADERS"] = ",".join(kaders)
+        env["VOR_PROFIEL"] = profiel or ""
     data = {"mcpServers": {"vor": {"command": _vor_mcp_commando(), "args": [], "env": env}}}
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
@@ -161,8 +164,8 @@ def _plan_profiel(plan: "Plan", inst: dict, repo: Path, map_: Path, p: dict) -> 
         + vul_in((agent / "agents" / "vor" / "SOUL.md").read_text(encoding="utf-8"), w, bron="SOUL.md"), False)
     plan.bestanden[map_ / "CLAUDE.md"] = (
         vul_in((agent / "CLAUDE.md.template").read_text(encoding="utf-8"), w, bron="CLAUDE.md.template"), False)
-    plan.bestanden[map_ / ".claude" / "settings.json"] = (_settings(repo, w, kaders), False)
-    plan.bestanden[map_ / ".mcp.json"] = (_mcp(inst, kaders), False)
+    plan.bestanden[map_ / ".claude" / "settings.json"] = (_settings(repo, w, kaders, map_.name), False)
+    plan.bestanden[map_ / ".mcp.json"] = (_mcp(inst, kaders, map_.name), False)
     for hook in sorted((agent / "hooks").glob("*.sh")):
         plan.bestanden[map_ / ".claude" / "hooks" / hook.name] = (hook.read_text(encoding="utf-8"), True)
 

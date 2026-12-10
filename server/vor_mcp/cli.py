@@ -211,7 +211,8 @@ def _geheugen(args: argparse.Namespace):
     from .geheugen import Geheugen
     from .server import kaders_uit_omgeving
 
-    return Geheugen(args.brain or _brain_uit_config(args), kaders=kaders_uit_omgeving())
+    return Geheugen(args.brain or _brain_uit_config(args), kaders=kaders_uit_omgeving(),
+                    profiel=os.environ.get("VOR_PROFIEL"))
 
 
 def _brain_uit_config(args: argparse.Namespace) -> str | None:

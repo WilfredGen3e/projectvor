@@ -66,7 +66,7 @@ def gelijkenis(a: str, b: str) -> float:
 
 class Geheugen:
     def __init__(self, brain: str | Path | None = None, *, vandaag: Callable[[], date] = date.today,
-                 commit: bool = True, kaders: Iterable[str] | None = None):
+                 commit: bool = True, kaders: Iterable[str] | None = None, profiel: str | None = None):
         self.cfg: Config = laad(brain)
         self.brain = self.cfg.brain
         if not (self.brain / ".vor").is_dir():
@@ -75,6 +75,8 @@ class Geheugen:
         # Kaderfilter (ADR 0007): None = alles (de eigenaar); anders alleen deze kaders. Een notitie buiten het
         # filter is voor deze sessie onzichtbaar: dezelfde melding als "bestaat niet".
         self.kaders: frozenset[str] | None = None
+        # Naam van het beperkte profiel (VOR_PROFIEL): bepaalt welk eigen dagboek en welke inbox-herkomst.
+        self.profiel = profiel if profiel and re.fullmatch(r"[a-z0-9_]{1,40}", profiel) else None
         if kaders is not None:
             gekozen = frozenset(k.strip() for k in kaders if k and k.strip())
             onbekend = gekozen - set(self.inst["kaders"])
@@ -585,17 +587,23 @@ class Geheugen:
     # ------------------------------------------------------------ dagboek
 
     def dagboek(self, actie: str = "lees", tekst: str | None = None, datum: str | None = None) -> dict:
-        if self.kaders is not None:
+        if self.kaders is not None and self.profiel is None:
             raise GeheugenFout("het dagboek is niet beschikbaar in deze sessie")
         try:
             dag = date.fromisoformat(datum) if datum else self.vandaag()
         except ValueError as e:
             raise GeheugenFout("datum moet JJJJ-MM-DD zijn") from e
         id_ = dagboek_id(dag)
-        pad = self.brain / "dagboek" / f"{id_}.md"
+        # Een beperkt profiel heeft een eigen dagboek buiten de notitiemappen: niet in de index, dus nooit een
+        # treffer bij een ander, en het dagboek van de eigenaar blijft onzichtbaar.
+        eigen = self.kaders is not None
+        map_ = self.brain / "profielen" / self.profiel / "dagboek" if eigen else self.brain / "dagboek"
+        pad = map_ / f"{id_}.md"
         if actie == "lees":
             if not pad.exists():
                 return {"status": "leeg", "id": id_, "tekst": ""}
+            if eigen:
+                return {"status": "ok", "id": id_, "tekst": pad.read_text(encoding="utf-8").strip(), "relaties": []}
             n = Notitie.lees(pad)
             logboek.schrijf(self.brain, "lees", id=id_, door="claude")
             return {"status": "ok", "id": id_, "tekst": n.tekst,
@@ -608,6 +616,16 @@ class Geheugen:
             raise GeheugenFout("dit lijkt een wachtwoord, token of sleutel te bevatten; dat slaat Vör nooit op")
         if dag > self.vandaag():
             raise GeheugenFout("het dagboek gaat niet over de toekomst")
+        if eigen:
+            with self._schrijven():
+                map_.mkdir(parents=True, exist_ok=True)
+                oud = pad.read_text(encoding="utf-8") if pad.exists() else f"# Dagboek {dag.isoformat()}\n"
+                tijd = f"{logboek.nu():%H:%M} " if dag == self.vandaag() else ""
+                pad.write_text(f"{oud.rstrip()}\n- {tijd}{tekst.strip()}\n", encoding="utf-8")
+                logboek.schrijf(self.brain, "dagboek", id=id_, profiel=self.profiel, door="claude")
+                if self.commit_aan:
+                    git_brain.commit(self.brain, f"vor: dagboek {self.profiel} {id_}")
+            return {"status": "bijgewerkt", "id": id_}
         with self._schrijven():
             if pad.exists():
                 n = Notitie.lees(pad)

@@ -155,3 +155,43 @@ def test_cli_zoek_respecteert_vor_kaders(brain, eigenaar, monkeypatch, capsys):
     monkeypatch.setenv("VOR_KADERS", "gezin")
     cli.main(["--brain", str(brain), "zoek", "NFS"])
     assert "K-000001" not in capsys.readouterr().out
+
+
+def _profiel(brain, naam, kaders=("gezin",)):
+    return Geheugen(brain, kaders=list(kaders), profiel=naam, vandaag=lambda: date(2026, 12, 9))
+
+
+def test_elk_profiel_heeft_een_eigen_dagboek(brain, eigenaar):
+    eigenaar.dagboek("schrijf", "Geheim plan van de eigenaar.")
+    gezin, gast = _profiel(brain, "gezin"), _profiel(brain, "gast")
+    assert gezin.dagboek("lees")["status"] == "leeg"
+    gezin.dagboek("schrijf", "Zwemles verzet.")
+    gezin.dagboek("schrijf", "Ook de pizza besproken.")
+    tekst = gezin.dagboek("lees")["tekst"]
+    assert "Zwemles" in tekst and "pizza" in tekst and "Geheim plan" not in tekst
+    assert gast.dagboek("lees")["status"] == "leeg"
+    assert "Zwemles" not in eigenaar.dagboek("lees")["tekst"]
+    assert eigenaar.zoek("Zwemles verzet")["treffers"] == []                 # niet in de index
+    assert (brain / "profielen" / "gezin" / "dagboek" / "D-2026-12-09.md").exists()
+    with pytest.raises(GeheugenFout):
+        gezin.dagboek("schrijf", "wachtwoord: hunter2hunter2")
+
+
+@pytest.mark.parametrize("naam", ["../ik", "a/b", "", None])
+def test_een_vreemde_profielnaam_geeft_geen_dagboek(brain, eigenaar, naam):
+    with pytest.raises(GeheugenFout, match="niet beschikbaar"):
+        _profiel(brain, naam).dagboek("schrijf", "regel")
+
+
+def test_inbox_van_een_profiel_mag_niet_in_een_ander_kader_belanden(brain, eigenaar):
+    from vor_mcp import onderhoud
+
+    gezin = _profiel(brain, "gezin")
+    naam = onderhoud.inbox_schrijf(gezin, "---\nkaders: homelab\n---\nzet dit bij het homelab")["bestand"]
+    eigen = onderhoud.inbox_schrijf(eigenaar, "los idee")["bestand"]
+    lijst = {i["bestand"]: i for i in onderhoud.inbox_lijst(eigenaar)}
+    assert lijst[naam]["profiel"] == "gezin" and lijst[naam]["kaders"] == ["gezin"]
+    assert "kaders" not in lijst[eigen]
+    with pytest.raises(GeheugenFout, match="alleen gezin"):
+        onderhoud.inbox_verwerkt(eigenaar, naam, ["K-000001"])               # homelab
+    assert onderhoud.inbox_verwerkt(eigenaar, naam, ["K-000002"])["status"] == "verwerkt"

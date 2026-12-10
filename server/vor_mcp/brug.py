@@ -383,12 +383,13 @@ class Brug:
         except (OSError, ValueError, KeyError) as e:
             raise KoppelFout(f"de werkmap van '{profiel}' is niet klaar ({settings}); draai `vor apply`") from e
         # Schoon: het model krijgt de geheimen van de brug (bottoken, enz.) nooit mee.
-        env = {k: v for k, v in self.basis_env.items() if not k.startswith("TELEGRAM_") and k != "VOR_KADERS"}
+        env = {k: v for k, v in self.basis_env.items() if not k.startswith("TELEGRAM_") and k not in ("VOR_KADERS", "VOR_PROFIEL")}
         env["VOR_BRAIN"] = paden["brain"]
         env["ENABLE_CLAUDEAI_MCP_SERVERS"] = "false"
         env.update(limiet.plugin_env(paden["runtime"]))   # de meter van de abonnementslimiet
         if kaders is not None:
             env["VOR_KADERS"] = ",".join(kaders)
+            env["VOR_PROFIEL"] = profiel
         return cwd, env, toegestaan
 
     def _prompt(self, b: Bericht) -> str:

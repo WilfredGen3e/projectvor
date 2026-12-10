@@ -36,7 +36,8 @@ def inbox_schrijf(g: Geheugen, tekst: str, *, bron: str = "telegram") -> dict:
         while pad.exists():
             pad, i = inbox / f"{basis}-{i}.md", i + 1
         inbox.mkdir(exist_ok=True)
-        pad.write_text(f"---\nontvangen: {nu.isoformat(timespec='seconds')}\nbron: {bron}\n---\n{tekst}\n",
+        herkomst = f"profiel: {g.profiel or 'onbekend'}\nkaders: {','.join(sorted(g.kaders))}\n" if g.kaders is not None else ""
+        pad.write_text(f"---\nontvangen: {nu.isoformat(timespec='seconds')}\nbron: {bron}\n{herkomst}---\n{tekst}\n",
                        encoding="utf-8")
         logboek.schrijf(g.brain, "inbox", bestand=pad.name, door="claude")
         if g.commit_aan:
@@ -44,12 +45,23 @@ def inbox_schrijf(g: Geheugen, tekst: str, *, bron: str = "telegram") -> dict:
     return {"status": "in_inbox", "bestand": pad.name, "uitleg": "wordt vannacht verwerkt"}
 
 
+def _inbox_delen(pad: Path) -> tuple[dict, str]:
+    """Kop (alleen de regels die code schreef) en tekst. Wat in de tekst op een kop lijkt, telt niet."""
+    tekst = pad.read_text(encoding="utf-8")
+    m = re.match(r"\A---\n(.*?)\n---\n(.*)\Z", tekst, re.DOTALL)
+    if not m:
+        return {}, tekst.strip()
+    return dict(r.split(": ", 1) for r in m.group(1).splitlines() if ": " in r), m.group(2).strip()
+
+
 def inbox_lijst(g: Geheugen) -> list[dict]:
     uit = []
     for pad in sorted((g.brain / "inbox").glob("*.md")):
-        tekst = pad.read_text(encoding="utf-8")
-        m = re.match(r"\A---\n.*?\n---\n(.*)\Z", tekst, re.DOTALL)
-        uit.append({"bestand": pad.name, "tekst": (m.group(1) if m else tekst).strip()})
+        kop, tekst = _inbox_delen(pad)
+        item = {"bestand": pad.name, "tekst": tekst}
+        if "kaders" in kop:      # van een beperkt profiel: alleen in deze kaders vastleggen
+            item.update(profiel=kop.get("profiel"), kaders=[k for k in kop["kaders"].split(",") if k])
+        uit.append(item)
     return uit
 
 
@@ -60,6 +72,14 @@ def inbox_verwerkt(g: Geheugen, bestand: str, ids: list[str] | None = None) -> d
     bron = g.brain / "inbox" / bestand
     if not bron.exists():
         raise GeheugenFout(f"{bestand} staat niet in de inbox")
+    kop, _ = _inbox_delen(bron)
+    if "kaders" in kop:
+        mag = set(kop["kaders"].split(","))
+        for id_ in ids or []:
+            rij = g.index.rij(id_)
+            if rij is not None and rij["kader"] not in mag:
+                raise GeheugenFout(f"{id_} staat in kader {rij['kader']}; dit bericht komt van een profiel dat alleen "
+                                   f"{', '.join(sorted(mag))} mag. Verplaats of vergeet die notitie eerst.")
     with g._schrijven():
         doelmap = g.brain / "inbox" / "verwerkt" / f"{g.vandaag():%Y-%m}"
         doelmap.mkdir(parents=True, exist_ok=True)

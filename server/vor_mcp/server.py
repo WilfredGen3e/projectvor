@@ -35,7 +35,8 @@ def kaders_uit_omgeving() -> list[str] | None:
 def geheugen() -> Geheugen:
     global _geheugen
     if _geheugen is None:
-        _geheugen = Geheugen(os.environ.get("VOR_BRAIN"), kaders=kaders_uit_omgeving())
+        _geheugen = Geheugen(os.environ.get("VOR_BRAIN"), kaders=kaders_uit_omgeving(),
+                             profiel=os.environ.get("VOR_PROFIEL"))
     return _geheugen
 
 
