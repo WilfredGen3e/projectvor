@@ -41,6 +41,17 @@ curl -fsSLO https://github.com/WilfredGen3e/projectvor/releases/latest/download/
 sha256sum -c get-vor.sh.sha256 && less get-vor.sh && sudo bash get-vor.sh
 ```
 
+## Praten vanaf je eigen computer
+
+Op de Vör-machine zelf: `vor praat` (`vor praat -c` gaat verder met het vorige gesprek). Vanaf een andere computer in
+hetzelfde netwerk, met één keer instellen, daarna gewoon `vor`:
+
+- Mac of Linux: zet [`client/vor.sh`](client/vor.sh) als `vor` in een map op je pad en zorg dat `ssh vor` werkt.
+- Windows: `powershell -ExecutionPolicy Bypass -File client\vor.ps1 -Adres <ip-adres>` en zet de getoonde sleutel op de
+  Vör-machine.
+
+De verbinding is SSH met een sleutel; er gaat geen extra poort open. Buiten je eigen netwerk werkt dit niet.
+
 Een Proxmox-LXC helemaal vanaf nul: [`docs/installatie-lxc.md`](docs/installatie-lxc.md).
 
 | Commando | Wat het doet |

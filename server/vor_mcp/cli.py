@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -711,6 +712,36 @@ def cmd_niet_klaar(args: argparse.Namespace) -> int:
     return 2
 
 
+def praat_opdracht(inst: dict, extra: list[str], omgeving: dict) -> tuple[str, list[str], dict, str]:
+    """Wat `vor praat` start: Claude Code in de werkmap van Vör, met dezelfde omgeving als de brug en de nachtronde."""
+    runtime = Path(inst["paden"]["runtime"])
+    if not (runtime / "CLAUDE.md").exists():
+        raise FileNotFoundError(f"{runtime} is nog niet klaargezet; draai eerst: vor apply")
+    claude = shutil.which("claude") or str(Path.home() / ".local" / "bin" / "claude")
+    if not Path(claude).exists():
+        raise FileNotFoundError("Claude Code niet gevonden; installeer het eerst voor deze gebruiker")
+    env = dict(omgeving)
+    env["VOR_BRAIN"] = inst["paden"]["brain"]
+    env["ENABLE_CLAUDEAI_MCP_SERVERS"] = "false"
+    env["PATH"] = f"{Path.home() / '.local' / 'bin'}:{env.get('PATH', '')}"
+    meter = runtime / "mods" / "vor-meter"
+    if meter.is_dir():
+        env["CLAUDE_CODE_PLUGIN_DIRS"] = str(meter)
+    return claude, [claude, *extra], env, str(runtime)
+
+
+def cmd_praat(args: argparse.Namespace) -> int:
+    """Praten met Vör in de terminal."""
+    try:
+        inst = instellingen.laad(_config_pad(args))
+        claude, argv, env, runtime = praat_opdracht(inst, args.claude_opties, os.environ)
+    except (FileNotFoundError, instellingen.OngeldigeInstellingen) as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    os.chdir(runtime)
+    os.execve(claude, argv, env)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="vor", description="Vör: persoonlijke assistent met eigen geheugen")
     p.add_argument("--version", action="version", version=f"vor {__version__}")
@@ -720,6 +751,8 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="korte status").set_defaults(func=cmd_status)
     sub.add_parser("over", help="wat is Vör?").set_defaults(func=cmd_over)
+    pt = sub.add_parser("praat", help="praten met Vör in deze terminal (opties erachter gaan naar claude, bijv. -c)")
+    pt.set_defaults(func=cmd_praat)
 
     s = sub.add_parser("setup", help="wizard: Claude testen, instellen, toepassen en controleren")
     s.add_argument("--repo", help=argparse.SUPPRESS)
@@ -890,7 +923,11 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("weg")
     sv.set_defaults(func=cmd_samenvoegen)
 
-    args = p.parse_args(argv)
+    args, over = p.parse_known_args(argv)
+    if args.func is cmd_praat:
+        args.claude_opties = over
+    elif over:
+        p.error(f"onbekende opties: {' '.join(over)}")
     return args.func(args)
 
 
