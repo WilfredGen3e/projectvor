@@ -46,6 +46,7 @@ STANDAARD: dict = {
     "proactief": {
         "telegram": False,
         "briefing": "07:00",
+        "avondvraag": "20:00",
         "stilte": ["21:00", "07:00"],
         "max_berichten_per_dag": 3,
     },
@@ -163,8 +164,9 @@ def controleer(inst: dict) -> list[str]:
     pro = inst.get("proactief") or {}
     if not isinstance(pro.get("telegram"), bool):
         fouten.append("proactief.telegram: moet true of false zijn")
-    if not isinstance(pro.get("briefing"), str) or not _TIJD.match(pro["briefing"]):
-        fouten.append('proactief.briefing: gebruik UU:MM tussen aanhalingstekens, bijv. "07:00"')
+    for sleutel in ("briefing", "avondvraag"):
+        if not isinstance(pro.get(sleutel), str) or not _TIJD.match(pro[sleutel]):
+            fouten.append(f'proactief.{sleutel}: gebruik UU:MM tussen aanhalingstekens, bijv. "07:00"')
     stilte = pro.get("stilte")
     if (
         not isinstance(stilte, list)

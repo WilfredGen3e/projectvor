@@ -336,7 +336,12 @@ class Brug:
 
     def _prompt(self, b: Bericht) -> str:
         soort = "groep" if b.chat_type == "groep" else "privé"
-        return f"[{b.kanaal} · {_schoon(b.afzender)} · {soort}]\n{b.tekst.strip()}"
+        context = ""
+        if soort == "privé" and b.sleutel in self._eigenaar_chats():
+            from . import proactief
+
+            context = proactief.context_voor_antwoord(self.staat, self.nu())
+        return f"{context}[{b.kanaal} · {_schoon(b.afzender)} · {soort}]\n{b.tekst.strip()}"
 
     def _vraag_model(self, b: Bericht, profiel: str) -> str:
         try:

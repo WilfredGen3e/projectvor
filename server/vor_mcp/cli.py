@@ -537,6 +537,33 @@ def cmd_leer(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_briefing(args: argparse.Namespace) -> int:
+    from . import proactief
+    from .geheugen import Geheugen
+
+    inst = instellingen.laad(_config_pad(args))
+    if not inst["proactief"]["telegram"]:
+        print("proactief.telegram staat uit")
+        return 0
+    g = Geheugen(inst["paden"]["brain"], kaders=None)
+    try:
+        proactief.briefing(inst, g)
+    finally:
+        g.sluit()
+    return 0
+
+
+def cmd_avondvraag(args: argparse.Namespace) -> int:
+    from . import proactief
+
+    inst = instellingen.laad(_config_pad(args))
+    if not inst["proactief"]["telegram"]:
+        print("proactief.telegram staat uit")
+        return 0
+    proactief.avondvraag(inst)
+    return 0
+
+
 def cmd_toets(args: argparse.Namespace) -> int:
     from . import toets, update
     from .brug import ClaudeUitvoerder
@@ -713,6 +740,8 @@ def main(argv: list[str] | None = None) -> int:
     wk.add_argument("--mag-achtergrond", action="store_true",
                     help="mag achtergrondwerk nu starten? exit 0 ja, 1 nee (voor vor-nacht)")
     wk.set_defaults(func=cmd_waak)
+    sub.add_parser("briefing", help="ochtendbriefing via Telegram (alleen als er iets is)").set_defaults(func=cmd_briefing)
+    sub.add_parser("avondvraag", help="de avondvraag via Telegram").set_defaults(func=cmd_avondvraag)
     le = sub.add_parser("leer", help="de nachtelijke leerlus: een skill van klasse A, met toets, budget en terugdraaien")
     le.set_defaults(func=cmd_leer)
     sk = sub.add_parser("skill", help="skills die Vör zelf maakt (klasse A) en hun concepten")
