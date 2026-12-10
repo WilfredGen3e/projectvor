@@ -187,6 +187,22 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   `vor praat` op de server en een `vor`-commando voor Mac/Linux (`client/vor.sh`) en Windows (`client/vor.ps1`).
   Niet getest: de Windows-client (geen Windows beschikbaar).
 
+## Stand van het PRD op 2026-12-10 (nagelopen)
+
+Niet gebouwd:
+- Fase 4, overal bereikbaar (F-07, F-15, F-16, N-05): geparkeerd door de eigenaar.
+- Copilot (F-17) en de dagelijkse back-up met hersteltest (N-07): geparkeerd door de eigenaar.
+- Mail (F-40, en het mailgedeelte van F-39): wacht op toegang tot de mailbox.
+- Later (fase 6): embeddings (F-18), Obsidian (F-19, niet nagekeken), kennisgraaf (F-25). Azure Marketplace (F-38): eerst onderzoek.
+- Klein, door de eigenaar uitgesteld: migraties voor `vor.yaml` en brein (F-37), dagboek en inbox per profiel, `vor conflicten`.
+
+Deels:
+- F-14: Vör mag in `workspace/` lezen en schrijven; zelf repo's aanmaken en code uitvoeren is niet vrijgegeven.
+- F-24: de back-up staat niet op de beheerpagina.
+- F-36: WSL2 niet getest.
+
+Niet nagekeken: netwerkafscherming van de container (N-02).
+
 ## Volgende stappen
 
 Gebouwd en op de LXC (2026-12-10): brug, kennis per vraag, tussentijds onthouden, waakhond en budget, leerbudget, skillwinkel en
