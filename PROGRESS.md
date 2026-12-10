@@ -176,17 +176,22 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 
 ## Volgende stappen
 
-1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~, ~~profielen~~, ~~koppelen~~ en ~~brugkern~~ (klaar); de Telegram-aansluiting is klaar en de brug draait op de LXC; nu samen met de eigenaar testen
-   (testbericht, `/koppel`, een tweede profiel); daarna de plugin-agent definitief weghalen uit de runbook en wizard. Open: dagboek en inbox per
-   profiel (nu voor beperkte profielen uit).
-2. **Fase 2 afmaken:** ~~kennis per vraag (F-31)~~ (klaar, gemeten); ~~tussentijds onthouden (F-30)~~ (klaar), ochtendbriefing en avondvraag (timers + `vor-melding`).
-   Eerst `vor toets` opnieuw draaien als vergelijking na elke wijziging.
-3. ~~`vor brain-reset`~~ (klaar; de eigenaar draait het zelf bij de productiestart).
-4. **Toetsvragen en nulmeting:** gedaan (12 vragen, `vor toets`); de eigenaar kan ze uitbreiden. Daarna `plan_taak` (taken met bevestiging via Telegram).
-5. **Fase 3, in deze volgorde:** ~~budget en waakhond~~ (klaar) → eerst een ADR voor de leerlus, dan: de leerlus voor klasse A (skills en
-   lessen in de slaapfase, proef, `vor toets` met automatisch terugdraaien, leerbudget uit de meter, noodknop) en de concepten voor
-   klasse B met goedkeuring via Telegram → skill-adopter (F-42, ADR) → curator met verbeteren
-   (F-33) → profiel (F-32).
+Gebouwd en op de LXC (2026-12-10): brug, kennis per vraag, tussentijds onthouden, waakhond en budget, leerbudget, skillwinkel en
+leerlus (klasse A), curator, skill-adopter, specialisten op voorstel (klasse B), profielkaart, ochtendbriefing, avondvraag,
+`vor brain-reset`, beheerpagina met "Leren", `zoek_gesprek` en `zoek_skill`.
+
+Open, met de eigenaar nodig:
+1. **Testen in de praktijk:** een week gewoon gebruiken. Let op: de leerlus maakt pas een skill als er lessen of correcties zijn; de
+   melding komt na 07:00 via de waakhond. Het leerbudget (nu 5 punten per week) wordt ook door het eigen gebruik van de eigenaar
+   en van Claude Code zelf opgesoupeerd; verhoog `budget.leren_per_week` als het leren te vaak wacht.
+2. **Productiestart:** `vor brain-reset --bevestig wis-alles` (met back-up) als de testgegevens weg moeten; back-up van de LXC
+   (runbook stap 9, akkoord van de eigenaar nodig).
+3. **Toetsvragen uitbreiden** (nu 12, vooral feiten): de rem van de leerlus is zo goed als deze vragen; voeg vragen toe over
+   werkwijze en toon.
+4. **Fase 4 (overal):** remote `vor-mcp` achter nginx met OAuth, kaderfilter en connectors: vraagt een domein, certificaat en keuzes
+   van de eigenaar. **Mail (F-40) en patronen (F-39):** vraagt toegang tot de mailbox. **Copilot (fase 5):** akkoord over de tenant.
+5. Later, op verzoek: `plan_taak` (eigen geplande taken), migraties voor `vor.yaml` (F-37), Windows via WSL2 (F-36), Azure (F-38),
+   embeddings (F-18), Obsidian (F-19), kennisgraaf (F-25).
 
 ## Te testen met de eigenaar
 
