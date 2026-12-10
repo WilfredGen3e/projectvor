@@ -202,6 +202,8 @@ Deels:
 - F-36: WSL2 niet getest.
 
 Niet nagekeken: netwerkafscherming van de container (N-02).
+- 2026-12-10 — Website op GitHub Pages (`site/`, workflow `pages.yml`): Nederlandstalig, eigen SVG-platen, lettertypen van
+  Google Fonts. Wijzigt een functie die op de site staat, werk dan ook `site/index.html` bij.
 
 ## Volgende stappen
 

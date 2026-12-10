@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vör · een tweede brein dat je leert kennen</title>
+<meta name="description" content="Zelflerende persoonlijke assistent op je eigen server, gebouwd op Claude Code. Geheugen in gewone tekstbestanden, bereikbaar via Telegram en je terminal.">
+<meta property="og:title" content="Vör · een tweede brein dat je leert kennen">
+<meta property="og:description" content="Zelflerende persoonlijke assistent op je eigen server, gebouwd op Claude Code.">
+<link rel="icon" href="art/oog.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--nacht:#15142b;--diep:#1c1b36;--blauw:#2320c9;--licht:#8f8cff;--inkt:#e9e6f5;--dof:#aaa7c4;--lijn:rgba(233,230,245,.16);
+  --kop:'Oswald','Avenir Next Condensed','Bahnschrift Condensed',sans-serif;--tekst:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--nacht);color:var(--inkt);font:400 16px/1.65 var(--tekst);overflow-x:hidden}
+a{color:inherit}
+.vak{width:min(1160px,100% - 48px);margin:0 auto}
+header{position:sticky;top:0;z-index:10;background:rgba(21,20,43,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--lijn)}
+header .vak{display:flex;align-items:center;justify-content:space-between;height:68px;gap:16px}
+.merk{font:500 28px/1 var(--kop);letter-spacing:.16em;text-decoration:none}
+nav{display:flex;gap:30px;font:400 13px var(--kop);letter-spacing:.14em;text-transform:uppercase}
+nav a{text-decoration:none;color:var(--dof)} nav a:hover{color:var(--inkt)}
+.knop{display:inline-block;background:var(--inkt);color:var(--blauw);font:600 15px var(--tekst);text-decoration:none;padding:13px 24px;border-radius:5px;border:1px solid var(--inkt)}
+.knop:hover{background:#fff}
+.knop.leeg{background:transparent;color:var(--inkt);border-color:var(--lijn)} .knop.leeg:hover{border-color:var(--inkt)}
+header .knop{font:500 12px var(--kop);letter-spacing:.14em;text-transform:uppercase;padding:9px 16px;background:var(--blauw);border-color:var(--blauw);color:#fff}
+
+.held{position:relative;min-height:min(880px,calc(100vh - 68px));display:flex;align-items:center;text-align:center;padding:64px 0;overflow:hidden}
+.held::before{content:"";position:absolute;inset:0;background:url(art/krans.svg) center/cover no-repeat;animation:adem 14s ease-in-out infinite}
+.held::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 52% 56% at 50% 52%,var(--nacht) 38%,transparent 100%)}
+.held .vak{position:relative;z-index:1}
+@keyframes adem{50%{transform:scale(1.045)}}
+.oog{width:min(300px,60vw);display:block;margin:0 auto 20px}
+h1{font:300 clamp(46px,8.4vw,108px)/1.02 var(--kop);letter-spacing:-.005em;text-wrap:balance}
+.held p{max-width:600px;margin:24px auto 0;color:var(--dof);font-size:18px}
+.acties{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:34px}
+
+.regel{display:flex;align-items:center;gap:12px;background:#0f0e22;border:1px solid var(--lijn);border-radius:8px;padding:14px 14px 14px 18px;font:400 13.5px/1.5 var(--mono);text-align:left}
+.regel code{flex:1;min-width:0;overflow-wrap:anywhere;font-family:inherit}
+.regel code::before{content:"$ ";color:var(--licht)}
+.kopieer{flex:none;font:500 12px var(--tekst);color:var(--inkt);background:var(--diep);border:1px solid var(--lijn);border-radius:5px;padding:7px 12px;cursor:pointer}
+.held .regel{max-width:760px;margin:26px auto 0}
+
+section{padding:110px 0;border-top:1px solid var(--lijn)}
+.label{font:500 12px var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--licht);margin-bottom:18px}
+h2{font:300 clamp(36px,5vw,62px)/1.08 var(--kop);text-wrap:balance}
+.intro{max-width:620px;color:var(--dof);margin-top:18px}
+
+.twee{display:grid;grid-template-columns:1fr 1.05fr;gap:64px;align-items:center}
+.chat{background:var(--diep);border:1px solid var(--lijn);border-radius:14px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.chatkop{display:flex;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--lijn);font:400 13px var(--kop);letter-spacing:.14em;text-transform:uppercase;color:var(--dof)}
+.berichten{padding:22px 18px;display:flex;flex-direction:column;gap:12px;font-size:14.5px;line-height:1.55}
+.b{max-width:84%;padding:11px 15px;border-radius:14px;background:#26244a}
+.b.ik{align-self:flex-end;background:var(--blauw);border-bottom-right-radius:3px}
+.b.vor{align-self:flex-start;border-bottom-left-radius:3px}
+.b small{display:block;margin-top:6px;font:400 11px var(--mono);color:var(--licht)}
+
+.kaarten{display:grid;grid-template-columns:repeat(3,1fr);gap:56px 30px;margin-top:64px}
+.kaart{display:flex;flex-direction:column}
+.kaart h3{font:300 34px/1.15 var(--kop);margin:8px 0 12px}
+.kaart p{color:var(--dof);font-size:14.5px;margin-bottom:22px;flex:1}
+.kaart img{width:100%;display:block;border-radius:6px;aspect-ratio:1}
+.nr{font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--dof)}
+
+.stappen{display:grid;grid-template-columns:repeat(4,1fr);margin-top:56px;border:1px solid var(--lijn);border-radius:10px;overflow:hidden}
+.stappen div{padding:28px 24px;border-right:1px solid var(--lijn)} .stappen div:last-child{border:0}
+.stappen b{display:block;font:400 22px var(--kop);margin-bottom:8px}
+.stappen span{color:var(--dof);font-size:14px}
+
+.blauw{background:var(--blauw);border:0}
+.blauw .label,.blauw .intro{color:#d5d3ff}
+.blauw .regel{margin-top:34px;max-width:820px;background:rgba(10,9,40,.6)}
+.eisen{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.eisen li{font:400 12.5px var(--mono);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:6px 13px}
+ol.na{margin:26px 0 0 20px;color:#e4e2ff;max-width:620px}
+
+.eerlijk{display:grid;grid-template-columns:repeat(2,1fr);gap:30px;margin-top:48px}
+.eerlijk div{border:1px solid var(--lijn);border-radius:10px;padding:28px}
+.eerlijk h3{font:400 24px var(--kop);margin-bottom:12px}
+.eerlijk ul{margin-left:18px;color:var(--dof);font-size:14.5px}
+
+footer{border-top:1px solid var(--lijn);padding:48px 0 64px;color:var(--dof);font-size:13.5px}
+footer .vak{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+footer p{max-width:560px}
+
+@media (max-width:900px){
+  nav{display:none}
+  section{padding:76px 0}
+  .twee,.eerlijk{grid-template-columns:1fr;gap:40px}
+  .kaarten{grid-template-columns:repeat(2,1fr)}
+  .stappen{grid-template-columns:1fr 1fr} .stappen div{border-bottom:1px solid var(--lijn)}
+}
+@media (max-width:600px){ .kaarten,.stappen{grid-template-columns:1fr} .stappen div{border-right:0} }
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;scroll-behavior:auto!important} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="vak">
+    <a class="merk" href="#top">VÖR</a>
+    <nav>
+      <a href="#wat">Wat het doet</a>
+      <a href="#hoe">Hoe het werkt</a>
+      <a href="#installeren">Installeren</a>
+      <a href="https://github.com/WilfredGen3e/projectvor">GitHub</a>
+    </nav>
+    <a class="knop" href="#installeren">Installeer Vör</a>
+  </div>
+</header>
+
+<main id="top">
+
+<div class="held">
+  <div class="vak">
+    <img class="oog" src="art/oog.svg" alt="">
+    <h1>Een tweede brein dat je leert kennen</h1>
+    <p>Vör is een persoonlijke assistent op je eigen server, gebouwd op Claude Code. Vör onthoudt wat ertoe doet, ordent het ’s nachts en leert van wat goed werkte.</p>
+    <div class="regel">
+      <code>curl -fsSL https://github.com/WilfredGen3e/projectvor/releases/latest/download/get-vor.sh | sudo bash</code>
+      <button class="kopieer" type="button">Kopieer</button>
+    </div>
+    <div class="acties">
+      <a class="knop" href="#installeren">Zo begin je</a>
+      <a class="knop leeg" href="https://github.com/WilfredGen3e/projectvor">Bekijk de code</a>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="vak twee">
+    <div>
+      <div class="label">// gewoon praten</div>
+      <h2>Vertel het één keer</h2>
+      <p class="intro">Stuur een bericht in Telegram of typ <code>vor</code> in je terminal. Vör zoekt zelf in het geheugen, zegt hoe zeker iets is en vraagt door als iets botst met wat er al stond.</p>
+    </div>
+    <div class="chat" role="img" aria-label="Voorbeeldgesprek met Vör">
+      <div class="chatkop"><span>Vör</span><span>voorbeeld</span></div>
+      <div class="berichten">
+        <div class="b ik">Onthoud: de cv-ketel krijgt elk jaar in oktober onderhoud.</div>
+        <div class="b vor">Genoteerd.<small>kennis · gezin · door jou gezegd</small></div>
+        <div class="b ik">Herinner me op 1 oktober om 9 uur om te bellen.</div>
+        <div class="b vor">Doe ik: donderdag 1 oktober om 09:00.</div>
+        <div class="b ik">Wanneer was dat onderhoud ook alweer?</div>
+        <div class="b vor">Elk jaar in oktober. Je herinnering staat op 1 oktober.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="wat">
+  <div class="vak">
+    <div class="label">// wat het doet</div>
+    <h2>Meer dan een chatvenster</h2>
+    <div class="kaarten">
+      <article class="kaart">
+        <div class="nr">01 · Onthouden</div>
+        <h3>Geheugen van jou</h3>
+        <p>Gewone tekstbestanden in git op je eigen machine. Elke notitie heeft een bron, een zekerheid en een kader. Tegenspraak wordt voorgelegd, niet stil overschreven.</p>
+        <img src="art/onthouden.svg" alt="" loading="lazy">
+      </article>
+      <article class="kaart">
+        <div class="nr">02 · Leren</div>
+        <h3>Eigen vaardigheden</h3>
+        <p>Wat goed werkte, legt Vör vast als skill, eerst op proef. Gaan de antwoorden op je toetsvragen erop achteruit, dan wordt die automatisch teruggedraaid.</p>
+        <img src="art/leren.svg" alt="" loading="lazy">
+      </article>
+      <article class="kaart">
+        <div class="nr">03 · Bereikbaar</div>
+        <h3>Telegram en terminal</h3>
+        <p>Eén Vör, hetzelfde geheugen. Gezinsleden of groepen krijgen een eigen profiel en zien alleen de kaders die jij vrijgeeft.</p>
+        <img src="art/bereikbaar.svg" alt="" loading="lazy">
+      </article>
+      <article class="kaart">
+        <div class="nr">04 · Nachtwerk</div>
+        <h3>Ordent terwijl je slaapt</h3>
+        <p>Inbox verwerken, dubbelen samenvoegen, oud nieuws archiveren. Alleen als je abonnement daar die dag ruimte voor heeft.</p>
+        <img src="art/nacht.svg" alt="" loading="lazy">
+      </article>
+      <article class="kaart">
+        <div class="nr">05 · Herinneren</div>
+        <h3>Op het juiste moment</h3>
+        <p>Eenmalig, dagelijks of wekelijks, plus een ochtendbriefing en een avondvraag. Afleveren doet gewone code en kost geen tokens.</p>
+        <img src="art/herinneren.svg" alt="" loading="lazy">
+      </article>
+      <article class="kaart">
+        <div class="nr">06 · Grenzen</div>
+        <h3>Jij blijft de baas</h3>
+        <p>De grenzen staan in code, niet in een verzoek aan het model. Vör verandert de eigen rechten niet, en een vaardigheid die meer mag dan lezen vraagt jouw akkoord.</p>
+        <img src="art/grenzen.svg" alt="" loading="lazy">
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="hoe">
+  <div class="vak">
+    <div class="label">// hoe het werkt</div>
+    <h2>Eenvoudig van binnen</h2>
+    <p class="intro">Geen Docker, geen vectordatabase, geen extra diensten. Een kleine Python-server, een zoekindex in SQLite, een paar systemd-timers en Claude Code.</p>
+    <div class="stappen">
+      <div><b>Jij vraagt</b><span>Via Telegram of de terminal.</span></div>
+      <div><b>Vör zoekt</b><span>Alleen in wat jouw profiel mag zien, en neemt alleen mee wat nodig is.</span></div>
+      <div><b>Claude antwoordt</b><span>Met je eigen Claude-abonnement; er komt geen aparte rekening bij.</span></div>
+      <div><b>’s Nachts</b><span>Ordenen, leren en jou vertellen wat er veranderd is.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="installeren" class="blauw">
+  <div class="vak">
+    <div class="label">// installeren</div>
+    <h2>Eén regel, op je eigen machine</h2>
+    <p class="intro">Het script controleert eerst alles. Ontbreekt er iets, dan zegt het wat en verandert het niets.</p>
+    <ul class="eisen">
+      <li>Linux met systemd (LXC, VM of WSL2)</li>
+      <li>Python 3.11+</li>
+      <li>git en curl</li>
+      <li>Claude-abonnement en Claude Code</li>
+    </ul>
+    <div class="regel">
+      <code>curl -fsSL https://github.com/WilfredGen3e/projectvor/releases/latest/download/get-vor.sh | sudo bash</code>
+      <button class="kopieer" type="button">Kopieer</button>
+    </div>
+    <ol class="na">
+      <li>De wizard vraagt je naam, taal en of je Telegram wilt.</li>
+      <li>Log één keer in bij Claude; het script zegt hoe.</li>
+      <li>Typ <code>vor praat</code> of stuur je bot een bericht.</li>
+    </ol>
+    <div class="acties" style="justify-content:flex-start">
+      <a class="knop" href="https://github.com/WilfredGen3e/projectvor#installeren">Eerst het script lezen en controleren</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="vak">
+    <div class="label">// goed om te weten</div>
+    <h2>Eerlijk is eerlijk</h2>
+    <div class="eerlijk">
+      <div>
+        <h3>Waar je gegevens heen gaan</h3>
+        <ul>
+          <li>Je geheugen staat op je eigen machine.</li>
+          <li>Wat nodig is om te antwoorden, gaat naar Claude van Anthropic.</li>
+          <li>Gebruik je Telegram, dan lopen die berichten via Telegram.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Wat er nog niet is</h3>
+        <ul>
+          <li>Bereikbaar buiten je eigen netwerk (behalve via Telegram).</li>
+          <li>Een koppeling met je mail.</li>
+          <li>Het project is jong en gebouwd voor eigen gebruik.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="vak">
+    <p>Vör is in de Noorse mythologie de godin voor wie niets verborgen blijft: ze wil alles te weten komen.</p>
+    <p>Een persoonlijk project, niet verbonden aan Anthropic. Claude is een merk van Anthropic. <a href="https://github.com/WilfredGen3e/projectvor">Code op GitHub</a>.</p>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll('.kopieer').forEach(function (knop) {
+  knop.addEventListener('click', function () {
+    var tekst = knop.parentElement.querySelector('code').textContent;
+    navigator.clipboard.writeText(tekst).then(function () { knop.textContent = 'Gekopieerd'; },
+      function () { knop.textContent = 'Selecteer en kopieer'; });
+    setTimeout(function () { knop.textContent = 'Kopieer'; }, 2000);
+  });
+});
+</script>
+</body>
+</html>
