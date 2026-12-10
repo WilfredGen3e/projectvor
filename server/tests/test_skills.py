@@ -123,3 +123,16 @@ def test_sync_laat_andermans_skills_met_rust(inst, tmp_path):
     maak(inst)
     skills.archiveer(inst, "afspraken", "test")
     assert vreemd.exists() and not (tmp_path / "runtime/.claude/skills/afspraken").exists()
+
+
+def test_gebruik_van_de_mod_wordt_geteld_en_opgeruimd(inst, tmp_path):
+    maak(inst)
+    staat = tmp_path / "staat"
+    for i, naam in enumerate(["afspraken", "afspraken", "vreemde-skill"]):
+        (staat / f"skill-gebruik-{i}-{naam}-x.json").write_text(json.dumps({"skill": naam}))
+    assert skills.verwerk_gebruik(inst) == {"afspraken": 2}
+    assert list(staat.glob("skill-gebruik-*.json")) == []
+    s = skills.lijst(inst)[0]
+    assert s["gebruikt"] == 2 and s["laatst_gebruikt"]
+    assert skills.verval(inst, NU + timedelta(days=15)) == []   # gebruikt: blijft en wordt vast
+    assert skills.lijst(inst)[0]["behouden"] is True

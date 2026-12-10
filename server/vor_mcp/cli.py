@@ -513,6 +513,8 @@ def cmd_skill(args: argparse.Namespace) -> int:
         elif args.actie == "archiveer":
             skills.archiveer(inst, args.naam, args.reden or "op verzoek")
             print(f"✓ {args.naam} naar het archief")
+        elif args.actie == "gebruik":
+            print("gebruik geteld: " + (", ".join(f"{k} +{v}" for k, v in skills.verwerk_gebruik(inst).items()) or "niets nieuws"))
         elif args.actie == "verval":
             weg = skills.verval(inst)
             print("naar het archief: " + (", ".join(weg) if weg else "niets"))
@@ -714,7 +716,7 @@ def main(argv: list[str] | None = None) -> int:
     le = sub.add_parser("leer", help="de nachtelijke leerlus: een skill van klasse A, met toets, budget en terugdraaien")
     le.set_defaults(func=cmd_leer)
     sk = sub.add_parser("skill", help="skills die Vör zelf maakt (klasse A) en hun concepten")
-    sk.add_argument("actie", choices=["lijst", "maak", "goedkeur", "behoud", "archiveer", "verval", "terugdraai", "sync"])
+    sk.add_argument("actie", choices=["lijst", "maak", "goedkeur", "behoud", "archiveer", "verval", "gebruik", "terugdraai", "sync"])
     sk.add_argument("naam", nargs="?")
     sk.add_argument("--beschrijving", help="bij maak: wanneer moet deze skill gebruikt worden")
     sk.add_argument("--bewijs", action="append", help="bij maak: gesprek, les of correctie waaruit de skill volgt (herhaalbaar)")
