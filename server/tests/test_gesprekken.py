@@ -48,7 +48,7 @@ def test_toetsvragen_komen_niet_in_de_zoekresultaten(tmp_path):
 
     regels = [
         {"type": "user", "timestamp": "2026-12-10T10:00:00Z", "message": {"content": "[toets · toets · privé]\nwat is de hondennaam"}},
-        {"type": "user", "timestamp": "2026-12-10T11:00:00Z", "message": {"content": "[telegram · Stef · privé]\nde hondennaam is veranderd"}},
+        {"type": "user", "timestamp": "2026-12-10T11:00:00Z", "message": {"content": "[telegram · Anna · privé]\nde hondennaam is veranderd"}},
     ]
     (tmp_path / "s1.jsonl").write_text("\n".join(json.dumps(r) for r in regels))
     r = gesprekken.zoek("hondennaam", map_=tmp_path)

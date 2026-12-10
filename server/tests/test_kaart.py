@@ -10,7 +10,7 @@ from vor_mcp.geheugen import Geheugen, nieuwe_brain_voor_test
 
 REPO = Path(__file__).resolve().parents[2]
 NU = datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc)
-TEKST = "Stef woont met zijn gezin, werkt aan een persoonlijke assistent en houdt van hardlopen op dinsdag."
+TEKST = "Anna woont met zijn gezin, werkt aan een persoonlijke assistent en houdt van hardlopen op dinsdag."
 
 
 @pytest.fixture

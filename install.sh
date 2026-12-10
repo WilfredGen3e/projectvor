@@ -33,5 +33,7 @@ case ":$PATH:" in
   *) echo "Let op: $BIN staat niet in je PATH. Voeg toe aan ~/.bashrc:  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
 esac
 
+[[ -n "${VOR_GEEN_WIZARD:-}" ]] && exit 0   # het installatiescript (get-vor.sh) start de wizard zelf
+
 echo "Geïnstalleerd. De wizard start nu."
 exec "$BIN/vor" setup "$@"

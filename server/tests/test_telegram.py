@@ -10,7 +10,7 @@ from test_brug import GEZIN, OWNER, Klok, NepUitvoerder, opzet  # noqa: F401  (o
 
 from vor_mcp.telegram import (OUD_NA_SECONDEN, TelegramApi, TelegramBrug, TelegramFout, naar_bericht, opsplitsen)
 
-BOT, BOT_ID = "vor_thuis_bot", 999
+BOT, BOT_ID = "vor_test_bot", 999
 TOKEN = "123456789:AAH-geheim-token-geheim-token-geheim-xx"
 
 
