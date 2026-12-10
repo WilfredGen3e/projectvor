@@ -87,8 +87,10 @@ stel_in() {
     zeg "✓ bestaande instellingen toegepast"
   elif [[ -z "${VOR_NIET_INTERACTIEF:-}" ]] && { : </dev/tty; } 2>/dev/null; then
     als_vor "vor setup" </dev/tty || zeg "! De wizard is niet afgerond; draai later als $GEBRUIKER: vor setup"
+  elif [[ -n "${VOR_NAAM:-}" ]]; then   # zonder vragen, bijvoorbeeld in een script
+    als_vor "vor setup --non-interactive --naam $(printf '%q' "$VOR_NAAM")" || zeg "! Instellen is mislukt"
   else
-    als_vor "vor setup --non-interactive" || zeg "! Instellen is niet afgerond; draai als $GEBRUIKER: vor setup"
+    zeg "! Geen toetsenbord om vragen te stellen (zet eventueel VOR_NAAM)."
   fi
 }
 
@@ -112,6 +114,11 @@ main() {
   maak_gebruiker_en_mappen
   haal_op
   stel_in
+  if [[ ! -f "$MAP/vor.yaml" ]]; then
+    zeg ""
+    zeg "Nog niet klaar: Vör is niet ingesteld. Draai als $GEBRUIKER  vor setup  en daarna dit script nog een keer."
+    exit 1
+  fi
   zet_diensten_aan
   zeg ""
   zeg "Klaar. Nog zelf doen:"
