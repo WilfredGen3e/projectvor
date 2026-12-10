@@ -561,7 +561,7 @@ class Geheugen:
                 if any(r.get("soort") == "weerspreekt" for r in naar_weg):
                     n.relaties = [r for r in n.relaties if not (r.get("soort") == "weerspreekt" and r.get("doel") in weg)]
                     veranderd.add(n.id)
-                if any(r.get("soort") not in ("weerspreekt", "genoemd_in") for r in naar_weg):
+                if n.type != "dagboek" and any(r.get("soort") not in ("weerspreekt", "genoemd_in") for r in naar_weg):
                     verwijzers.append({"id": n.id, "titel": n.titel})
             nog_in_conflict = set()
             for n in levend.values():

@@ -173,6 +173,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-10 — Specialisten op voorstel (F-41, klasse B): `vor specialist voorstel` (vaste toollijst, geen Bash of schrijven, model
   haiku/sonnet, max 5 voorstellen) → concept; activeren alleen met `/agent-goedkeur <naam>` van de eigenaar (brug, code), ook
   `/agents` en `/agent-archiveer`; voorstellen verlopen na 14 dagen naar het archief.
+- 2026-12-10 — Opgeruimd: de oude `vor-agent.service` (Channels-plugin) is uit de repo, `vor check` verwacht de brug en de timers,
+  de runbook (stap 8) en de wizard gebruiken `vor units`; `vergeet` noemt het dagboek niet meer als verwijzer. Leerbudget op de
+  LXC tijdelijk 15 (rond 17-12-2026 terug naar 5).
 
 ## Volgende stappen
 

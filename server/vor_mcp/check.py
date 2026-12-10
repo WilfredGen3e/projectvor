@@ -149,18 +149,19 @@ def controles(config_pad: Path, *, diep: bool = False, repo: Path | None = None)
         def actief(unit: str) -> bool:
             return subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True).stdout.strip() == "active"
 
-        brug, agent = actief("vor-brug.service"), actief("vor-agent.service")
-        if brug and agent:
-            uit.append(Controle("telegram", FOUT, "vor-brug en vor-agent lezen dezelfde bot; er mag er maar één draaien",
+        if actief("vor-agent.service"):   # de oude plugin-agent van vóór de brug (ADR 0007)
+            uit.append(Controle("telegram", FOUT, "de oude vor-agent draait nog en leest dezelfde bot als de brug",
                                 "sudo systemctl disable --now vor-agent.service"))
-        # De brug vervangt de plugin-agent; zonder de brug blijft de agent het verwachte kanaal.
-        for unit in ("vor-brug.service" if brug else "vor-agent.service", "vor-slaapfase.timer"):
+        verwacht = ["vor-slaapfase.timer", "vor-waak.timer"]
+        if inst["proactief"]["telegram"]:
+            verwacht = ["vor-brug.service", *verwacht, "vor-briefing.timer", "vor-avondvraag.timer"]
+        for unit in verwacht:
             r = subprocess.run(["systemctl", "is-active", unit], capture_output=True, text=True)
             if r.stdout.strip() == "active":
                 uit.append(Controle(unit, OK))
             else:
                 uit.append(Controle(unit, WAARSCHUWING, f"niet actief ({r.stdout.strip() or 'onbekend'})",
-                                    f"sudo systemctl enable --now {unit}"))
+                                    f"vor units && sudo systemctl enable --now {unit}"))
     else:
         uit.append(Controle("services", OVERGESLAGEN, "geen systemd op dit systeem"))
     return uit

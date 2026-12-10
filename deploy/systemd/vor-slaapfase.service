@@ -11,7 +11,5 @@ Environment=ENABLE_CLAUDEAI_MCP_SERVERS=false
 EnvironmentFile=/etc/vor/vor.env
 Environment=VOR_BRAIN=/srv/vor-brain
 ExecStart=/home/vor/.local/bin/vor-nacht
-# Na de slaapfase de agent schoon herstarten, zodat de context niet blijft groeien.
-ExecStartPost=+/bin/systemctl try-restart vor-agent.service
 TimeoutStartSec=45min
 MemoryMax=800M
