@@ -68,6 +68,8 @@ def test_slechtere_toets_draait_de_skill_automatisch_terug(inst, monkeypatch):
     uit = nep.loop()
     assert "teruggedraaid (4/4 → 3/4)" in uit
     assert skills.lijst(inst) == []
+    with pytest.raises(skills.SkillFout, match="eerder afgewezen"):   # de volgende nacht niet opnieuw
+        nep.leraar()
     assert any("teruggedraaid" in t for t in leer.wachtend(inst["paden"]["staat"]).values())
 
 

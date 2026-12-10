@@ -163,8 +163,12 @@ def leerlus(inst: dict, *, draai_toets, oordelaar, leraar, curator=None, nu: dat
     g_voor, n_voor = goed(voor)
     g_na, n_na = goed({"vragen": na_rijen})
     if n_na and g_na < g_voor:
+        # bewaar het bewijs vóór het terugdraaien: daarna bestaan nieuwe skills niet meer
+        bewijs = {s["naam"]: s.get("bewijs", []) for s in skills.lijst(inst) if s["naam"] in namen}
         for _ in wijzigingen:
             skills.terugdraaien(inst)
+        for naam in namen:
+            skills.onthoud_geweigerd(inst, naam, bewijs.get(naam, []), "de toets werd slechter", nu)
         meld(staat, f"Ik wijzigde {wat}, maar de toets werd slechter ({g_voor}/{n_voor} → {g_na}/{n_na}). "
                     "Ik heb het teruggedraaid.", nu)
         return zeg(f"leren: {wat} teruggedraaid ({g_voor}/{n_voor} → {g_na}/{n_na})")
