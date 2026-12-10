@@ -26,6 +26,12 @@ kaders:                        # onderwerpsgebieden van je geheugen
 
 kennis_per_vraag: true         # bij elk bericht zoekt een hook het passende geheugen en geeft dat mee (kort, vaste grens)
 
+budget:                        # het verbruik van je abonnement (de mod vor-meter meet het, zie `vor check`)
+  melden_vanaf: 80             # Telegram-bericht als een limiet dit percentage haalt
+  achtergrond_stopt_bij:       # slaapfase en leren starten niet boven dit percentage; jouw gesprekken nooit afgekapt
+    zevendaags: 70
+    vijfuurs: 80
+
 proactief:
   telegram: false              # pas aan als je een bot-token hebt (vor setup vraagt erom)
   briefing: "07:00"            # tijden altijd tussen aanhalingstekens

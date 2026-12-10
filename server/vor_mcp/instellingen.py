@@ -33,6 +33,12 @@ STANDAARD: dict = {
     "kaders": ["gezin", "homelab", "huis_sport_hobby"],
     # F-31: bij elk bericht zoekt een hook het passende geheugen op en geeft dat mee (kort, met vaste grens).
     "kennis_per_vraag": True,
+    # Het verbruik van het abonnement (de mod vor-meter meet het). Gesprekken met de eigenaar worden nooit afgekapt;
+    # achtergrondwerk (slaapfase, leren) start niet boven `achtergrond_stopt_bij`. `melden_vanaf`: Telegram-bericht.
+    "budget": {
+        "melden_vanaf": 80,
+        "achtergrond_stopt_bij": {"zevendaags": 70, "vijfuurs": 80},
+    },
     "proactief": {
         "telegram": False,
         "briefing": "07:00",
@@ -127,6 +133,20 @@ def controleer(inst: dict) -> list[str]:
 
     if not isinstance(inst.get("kennis_per_vraag"), bool):
         fouten.append("kennis_per_vraag: moet true of false zijn")
+
+    budget = inst.get("budget")
+
+    def _procent(w) -> bool:
+        return isinstance(w, (int, float)) and not isinstance(w, bool) and 1 <= w <= 100
+
+    if not isinstance(budget, dict) or not _procent(budget.get("melden_vanaf")):
+        fouten.append("budget.melden_vanaf: een percentage tussen 1 en 100")
+    else:
+        stop = budget.get("achtergrond_stopt_bij")
+        if not isinstance(stop, dict) or set(stop) - {"zevendaags", "vijfuurs"} or not all(_procent(v) for v in stop.values()):
+            fouten.append("budget.achtergrond_stopt_bij: zevendaags en/of vijfuurs, elk een percentage tussen 1 en 100")
+        if set(budget) - {"melden_vanaf", "achtergrond_stopt_bij"}:
+            fouten.append("budget: onbekende sleutel(s)")
 
     pro = inst.get("proactief") or {}
     if not isinstance(pro.get("telegram"), bool):

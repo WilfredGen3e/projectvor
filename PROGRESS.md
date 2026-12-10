@@ -120,6 +120,11 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   `CLAUDE_CODE_PLUGIN_DIRS` (vijfuurs 13%, zevendaags 38%). `vor apply` zet hem in `<runtime>/mods/`; de brug, `vor toets` en
   `vor-nacht` laden hem; `vor check` toont de percentages en waarschuwt vanaf 80%. Dit is de grondslag voor het
   verbruiksboek (N-12) en de waakhond; het budget en de meldingen zelf zijn nog niet gebouwd.
+- 2026-12-10 — Waakhond en budget (ADR 0009, F-44, N-12): `vor waak` (systemd-timer elk kwartier, geen tokens) meldt via
+  Telegram een limiet vanaf 80%, een niet draaiende brug of een mislukte slaapfase, één keer per verandering en nooit als
+  afgeboekt wat door stilte of daglimiet niet is verstuurd (`vor-melding` geeft nu exit 75). `vor waak --mag-achtergrond`
+  houdt de archivaris in `vor-nacht` tegen boven 70% zevendaags of 80% vijfuurs; de werklijst blijft staan. `budget` in
+  `vor.yaml`. `vor update` herstart de brug (`vor units --herstart-brug`) en een nieuwe timer gaat vanzelf aan.
 
 ## Volgende stappen
 

@@ -204,6 +204,7 @@ def test_vor_nacht_roept_archivaris_alleen_aan_bij_werk(tmp_path):
     (nep / "vor").write_text(
         f"#!/usr/bin/env bash\necho \"vor $*\" >> {log}\n"
         "if [[ $1 == slaapfase ]]; then echo \"$VOR_NEP_WERK\"; fi\n"
+        "if [[ $1 == waak && ${VOR_NEP_MAG:-ja} == nee ]]; then echo 'zevendaags 75%'; exit 1; fi\n"
     )
     (nep / "claude").write_text(f"#!/usr/bin/env bash\necho \"claude $1 $2 $3\" >> {log}\n")
     for f in nep.iterdir():
@@ -224,7 +225,16 @@ def test_vor_nacht_roept_archivaris_alleen_aan_bij_werk(tmp_path):
     r = subprocess.run([REPO / "scripts" / "vor-nacht"], env={**omgeving, "VOR_NEP_WERK": werk})
     assert r.returncode == 0
     assert log.read_text().splitlines() == [
-        "vor slaapfase --json", "claude -p --model haiku", "vor update --controleer", "vor export", "vor beheer"]
+        "vor slaapfase --json", "vor waak --mag-achtergrond", "claude -p --model haiku", "vor update --controleer",
+        "vor export", "vor beheer"]
+
+    # Boven de budgetgrens slaat de nacht de archivaris over; de rest (export, beheerpagina) gaat gewoon door.
+    log.unlink()
+    r = subprocess.run([REPO / "scripts" / "vor-nacht"], env={**omgeving, "VOR_NEP_WERK": werk, "VOR_NEP_MAG": "nee"},
+                       capture_output=True, text=True)
+    assert r.returncode == 0 and "archivaris overgeslagen: zevendaags 75%" in r.stdout
+    assert log.read_text().splitlines() == [
+        "vor slaapfase --json", "vor waak --mag-achtergrond", "vor update --controleer", "vor export", "vor beheer"]
 
 
 def test_beheerpagina_toont_update(g, tmp_path, monkeypatch):
