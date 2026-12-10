@@ -130,6 +130,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   bewijs, proefperiode 14 dagen, automatisch terugdraaien via `vor toets`, leerbudget in procentpunten per week, noodknop),
   de curator verbetert ook (F-33), fasering en succescriteria. Besluit van de eigenaar: klasse A mag zonder voorafgaand
   akkoord, met melding achteraf. Nog niet gebouwd; F-42 en F-45 krijgen een ADR vóór de bouw.
+- 2026-12-10 — Leerbudget (F-46 punt 5): `vor leerbudget [toon|start|stop|mag]` boekt het verschil van de zevendaagse meter
+  rond een taak in `<staat>/leerbudget.jsonl`; `budget.leren_per_week` (standaard 5 punten per 7 dagen) begrenst soort
+  `leren`; de archivaris in `vor-nacht` wordt als `onderhoud` geboekt (inzicht, telt niet mee). Onbekende meting telt 0.
 
 ## Volgende stappen
 

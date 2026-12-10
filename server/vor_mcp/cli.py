@@ -471,6 +471,25 @@ def cmd_waak(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_leerbudget(args: argparse.Namespace) -> int:
+    from . import leerbudget
+
+    inst = instellingen.laad(_config_pad(args))
+    staat = inst["paden"]["staat"]
+    if args.actie == "start":
+        leerbudget.start(staat, args.taak or "onbekend", args.soort)
+    elif args.actie == "stop":
+        r = leerbudget.stop(staat)
+        print("niets liep" if r is None else f"geboekt: {r['taak']} {'onbekend' if r['punten'] is None else str(r['punten']) + ' punten'}")
+    elif args.actie == "mag":
+        mag, reden = leerbudget.mag_leren(inst)
+        print(reden)
+        return 0 if mag else 1
+    else:
+        print(leerbudget.overzicht(inst))
+    return 0
+
+
 def cmd_toets(args: argparse.Namespace) -> int:
     from . import toets, update
     from .brug import ClaudeUitvoerder
@@ -647,6 +666,11 @@ def main(argv: list[str] | None = None) -> int:
     wk.add_argument("--mag-achtergrond", action="store_true",
                     help="mag achtergrondwerk nu starten? exit 0 ja, 1 nee (voor vor-nacht)")
     wk.set_defaults(func=cmd_waak)
+    lb = sub.add_parser("leerbudget", help="procentpunten van de zevendaagse limiet die het leren deze week kostte")
+    lb.add_argument("actie", nargs="?", choices=["toon", "start", "stop", "mag"], default="toon")
+    lb.add_argument("--taak", help="naam van de taak (bij start)")
+    lb.add_argument("--soort", choices=["leren", "onderhoud"], default="leren")
+    lb.set_defaults(func=cmd_leerbudget)
     t = sub.add_parser("toets", help="het geheugen meten met eigen vragen (nulmeting)")
     t.add_argument("actie", choices=["nieuw", "lijst", "zoek", "draai", "uitslag"],
                    help="nieuw: voorbeeldbestand; lijst: de vragen; zoek: alleen het zoeken meten (zonder model); "

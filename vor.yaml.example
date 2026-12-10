@@ -28,6 +28,7 @@ kennis_per_vraag: true         # bij elk bericht zoekt een hook het passende geh
 
 budget:                        # het verbruik van je abonnement (de mod vor-meter meet het, zie `vor check`)
   melden_vanaf: 80             # Telegram-bericht als een limiet dit percentage haalt
+  leren_per_week: 5            # procentpunten van de zevendaagse limiet die het leren per week mag kosten
   achtergrond_stopt_bij:       # slaapfase en leren starten niet boven dit percentage; jouw gesprekken nooit afgekapt
     zevendaags: 70
     vijfuurs: 80
