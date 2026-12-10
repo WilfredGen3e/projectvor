@@ -2,6 +2,32 @@
 
 Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurde, en wat we voortaan doen.
 
+## 2026-12-10
+
+- **Een zoek-en-vervang in een script die niets vindt, faalt stil.** Vijf lessen van vandaag stonden in geen enkel bestand: het
+  eerste script vergat op te slaan, de latere vervingen een kop die er dus niet was, en het bericht en de PR zeiden wel dat de
+  les was toegevoegd. Voortaan: bij elke vervanging eerst `assert oud in tekst`, en na het schrijven met `git diff --stat`
+  nakijken dat elk genoemd bestand echt is gewijzigd.
+- **Een vervangen onderdeel blijft aan staan tot je het uitzet.** De oude Telegram-plugin (van vóór de brug) stond op de LXC nog
+  aan op gebruikersniveau. Alleen de brug zette hem per aanroep uit; toets, leerlus, archivaris en handmatige sessies laadden
+  hem en konden dezelfde bot gaan lezen. Nu staat hij uit in de werkmap-instellingen en op de LXC. Bij een vervanging: ook het
+  oude uitschakelen en op de echte machine nakijken (`claude plugin list`). Gesynchroniseerde plugins van claude.ai laden ook
+  mee en kosten context in elke sessie.
+- **Wat van buiten komt, kan een snelkoppeling zijn.** De skill-adopter las `SKILL.md` uit een gekloonde repo; een symlink had
+  naar het geheimenbestand kunnen wijzen. Bij alles van elders: geen symlinks, bij een geheim weigeren, nooit tools vooraf
+  goedkeuren buiten lezen, en namen uit een chat of van het model valideren voordat ze een pad worden.
+- **Een automatische rem zonder geheugen draait rondjes.** Na het terugdraaien zou de leraar de volgende nacht dezelfde skill
+  maken en weer toetsen. Gevonden door de lus met dummygegevens in een wegwerpomgeving te draaien (`VOR_CONFIG` naar een eigen
+  brain, staat en runtime), niet door tests met nepdelen. Een nieuwe lus eerst een keer echt draaien met dummydata.
+- **De meter-mod schrijft altijd naar `/var/lib/vor`.** Wijzigt iemand `paden.staat`, dan tellen limiet en skillgebruik niet meer
+  mee, zonder foutmelding.
+- **Een test die naar de echte staatmap schrijft, wordt vanzelf onbetrouwbaar.** De teller van de herinnering schreef in
+  `~/.local/state/vor/`. Tests zetten de staatmap naar `tmp_path` en zetten nieuwe tellers in de testomgeving uit.
+- **Terugdraaien met `git revert` mag nooit door een handeling van de eigenaar heen.** `terugdraaien` stopt bij de eerste commit
+  die niet van de slaapfase is en breekt een mislukte revert af.
+- **Een bericht dat iets belooft, moet een pad hebben.** Een melding noemde een actie die het model niet mag uitvoeren; nu zijn het
+  commando's van de brug (code, alleen voor de eigenaar).
+
 ## 2026-12-09
 
 - **Een nieuw commando in `pyproject.toml` bestaat nog niet op een bestaande installatie.** `vor update` installeert het

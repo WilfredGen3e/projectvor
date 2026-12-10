@@ -196,7 +196,9 @@ sudo systemctl enable --now vor-brug.service
 ```
 
 Extra chats koppel je met `vor profiel koppel <profiel>` (zie `vor profiel --help`). Had je nog de oude
-`vor-agent.service`: zet hem uit (`sudo systemctl disable --now vor-agent.service`), een bot heeft één lezer.
+`vor-agent.service` of de Telegram-plugin: zet ze uit (`sudo systemctl disable --now vor-agent.service` en
+`claude plugin disable telegram@claude-plugins-official`), een bot heeft één lezer. Kijk met `claude plugin list` of er
+andere plugins meeladen, ook gesynchroniseerde: die kosten context in elke sessie.
 
 **Controle:** `vor check` en `systemctl list-timers 'vor-*'`.
 
