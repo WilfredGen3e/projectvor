@@ -138,6 +138,11 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   code (alleen leestools, bewijs, geen geheim of code, max 2 per 20 uur, max 15 actief, leerbudget, `autonomie` uit/voorstel/
   proef), proefperiode 14 dagen, terugdraaien via git revert. Goedkeuren e.d. staan op deny voor het model. Nog niet: de
   nachtelijke leerlus zelf, gebruiksmeting, klasse B, adopter.
+- 2026-12-10 — Leerlus (F-45/F-46): `vor leer` (in `vor-nacht`, na de archivaris): poorten (autonomie, budget N-12,
+  leerbudget), basislijn uit de laatste beoordeelde toets (≤ 3 dagen) of een nieuwe run, agent `leraar` (Sonnet, alleen
+  lezen + `vor skill maak`), toets opnieuw, bij een lagere score draait code de skill terug (git revert); automatisch
+  oordeel door Haiku zonder tools (JA/NEE). Meldingen staan in een wachtrij en gaan via de waakhond pas na de stille uren.
+  Open: gebruik van skills meten (nu verlopen ze na de proef tenzij behouden), correcties koppelen, klasse B, adopter.
 
 ## Volgende stappen
 

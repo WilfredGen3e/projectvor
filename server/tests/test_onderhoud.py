@@ -218,7 +218,7 @@ def test_vor_nacht_roept_archivaris_alleen_aan_bij_werk(tmp_path):
     r = subprocess.run([REPO / "scripts" / "vor-nacht"], env={**omgeving, "VOR_NEP_WERK": geen_werk})
     assert r.returncode == 0
     assert log.read_text().splitlines() == [
-        "vor slaapfase --json", "vor update --controleer", "vor export", "vor beheer"]
+        "vor slaapfase --json", "vor leer", "vor update --controleer", "vor export", "vor beheer"]
 
     log.unlink()
     werk = json.dumps({"werk": {"inbox": 2, "dubbelen": 0}, "werklijst": {"inbox": [{"bestand": "a.md"}]}})
@@ -226,7 +226,7 @@ def test_vor_nacht_roept_archivaris_alleen_aan_bij_werk(tmp_path):
     assert r.returncode == 0
     assert log.read_text().splitlines() == [
         "vor slaapfase --json", "vor waak --mag-achtergrond", "vor leerbudget start --taak archivaris --soort onderhoud",
-        "claude -p --model haiku", "vor leerbudget stop", "vor update --controleer", "vor export", "vor beheer"]
+        "claude -p --model haiku", "vor leerbudget stop", "vor leer", "vor update --controleer", "vor export", "vor beheer"]
 
     # Boven de budgetgrens slaat de nacht de archivaris over; de rest (export, beheerpagina) gaat gewoon door.
     log.unlink()
@@ -234,7 +234,7 @@ def test_vor_nacht_roept_archivaris_alleen_aan_bij_werk(tmp_path):
                        capture_output=True, text=True)
     assert r.returncode == 0 and "archivaris overgeslagen: zevendaags 75%" in r.stdout
     assert log.read_text().splitlines() == [
-        "vor slaapfase --json", "vor waak --mag-achtergrond", "vor update --controleer", "vor export", "vor beheer"]
+        "vor slaapfase --json", "vor waak --mag-achtergrond", "vor leer", "vor update --controleer", "vor export", "vor beheer"]
 
 
 def test_beheerpagina_toont_update(g, tmp_path, monkeypatch):

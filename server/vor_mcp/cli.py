@@ -527,6 +527,14 @@ def cmd_skill(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_leer(args: argparse.Namespace) -> int:
+    from . import leer
+
+    inst = instellingen.laad(_config_pad(args))
+    leer.draai_echt(inst)
+    return 0
+
+
 def cmd_toets(args: argparse.Namespace) -> int:
     from . import toets, update
     from .brug import ClaudeUitvoerder
@@ -703,6 +711,8 @@ def main(argv: list[str] | None = None) -> int:
     wk.add_argument("--mag-achtergrond", action="store_true",
                     help="mag achtergrondwerk nu starten? exit 0 ja, 1 nee (voor vor-nacht)")
     wk.set_defaults(func=cmd_waak)
+    le = sub.add_parser("leer", help="de nachtelijke leerlus: een skill van klasse A, met toets, budget en terugdraaien")
+    le.set_defaults(func=cmd_leer)
     sk = sub.add_parser("skill", help="skills die Vör zelf maakt (klasse A) en hun concepten")
     sk.add_argument("actie", choices=["lijst", "maak", "goedkeur", "behoud", "archiveer", "verval", "terugdraai", "sync"])
     sk.add_argument("naam", nargs="?")

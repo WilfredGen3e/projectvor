@@ -127,6 +127,9 @@ def waak(inst: dict, *, nu: datetime | None = None, stuur=stuur_telegram, actief
     staat = inst["paden"]["staat"]
     meting = limiet.lees(staat)
     actieve = limiet_signalen(meting, inst["budget"], nu, inst.get("tijdzone", "Europe/Amsterdam")) + dienst_signalen(actief)
+    from . import leer
+
+    actieve += [Signaal(f"leer:{k}", t) for k, t in sorted(leer.wachtend(staat).items())]
     gemeld = lees_staat(staat)
     actieve_sleutels = {s.sleutel for s in actieve}
 
@@ -156,6 +159,8 @@ def waak(inst: dict, *, nu: datetime | None = None, stuur=stuur_telegram, actief
             continue
         if stuur(s.tekst, s.storing):
             gemeld[s.sleutel] = nu.isoformat(timespec="seconds")
+            if s.sleutel.startswith("leer:"):
+                leer.afgehandeld(staat, s.sleutel.split(":", 1)[1])
             print(f"gemeld: {s.tekst}", file=uit)
         else:
             print(f"niet verstuurd (stilte of daglimiet), later opnieuw: {s.tekst}", file=uit)

@@ -32,6 +32,8 @@ elif [[ "$aantal" -gt 0 && -x "$CLAUDE" ]]; then
   "$VOR" leerbudget stop >/dev/null 2>&1 || true   # boekt wat de archivaris van de week kostte (inzicht)
 fi
 
+"$VOR" leer || echo "leren mislukt (zie boven)" >&2   # slaat zichzelf over bij autonomie uit of een vol budget
+
 "$VOR" update --controleer >/dev/null || true   # alleen kijken; bijwerken doet de gebruiker
 "$VOR" export || fout=1
 "$VOR" beheer || fout=1
