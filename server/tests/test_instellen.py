@@ -134,7 +134,7 @@ def test_apply_maakt_runtime_en_is_idempotent(inst, paden):
     for naam in verwacht:
         assert (runtime / naam).exists(), naam
     assert (runtime / "workspace").is_dir()
-    assert len(res.nieuw) == 15  # 12 + de 3 bestanden van de mod vor-meter
+    assert len(res.nieuw) == 16  # 13 + de 3 bestanden van de mod vor-meter
 
     soul = (runtime / "SOUL.md").read_text(encoding="utf-8")
     assert "Alex" in soul and "{{" not in soul

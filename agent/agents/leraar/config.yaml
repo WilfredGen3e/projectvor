@@ -1,0 +1,7 @@
+naam: leraar
+beschrijving: Maakt 's nachts uit lessen en correcties een kleine skill (klasse A), alleen als er bewijs voor is.
+model: sonnet
+claude_tools: [Bash, mcp__vor__zoek, mcp__vor__lees, mcp__vor__conflicten]
+geheugen:
+  schrijven: nee
+max_stappen: 25
