@@ -308,6 +308,22 @@ class Brug:
             if cmd == "/nee":
                 r = self.k.afwijzen()
                 return [self._antwoord(s, "Afgewezen." if r["sleutel"] else "Er wachtte niemand.")]
+            if cmd in ("/agents", "/agent-goedkeur", "/agent-archiveer"):
+                from . import specialisten
+
+                try:
+                    if cmd == "/agents":
+                        regels = [f"{soort}: {n}" for soort in ("concepten", "actief") for n in specialisten.lijst(self.inst, soort)]
+                        return [self._antwoord(s, "\n".join(regels) or "Er zijn geen eigen specialisten.")]
+                    if not arg:
+                        return [self._antwoord(s, f"Zeg welke: {cmd} <naam>.")]
+                    if cmd == "/agent-goedkeur":
+                        specialisten.goedkeur(self.inst, arg)
+                        return [self._antwoord(s, f"{arg} is actief. Hij werkt in nieuwe gesprekken.")]
+                    specialisten.archiveer(self.inst, arg)
+                    return [self._antwoord(s, f"{arg} staat in het archief.")]
+                except specialisten.SpecialistFout as e:
+                    return [self._antwoord(s, f"Dat lukte niet: {e}")]
             if cmd == "/kaart":
                 from . import kaart
 
