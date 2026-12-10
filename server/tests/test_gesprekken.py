@@ -40,3 +40,16 @@ def test_zoek_respecteert_max_en_negeert_systeemtekst(tmp_path):
     uit = gesprekken.zoek("koffie", map_=tmp_path, max_=2)
     assert len(uit["resultaten"]) == 2
     assert all("system-reminder" not in r["fragment"] for r in uit["resultaten"])
+
+
+def test_toetsvragen_komen_niet_in_de_zoekresultaten(tmp_path):
+    import json
+    from vor_mcp import gesprekken
+
+    regels = [
+        {"type": "user", "timestamp": "2026-12-10T10:00:00Z", "message": {"content": "[toets · toets · privé]\nwat is de hondennaam"}},
+        {"type": "user", "timestamp": "2026-12-10T11:00:00Z", "message": {"content": "[telegram · Stef · privé]\nde hondennaam is veranderd"}},
+    ]
+    (tmp_path / "s1.jsonl").write_text("\n".join(json.dumps(r) for r in regels))
+    r = gesprekken.zoek("hondennaam", map_=tmp_path)
+    assert len(r["resultaten"]) == 1 and "veranderd" in r["resultaten"][0]["fragment"]

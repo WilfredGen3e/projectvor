@@ -136,3 +136,15 @@ def test_gebruik_van_de_mod_wordt_geteld_en_opgeruimd(inst, tmp_path):
     assert s["gebruikt"] == 2 and s["laatst_gebruikt"]
     assert skills.verval(inst, NU + timedelta(days=15)) == []   # gebruikt: blijft en wordt vast
     assert skills.lijst(inst)[0]["behouden"] is True
+
+
+def test_zoek_skill_vindt_zonder_te_laden_ook_in_het_archief(inst):
+    maak(inst)
+    skills.archiveer(inst, "afspraken", "test")
+    maak(inst, "boodschappen", beschrijving="Gebruik bij vragen over de boodschappenlijst en winkels",
+         tekst="Bij een boodschappenvraag: zoek eerst de lijst in het geheugen, noem de winkel en vraag niet door.")
+    r = skills.zoek(inst, "winkel boodschappen lijst")
+    assert r["skills"][0]["naam"] == "boodschappen" and r["skills"][0]["soort"] == "actief"
+    assert "tekst" not in r["skills"][0] and len(r["skills"][0]["beschrijving"]) <= 170
+    assert [s["soort"] for s in skills.zoek(inst, "afspraak vaste")["skills"]] == ["archief"]
+    assert skills.zoek(inst, "ab")["status"] == "fout"
