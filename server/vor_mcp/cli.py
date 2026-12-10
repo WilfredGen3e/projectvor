@@ -421,7 +421,7 @@ def cmd_update(args: argparse.Namespace) -> int:
     # Apply en check in een nieuw proces: dit proces draait nog de oude code.
     extra = ["--config", args.config] if args.config else []
     code = 0
-    for stap in (["apply"], ["units"], ["check"]):
+    for stap in (["apply"], ["units", "--herstart-brug"], ["check"]):
         print(f"\nvor {stap[0]}:")
         code |= subprocess.run([sys.executable, "-m", "vor_mcp.cli", *extra, *stap]).returncode
     if res.root_acties:
@@ -437,9 +437,11 @@ def cmd_units(args: argparse.Namespace) -> int:
 
     inst = instellingen.laad(_config_pad(args))
     repo = _repo(args) or apply_mod.repo_map()
-    res = units.synchroniseer(repo, Path(inst["paden"]["runtime"]))
+    res = units.synchroniseer(repo, Path(inst["paden"]["runtime"]), herstart_brug=args.herstart_brug)
     if not res.gewijzigd:
         print("systemd-units: al bijgewerkt")
+        if res.herstart:
+            print(f"  opnieuw gestart: {', '.join(res.herstart)}")
         return 0
     if res.fout:
         print(f"✗ {res.fout}", file=sys.stderr)
@@ -450,8 +452,22 @@ def cmd_units(args: argparse.Namespace) -> int:
             print(f"  → {c}")
         return 0
     print(f"✓ systemd-units bijgewerkt: {', '.join(res.gewijzigd)}")
+    if res.aangezet:
+        print(f"  aangezet: {', '.join(res.aangezet)}")
     if res.herstart:
         print(f"  opnieuw gestart: {', '.join(res.herstart)}")
+    return 0
+
+
+def cmd_waak(args: argparse.Namespace) -> int:
+    from . import waak
+
+    inst = instellingen.laad(_config_pad(args))
+    if args.mag_achtergrond:
+        mag, reden = waak.mag_achtergrond(inst)
+        print(reden)
+        return 0 if mag else 1
+    waak.waak(inst, droog=args.droog)
     return 0
 
 
@@ -624,7 +640,13 @@ def main(argv: list[str] | None = None) -> int:
     up.set_defaults(func=cmd_update)
     un = sub.add_parser("units", help="systemd-units van Vör installeren of bijwerken (sudo zonder wachtwoord)")
     un.add_argument("--repo", help=argparse.SUPPRESS)
+    un.add_argument("--herstart-brug", action="store_true", help="herstart ook vor-brug (nieuwe code na een update)")
     un.set_defaults(func=cmd_units)
+    wk = sub.add_parser("waak", help="waakhond: meld limieten en storingen (gewone code, geen tokens)")
+    wk.add_argument("--droog", action="store_true", help="laat zien wat er gemeld zou worden, zonder te sturen")
+    wk.add_argument("--mag-achtergrond", action="store_true",
+                    help="mag achtergrondwerk nu starten? exit 0 ja, 1 nee (voor vor-nacht)")
+    wk.set_defaults(func=cmd_waak)
     t = sub.add_parser("toets", help="het geheugen meten met eigen vragen (nulmeting)")
     t.add_argument("actie", choices=["nieuw", "lijst", "zoek", "draai", "uitslag"],
                    help="nieuw: voorbeeldbestand; lijst: de vragen; zoek: alleen het zoeken meten (zonder model); "

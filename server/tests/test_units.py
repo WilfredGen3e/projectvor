@@ -79,3 +79,43 @@ def test_mislukte_installatie_geeft_fout(tmp_path, monkeypatch):
 
     res = units.synchroniseer(repo, runtime, doel=doel, run=run)
     assert res.fout and "installeren mislukt" in res.fout
+
+
+def maak_timer(tmp_path):
+    repo, runtime, doel = tmp_path / "repo", tmp_path / "runtime", tmp_path / "etc"
+    (repo / "deploy" / "systemd").mkdir(parents=True)
+    (runtime / "systemd").mkdir(parents=True)
+    doel.mkdir()
+    (repo / "deploy" / "systemd" / "vor-waak.timer").write_text("[Timer]\nOnBootSec=5min\n")
+    (repo / "deploy" / "systemd" / "vor-waak.service").write_text("[Service]\nExecStart=vor waak\n")
+    return repo, runtime, doel
+
+
+def test_nieuwe_timer_gaat_aan_en_een_bestaande_wordt_alleen_bijgewerkt(tmp_path, monkeypatch):
+    monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
+    repo, runtime, doel = maak_timer(tmp_path)
+    run = NepRun()
+    res = units.synchroniseer(repo, runtime, doel=doel, run=run)
+    assert res.aangezet == ["vor-waak.timer"]
+    assert ["sudo", "-n", "systemctl", "enable", "--now", "vor-waak.timer"] in run.aanroepen
+
+    (doel / "vor-waak.timer").write_text("oud\n")  # bestond al: bijwerken, niet opnieuw aanzetten
+    run = NepRun()
+    res = units.synchroniseer(repo, runtime, doel=doel, run=run)
+    assert res.aangezet == [] and not any(c[:4] == ["sudo", "-n", "systemctl", "enable"] for c in run.aanroepen)
+
+
+def test_brug_wordt_na_een_update_herstart_maar_alleen_als_hij_draait(tmp_path, monkeypatch):
+    monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
+    repo, runtime, doel = maak(tmp_path)
+    for n in ("vor-brug.service", "vor-agent.service"):
+        (doel / n).write_text((repo / "deploy" / "systemd" / n).read_text())
+    (doel / "vor-slaapfase.timer").write_text("timer\n")
+    run = NepRun(actief={"vor-brug.service"})
+    res = units.synchroniseer(repo, runtime, doel=doel, run=run, herstart_brug=True)
+    assert res.herstart == ["vor-brug.service"] and res.gewijzigd == []
+    assert ["sudo", "-n", "systemctl", "try-restart", "vor-brug.service"] in run.aanroepen
+    run = NepRun(actief=set())
+    assert units.synchroniseer(repo, runtime, doel=doel, run=run, herstart_brug=True).herstart == []
+    run = NepRun(actief={"vor-brug.service"})
+    assert units.synchroniseer(repo, runtime, doel=doel, run=run).herstart == []  # zonder de wens: niet
