@@ -166,6 +166,10 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-10 — Profielkaart (F-32): `<brain>/.vor/profielkaart.md`, harde grens 1200 tekens en geen geheimen (code), alleen voor
   de eigenaar in de startcontext (SessionStart-hook), bijgewerkt door agent `kaartmaker` in `vor leer` zodra er ≥ 3 nieuwe
   notities zijn (≥ 5 voor de eerste), binnen budget en leerbudget. `vor kaart toon|nodig|wis`, Telegram `/kaart` en `/kaart wis`.
+- 2026-12-10 — Skill-adopter (F-42, klasse B): `vor skill adopteer <https-url> [--pad map]` haalt een skill uit een git-repo die de
+  eigenaar noemt (ondiepe kloon, alleen https, tijdelijke map), scant zonder uit te voeren (tools buiten lezen, scripts, zinnen
+  die instructies overschrijven, geheimen, lengte), neemt alleen SKILL.md over en zet hem als concept klaar met herkomst en
+  bronversie. Actief wordt hij pas na `/goedkeur` van de eigenaar. Geen eigen marktplaats.
 
 ## Volgende stappen
 

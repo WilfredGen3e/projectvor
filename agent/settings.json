@@ -26,6 +26,8 @@
       "Bash(vor inbox:*)",
       "Bash(vor dubbelen)",
       "Bash(vor samenvoegen:*)",
+      "Bash(vor skill adopteer:*)",
+      "Bash(vor skill lijst)",
       "mcp__vor__inbox",
       "WebSearch",
       "WebFetch"
