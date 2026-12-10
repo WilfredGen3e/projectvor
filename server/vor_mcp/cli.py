@@ -472,6 +472,11 @@ def cmd_waak(args: argparse.Namespace) -> int:
         mag, reden = waak.mag_achtergrond(inst)
         print(reden)
         return 0 if mag else 1
+    if not args.droog and inst["proactief"]["telegram"]:
+        from . import taken
+
+        for tekst in taken.lever_af(inst, waak.stuur_herinnering):
+            print(f"herinnering verstuurd: {tekst}")
     waak.waak(inst, droog=args.droog)
     return 0
 
