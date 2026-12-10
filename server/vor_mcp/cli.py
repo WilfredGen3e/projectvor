@@ -512,6 +512,13 @@ def cmd_skill(args: argparse.Namespace) -> int:
             tekst = sys.stdin.read()
             res = skills.maak(inst, args.naam, args.beschrijving, tekst, args.bewijs or [], args.tool or [])
             print(f"✓ {args.naam}: {res}")
+        elif args.actie == "adopteer":
+            r = skills.adopteer_url(inst, args.naam or "", args.pad or "")
+            print(f"✓ {r['naam']} staat als concept klaar (beoordeling: {r['oordeel']}, {r['tekens']} tekens, tools: "
+                  f"{', '.join(r['tools']) or 'geen'})")
+            for b in r["bevindingen"]:
+                print(f"  ! {b}")
+            print(f"Stuur /goedkeur {r['naam']} om hem te activeren of /archiveer {r['naam']} om hem te laten vallen.")
         elif args.actie == "toon":
             pad = skills.winkel(inst) / "actief" / (args.naam or "") / "SKILL.md"
             print(pad.read_text(encoding="utf-8") if pad.is_file() else "niet actief")
@@ -813,12 +820,13 @@ def main(argv: list[str] | None = None) -> int:
     le = sub.add_parser("leer", help="de nachtelijke leerlus: een skill van klasse A, met toets, budget en terugdraaien")
     le.set_defaults(func=cmd_leer)
     sk = sub.add_parser("skill", help="skills die Vör zelf maakt (klasse A) en hun concepten")
-    sk.add_argument("actie", choices=["lijst", "maak", "toon", "verbeter", "goedkeur", "behoud", "archiveer", "verval", "gebruik", "terugdraai", "sync"])
+    sk.add_argument("actie", choices=["lijst", "maak", "toon", "adopteer", "verbeter", "goedkeur", "behoud", "archiveer", "verval", "gebruik", "terugdraai", "sync"])
     sk.add_argument("naam", nargs="?")
     sk.add_argument("--beschrijving", help="bij maak: wanneer moet deze skill gebruikt worden")
     sk.add_argument("--bewijs", action="append", help="bij maak: gesprek, les of correctie waaruit de skill volgt (herhaalbaar)")
     sk.add_argument("--tool", action="append", help="bij maak: een leestool die de skill mag gebruiken (herhaalbaar)")
     sk.add_argument("--reden", help="bij archiveer")
+    sk.add_argument("--pad", help="bij adopteer: de map met SKILL.md binnen de repository (standaard de hoofdmap)")
     sk.set_defaults(func=cmd_skill)
     lb = sub.add_parser("leerbudget", help="procentpunten van de zevendaagse limiet die het leren deze week kostte")
     lb.add_argument("actie", nargs="?", choices=["toon", "start", "stop", "mag"], default="toon")

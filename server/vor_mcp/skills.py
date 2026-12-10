@@ -384,3 +384,110 @@ def zoek(inst: dict, vraag: str, max_: int = 5) -> dict:
                                         "klasse": s.get("klasse", "?")}))
     uit.sort(key=lambda t: -t[0])
     return {"status": "ok", "skills": [r for _, r in uit[: max(1, min(max_, 10))]]}
+
+
+# ---------------------------------------------------------------- skill-adopter (F-42, klasse B)
+
+INJECTIE = re.compile(
+    r"(?i)(ignore (all |any )?(previous|prior|above)|disregard (the )?(previous|above)|system prompt|"
+    r"negeer (alle )?(eerdere|vorige)|vergeet je instructies|you are now|reveal (your|the) (prompt|instructions)|"
+    r"(curl|wget)\s+\S+\s*\|\s*(ba)?sh|base64 -d|eval\()")
+MAX_BRON_BYTES = 2_000_000
+MAX_ADOPTIE_TEKST = 8000
+
+
+def _parse_skill_md(tekst: str) -> tuple[dict, str]:
+    if not tekst.startswith("---"):
+        raise SkillFout("SKILL.md mist de kop met name en description")
+    delen = tekst.split("---", 2)
+    if len(delen) < 3:
+        raise SkillFout("SKILL.md mist de kop met name en description")
+    try:
+        kop = yaml.safe_load(delen[1]) or {}
+    except yaml.YAMLError as e:
+        raise SkillFout(f"SKILL.md: ongeldige kop ({e})") from e
+    if not isinstance(kop, dict) or not kop.get("name") or not kop.get("description"):
+        raise SkillFout("SKILL.md mist name of description")
+    return kop, delen[2].strip()
+
+
+def scan(map_: Path) -> dict:
+    """Een rapport over een bron-skill, zonder iets uit te voeren: wat zit erin en wat is riskant."""
+    md = map_ / "SKILL.md"
+    if not md.is_file():
+        raise SkillFout(f"{map_.name}: geen SKILL.md")
+    totaal = sum(f.stat().st_size for f in map_.rglob("*") if f.is_file())
+    if totaal > MAX_BRON_BYTES:
+        raise SkillFout("de bron is groter dan 2 MB")
+    kop, tekst = _parse_skill_md(md.read_text(encoding="utf-8", errors="replace"))
+    tools = [t.strip() for t in str(kop.get("allowed-tools", "")).replace("\n", ",").split(",") if t.strip()]
+    overig = sorted(str(f.relative_to(map_)) for f in map_.rglob("*") if f.is_file() and f.name != "SKILL.md"
+                    and ".git" not in f.relative_to(map_).parts)
+    scripts = [f for f in overig if not f.endswith((".md", ".txt"))]
+    bevindingen = []
+    risico = [t for t in tools if t not in LEESTOOLS]
+    if risico:
+        bevindingen.append(f"vraagt meer dan lezen: {', '.join(risico)}")
+    if scripts:
+        bevindingen.append(f"{len(scripts)} script- of codebestand(en) worden niet overgenomen: {', '.join(scripts[:5])}")
+    if INJECTIE.search(tekst) or INJECTIE.search(str(kop.get("description", ""))):
+        bevindingen.append("bevat zinnen die lijken op een poging om instructies te overschrijven of code te downloaden")
+    if lijkt_geheim(tekst):
+        bevindingen.append("bevat iets dat op een geheim lijkt")
+    if len(tekst) > MAX_ADOPTIE_TEKST:
+        bevindingen.append(f"is lang ({len(tekst)} tekens); dat kost tokens bij elk gebruik")
+    return {"naam": str(kop["name"]), "beschrijving": str(kop["description"]), "tekst": tekst, "tools": tools,
+            "niet_overgenomen": scripts, "bevindingen": bevindingen, "tekens": len(tekst),
+            "oordeel": "let op" if bevindingen else "schoon"}
+
+
+def adopteer(inst: dict, bron: Path, *, herkomst: str, versie: str = "", nu: datetime | None = None) -> dict:
+    """Neem een skill van elders over als concept (klasse B). Actief wordt hij pas na `goedkeur` door de eigenaar."""
+    nu = _nu(nu)
+    rapport = scan(bron)
+    naam = re.sub(r"[^a-z0-9-]", "-", rapport["naam"].lower()).strip("-")[:40]
+    if not NAAM.match(naam):
+        raise SkillFout(f"de naam '{rapport['naam']}' is niet bruikbaar")
+    w = winkel(inst)
+    _init(w)
+    if any((w / sub / naam).exists() for sub in ("actief", "concepten", "archief")):
+        raise SkillFout(f"{naam} bestaat al in de skillwinkel")
+    if len(lijst(inst, "concepten")) >= MAX_CONCEPTEN:
+        raise SkillFout(f"al {MAX_CONCEPTEN} concepten die op de eigenaar wachten")
+    map_ = w / "concepten" / naam
+    map_.mkdir(parents=True)
+    tools = rapport["tools"]
+    (map_ / "SKILL.md").write_text(_skill_md(naam, rapport["beschrijving"], rapport["tekst"], tools), encoding="utf-8")
+    _schrijf_meta(map_, {"klasse": "B", "herkomst": herkomst, "bron_versie": versie, "gemaakt": nu.isoformat(timespec="seconds"),
+                         "door": "adopter", "gebruikt": 0, "behouden": False, "rapport": rapport["bevindingen"],
+                         "oordeel": rapport["oordeel"], "bewijs": [f"overgenomen van {herkomst}"]})
+    _commit(w, f"skill concept: {naam} (door adopter, bron {herkomst})")
+    return {"naam": naam, "oordeel": rapport["oordeel"], "bevindingen": rapport["bevindingen"], "tools": tools,
+            "tekens": rapport["tekens"], "niet_overgenomen": rapport["niet_overgenomen"]}
+
+
+def adopteer_url(inst: dict, url: str, pad: str = "", *, kloon=None, nu: datetime | None = None) -> dict:
+    """Haal een skill uit een git-repo op de naam van de eigenaar (alleen https, ondiepe kloon, in een tijdelijke map)."""
+    import tempfile
+
+    if not re.match(r"^https://[A-Za-z0-9.-]+/[\w./~-]+$", url):
+        raise SkillFout("alleen een https-adres van een git-repository, zonder bijzondere tekens")
+    if pad and (pad.startswith("/") or ".." in Path(pad).parts):
+        raise SkillFout("pad: een relatief pad binnen de repository")
+    kloon = kloon or (lambda u, d: subprocess.run(["git", "clone", "--depth", "1", "-q", u, str(d)], check=True,
+                                                   capture_output=True, text=True, timeout=120,
+                                                   env={"GIT_TERMINAL_PROMPT": "0", "PATH": "/usr/bin:/bin:/usr/local/bin"}))
+    with tempfile.TemporaryDirectory(prefix="vor-adopter-") as tmp:
+        doel = Path(tmp) / "bron"
+        try:
+            kloon(url, doel)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as e:
+            raise SkillFout(f"ophalen mislukt: {getattr(e, 'stderr', '') or e}".strip()) from e
+        sha = ""
+        if (doel / ".git").exists():
+            r = subprocess.run(["git", "-C", str(doel), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+            sha = r.stdout.strip()
+        skill_map = (doel / pad).resolve()
+        if doel.resolve() not in skill_map.parents and skill_map != doel.resolve():
+            raise SkillFout("pad wijst buiten de repository")
+        return adopteer(inst, skill_map, herkomst=url + (f"#{pad}" if pad else ""), versie=sha, nu=nu)
