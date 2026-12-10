@@ -68,7 +68,7 @@ Een Proxmox-LXC helemaal vanaf nul: [`docs/installatie-lxc.md`](docs/installatie
 | `vor over` | Wat is Vör? |
 | `vor zoek`, `vor lees` | In het geheugen zoeken en lezen |
 | `vor slaapfase`, `vor export`, `vor beheer` | Nachtelijk onderhoud, export en beheerpagina (draait vanzelf via `vor-nacht`) |
-| `vor inbox`, `vor dubbelen`, `vor samenvoegen`, `vor herbouw` | Onderhoud met de hand |
+| `vor inbox`, `vor dubbelen`, `vor conflicten`, `vor samenvoegen`, `vor herbouw` | Onderhoud met de hand |
 
 Alles wat je instelt staat in één bestand: `vor.yaml` (zie [`vor.yaml.example`](vor.yaml.example)). Vör
 draait vanuit een gegenereerde werkmap buiten de repo ([ADR 0005](docs/adr/0005-runtime-map-buiten-de-repo.md)).
