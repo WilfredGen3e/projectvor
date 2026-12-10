@@ -5,6 +5,8 @@ Claude-abonnement in een lichte LXC op het Proxmox-cluster, met een eigen geheug
 
 > Vör is in de Noorse mythologie de godin van wijsheid: wijs en onderzoekend, niets blijft voor haar verborgen.
 
+Website: <https://wilfredgen3e.github.io/projectvor/>
+
 ## Status
 
 Draait in een LXC met Telegram: geheugen, nachtelijk onderhoud, beheerpagina, herinneringen en een leerlus met skills.
