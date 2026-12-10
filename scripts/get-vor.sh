@@ -21,7 +21,8 @@ MAP="$THUIS/vor"
 zeg() { printf '%s\n' "$*"; }
 stop() { printf '✗ %s\n' "$*" >&2; exit 1; }
 
-als_vor() { runuser -l "$GEBRUIKER" -c "$1"; }
+# Het pad hier zelf zetten: niet elk systeem neemt ~/.local/bin vanzelf mee.
+als_vor() { runuser -l "$GEBRUIKER" -c "export PATH=\"\$HOME/.local/bin:\$PATH\"; $1"; }
 
 controleer() {
   [[ "$(uname -s)" == "Linux" ]] || stop "Vör draait op Linux (op Windows: in WSL2)."
@@ -56,7 +57,14 @@ maak_gebruiker_en_mappen() {
     [[ -d "$pad" ]] || install -d -m "$rechten" -o "$GEBRUIKER" -g "$GEBRUIKER" "$pad"
   done
   getent group www-data >/dev/null && chgrp www-data /var/www/vor || true   # nginx mag de beheerpagina lezen
-  grep -qs '.local/bin' "$THUIS/.profile" || echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$THUIS/.profile"
+  # Ook voor wie zelf inlogt als vor. Bash leest .bash_profile of .bash_login in plaats van .profile als die bestaan.
+  local profiel
+  for profiel in .profile .bash_profile .bash_login; do
+    [[ "$profiel" == .profile || -f "$THUIS/$profiel" ]] || continue
+    grep -qs 'pad voor vor' "$THUIS/$profiel" && continue
+    echo 'export PATH="$HOME/.local/bin:$PATH"  # pad voor vor' >> "$THUIS/$profiel"
+    chown "$GEBRUIKER:$GEBRUIKER" "$THUIS/$profiel"
+  done
 }
 
 haal_op() {
