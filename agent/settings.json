@@ -14,6 +14,7 @@
       "mcp__vor__vergeet",
       "mcp__vor__zoek_gesprek",
       "mcp__vor__zoek_skill",
+      "mcp__vor__plan_taak",
       "mcp__vor__dagboek",
       "Read(./workspace/**)",
       "Edit(./workspace/**)",

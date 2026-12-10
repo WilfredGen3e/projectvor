@@ -119,6 +119,14 @@ def stuur_telegram(tekst: str, storing: bool) -> bool:
     return r.returncode == 0
 
 
+def stuur_herinnering(tekst: str) -> bool:
+    try:
+        r = subprocess.run(["vor-melding", "--herinnering", tekst], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return r.returncode == 0
+
+
 def waak(inst: dict, *, nu: datetime | None = None, stuur=stuur_telegram, actief=systemd_actief,
          droog: bool = False, uit=None) -> list[str]:
     """Eén ronde. Geeft de regels terug die zijn gemeld of (bij droog) gemeld zouden worden."""

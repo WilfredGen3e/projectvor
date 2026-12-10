@@ -176,6 +176,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-10 — Opgeruimd: de oude `vor-agent.service` (Channels-plugin) is uit de repo, `vor check` verwacht de brug en de timers,
   de runbook (stap 8) en de wizard gebruiken `vor units`; `vergeet` noemt het dagboek niet meer als verwijzer. Leerbudget op de
   LXC tijdelijk 15 (rond 17-12-2026 terug naar 5).
+- 2026-12-10 — Herinneringen (`plan_taak`): "herinner me morgen om 9 uur aan …"; eenmalig, dagelijks of wekelijks, in
+  `<staat>/jobs.json`; de waakhond (nu elke 2 minuten) levert ze af zonder tokens, door stilte en daglimiet heen
+  (`vor-melding --herinnering`); alleen de eigenaar, max 20. Niet gebouwd: taken die zelf een opdracht uitvoeren.
 
 ## Volgende stappen
 
@@ -193,7 +196,7 @@ Open, met de eigenaar nodig:
    werkwijze en toon.
 4. **Fase 4 (overal):** remote `vor-mcp` achter nginx met OAuth, kaderfilter en connectors: vraagt een domein, certificaat en keuzes
    van de eigenaar. **Mail (F-40) en patronen (F-39):** vraagt toegang tot de mailbox. **Copilot (fase 5):** akkoord over de tenant.
-5. Later, op verzoek: `plan_taak` (eigen geplande taken), migraties voor `vor.yaml` (F-37), Windows via WSL2 (F-36), Azure (F-38),
+5. Later, op verzoek: geplande taken die zelf iets uitzoeken (nu alleen herinneringen), migraties voor `vor.yaml` (F-37), Windows via WSL2 (F-36), Azure (F-38),
    embeddings (F-18), Obsidian (F-19), kennisgraaf (F-25).
 
 ## Te testen met de eigenaar

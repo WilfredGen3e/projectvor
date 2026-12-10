@@ -1,7 +1,7 @@
 """vor-mcp: de geheugenserver van Vör (MCP over stdio).
 
 Fase 1: onthoud, zoek, lees, bevestig, relateer, conflicten, los_conflict en dagboek werken.
-Fase 3: zoek_gesprek werkt; plan_taak volgt.
+Fase 3: zoek_gesprek, zoek_skill en plan_taak (herinneringen) werken.
 """
 
 from __future__ import annotations
@@ -195,10 +195,28 @@ def zoek_skill(vraag: str, max: int = 5) -> dict:
 
 
 @mcp.tool()
-def plan_taak(actie: str, naam: str | None = None, wanneer: str | None = None,
-              opdracht: str | None = None) -> dict:
-    """Maak, toon of stop een eigen geplande taak, binnen vaste grenzen. Nog niet beschikbaar (fase 3)."""
-    return _niet_klaar("plan_taak", 3)
+def plan_taak(actie: str, wanneer: str | None = None, opdracht: str | None = None, nummer: int | None = None) -> dict:
+    """Herinneringen voor de eigenaar. actie: 'maak', 'toon' of 'stop'.
+
+    maak: `opdracht` is de tekst die de eigenaar dan krijgt; `wanneer` is 'JJJJ-MM-DD UU:MM', 'dagelijks UU:MM' of
+    'wekelijks ma UU:MM' (zijn tijdzone). Alleen maken als de eigenaar erom vraagt, en noem daarna het moment terug.
+    stop: geef `nummer` uit toon.
+    """
+    from . import instellingen, taken
+
+    if kaders_uit_omgeving() is not None:
+        return {"status": "fout", "fout": "herinneringen kan alleen de eigenaar plannen"}
+    try:
+        inst = instellingen.laad(instellingen.standaard_pad())
+        if actie == "maak":
+            return {"status": "ok", "taak": taken.maak(inst, opdracht or "", wanneer or "")}
+        if actie == "toon":
+            return {"status": "ok", "taken": taken.toon(inst)}
+        if actie == "stop" and nummer is not None:
+            return {"status": "ok", "gestopt": taken.stop(inst, nummer)}
+        return {"status": "fout", "fout": "actie: maak, toon of stop (met nummer)"}
+    except taken.TaakFout as e:
+        return {"status": "fout", "fout": str(e)}
 
 
 def main() -> None:

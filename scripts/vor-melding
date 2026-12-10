@@ -3,6 +3,7 @@
 # Gebruik: vor-melding "tekst"
 # Leest TELEGRAM_BOT_TOKEN en TELEGRAM_CHAT_ID uit /etc/vor/vor.env (rechten 600).
 # Houdt zich aan stilte 21:00-07:00 (behalve met --storing) en maximaal 3 berichten per dag.
+# --herinnering: door de eigenaar zelf gepland; gaat door stilte en daglimiet heen en telt niet mee.
 # Exitcode 0: verstuurd. Exitcode 75: niet verstuurd door stilte of daglimiet (probeer later opnieuw).
 set -euo pipefail
 
@@ -11,7 +12,9 @@ TELLER_MAP="${VOR_STATE:-/var/lib/vor}"
 MAX_PER_DAG="${VOR_MAX_MELDINGEN:-3}"
 
 storing=false
+herinnering=false
 if [[ "${1:-}" == "--storing" ]]; then storing=true; shift; fi
+if [[ "${1:-}" == "--herinnering" ]]; then storing=true; herinnering=true; shift; fi
 tekst="${1:?Gebruik: vor-melding [--storing] \"tekst\"}"
 
 # shellcheck disable=SC1090
@@ -37,4 +40,4 @@ curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage
   --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
   --data-urlencode "text=${tekst}" > /dev/null
 
-echo $((aantal + 1)) > "$teller"
+if ! $herinnering; then echo $((aantal + 1)) > "$teller"; fi

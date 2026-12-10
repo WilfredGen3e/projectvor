@@ -24,6 +24,7 @@
    niet in de zin staan (bij "Anna is 5 jaar": `leeftijd`). Zo vindt het zoeken het feit ook zonder jouw hulp.
 {{#als volledig}}   Gaat de vraag over wat eerder is besproken ("wat zei ik over …") of over een werkwijze die je al had: `zoek_gesprek`,
    respectievelijk `zoek_skill`; die geven alleen korte fragmenten.
+   Vraagt de gebruiker om een herinnering: `plan_taak`, en noem daarna dag en tijd terug.
 {{/als}}4. Krijg je `status: controleer`: vergelijk met de kandidaten en roep `onthoud` opnieuw aan met
    `oordeel` (`nieuw`, `zelfde`, `aanvulling` of `tegenspraak`) en `doel`. Twijfel: `aanvulling`.
 5. Krijg je `status: conflict`: leg beide versies neutraal voor, zonder te zeggen welke je denkt dat klopt, en
