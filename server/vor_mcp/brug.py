@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Callable, Protocol
 from zoneinfo import ZoneInfo
 
+from . import limiet
 from .koppelen import EIGENAAR, KoppelFout, Koppelingen
 
 TIMEOUT_SECONDEN = 240
@@ -328,6 +329,7 @@ class Brug:
         env = {k: v for k, v in self.basis_env.items() if not k.startswith("TELEGRAM_") and k != "VOR_KADERS"}
         env["VOR_BRAIN"] = paden["brain"]
         env["ENABLE_CLAUDEAI_MCP_SERVERS"] = "false"
+        env.update(limiet.plugin_env(paden["runtime"]))   # de meter van de abonnementslimiet
         if kaders is not None:
             env["VOR_KADERS"] = ",".join(kaders)
         return cwd, env, toegestaan

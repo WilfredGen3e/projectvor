@@ -1,0 +1,5 @@
+{
+  "name": "vor-meter",
+  "version": "0.1.0",
+  "description": "Schrijft de gebruikte percentages van de vijfuurs- en zevendaagse limiet naar een bestand, zodat Vör zijn achtergrondwerk kan begrenzen."
+}

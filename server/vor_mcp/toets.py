@@ -20,6 +20,8 @@ from pathlib import Path
 
 import yaml
 
+from . import limiet
+
 LEESTOOLS = {"mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten"}
 LEES_BASH = ("Bash(vor zoek", "Bash(vor lees")
 VOORBEELD = """# Vragen voor `vor toets`. Dit bestand is persoonlijk en staat buiten de repo.
@@ -121,6 +123,7 @@ def omgeving(inst: dict, basis_env: dict[str, str] | None = None) -> tuple[Path,
            if not k.startswith("TELEGRAM_") and k != "VOR_KADERS"}
     env["VOR_BRAIN"] = paden["brain"]
     env["ENABLE_CLAUDEAI_MCP_SERVERS"] = "false"
+    env.update(limiet.plugin_env(paden["runtime"]))
     return cwd, env, leestools(allow)
 
 

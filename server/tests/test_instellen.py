@@ -134,7 +134,7 @@ def test_apply_maakt_runtime_en_is_idempotent(inst, paden):
     for naam in verwacht:
         assert (runtime / naam).exists(), naam
     assert (runtime / "workspace").is_dir()
-    assert len(res.nieuw) == 12
+    assert len(res.nieuw) == 15  # 12 + de 3 bestanden van de mod vor-meter
 
     soul = (runtime / "SOUL.md").read_text(encoding="utf-8")
     assert "Alex" in soul and "{{" not in soul
@@ -411,3 +411,11 @@ def test_wizard_profielvraag_controleert_kaders_en_naam(paden):
 def test_wizard_zonder_extra_profiel_laat_profielen_leeg(paden):
     inst = instellingen.aanvullen({"naam": "Alex", "paden": paden})
     assert wizard.vraag_profielen(NepVrager(["n"]), inst) == {}
+
+
+def test_apply_zet_de_limietmeter_in_de_runtime_map(inst, paden):
+    Path(paden["brain"], ".vor").mkdir(parents=True)
+    apply_mod.voer_uit(apply_mod.maak_plan(inst, REPO))
+    mod = Path(paden["runtime"]) / "mods" / "vor-meter"
+    assert (mod / ".claude-plugin" / "plugin.json").exists() and (mod / "hooks" / "register.ts").exists()
+    assert not list(mod.rglob("*.test.ts"))  # tests horen in de repo, niet in de runtime

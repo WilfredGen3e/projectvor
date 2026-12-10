@@ -141,6 +141,9 @@ def controles(config_pad: Path, *, diep: bool = False, repo: Path | None = None)
     # 5b. tijdzone en timer
     uit.extend(_tijdzone_controles(inst, repo))
 
+    # 5c. limieten van het abonnement (de mod vor-meter)
+    uit.extend(_limiet_controles(inst))
+
     # 6. services
     if shutil.which("systemctl") and Path("/run/systemd/system").exists():
         def actief(unit: str) -> bool:
@@ -203,6 +206,20 @@ def _systeem_tijdzone() -> str | None:
         return Path("/etc/timezone").read_text(encoding="utf-8").strip() or None
     except OSError:
         return None
+
+
+def _limiet_controles(inst: dict) -> list[Controle]:
+    from . import limiet
+
+    meting = limiet.lees(inst["paden"]["staat"])
+    if meting is None:
+        return [Controle("limiet", OVERGESLAGEN, "nog geen meting (komt na de eerste Claude-sessie met de meter)")]
+    tekst = limiet.samenvatting(meting)
+    if limiet.is_oud(meting):
+        return [Controle("limiet", OVERGESLAGEN, f"{tekst} (meting is ouder dan 90 minuten)")]
+    if limiet.hoogste(meting) >= 80:
+        return [Controle("limiet", WAARSCHUWING, tekst, "achtergrondwerk (slaapfase, leren) wacht liefst tot het venster reset")]
+    return [Controle("limiet", OK, tekst)]
 
 
 def _tijdzone_controles(inst: dict, repo: Path | None) -> list[Controle]:

@@ -217,6 +217,12 @@ def maak_plan(inst: dict, repo: Path | None = None) -> Plan:
     for hook in sorted((agent / "hooks").glob("*.sh")):
         plan.bestanden[runtime / ".claude" / "hooks" / hook.name] = (hook.read_text(encoding="utf-8"), True)
 
+    # Mods (zoals `vor-meter`) staan in de runtime-map en worden per sessie geladen via CLAUDE_CODE_PLUGIN_DIRS.
+    mods = agent / "mods"
+    if mods.is_dir():
+        for f in sorted(p for p in mods.rglob("*") if p.is_file() and not p.name.endswith(".test.ts")):
+            plan.bestanden[runtime / "mods" / f.relative_to(mods)] = (f.read_text(encoding="utf-8"), False)
+
     # De timer van de slaapfase volgt de tijdzone uit vor.yaml. Root installeert hem (zie `vor check`).
     timer = repo / "deploy" / "systemd" / "vor-slaapfase.timer.sjabloon"
     plan.bestanden[runtime / "systemd" / "vor-slaapfase.timer"] = (
