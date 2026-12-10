@@ -58,6 +58,7 @@
       "Bash(vor apply:*)",
       "Bash(vor update:*)",
       "Bash(vor toets:*)",
+      "Bash(vor migreer:*)",
       "Bash(vor leerbudget:*)",
       "Bash(vor specialist goedkeur:*)",
       "Bash(vor specialist archiveer:*)",

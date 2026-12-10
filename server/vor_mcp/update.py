@@ -166,6 +166,7 @@ def werk_bij(repo: Path, *, installeer=_installeer) -> Resultaat:
     pad = staat_map() / "vorige-versie"
     pad.parent.mkdir(parents=True, exist_ok=True)
     pad.write_text(van + "\n", encoding="utf-8")
+    (staat_map() / "migratie.json").unlink(missing_ok=True)   # alleen de migratie van déze update is terug te draaien
     try:
         installeer(repo)
     except UpdateFout:

@@ -439,10 +439,18 @@ def cmd_update(args: argparse.Namespace) -> int:
     print(f"{'Teruggezet' if args.terug else 'Bijgewerkt'}: {res.van} → {res.naar}")
     for titel in res.titels:
         print(f"  - {titel}")
-    # Apply en check in een nieuw proces: dit proces draait nog de oude code.
+    if args.terug:
+        from . import migraties
+
+        if migraties.draai_terug():
+            print("  vor.yaml van vóór de migratie teruggezet")
+    # Migraties, apply en check in een nieuw proces: dit proces draait nog de oude code.
     extra = ["--config", args.config] if args.config else []
     code = 0
-    for stap in (["apply"], ["units", "--herstart-brug"], ["check"]):
+    stappen = [["apply"], ["units", "--herstart-brug"], ["check"]]
+    if not args.terug:
+        stappen.insert(0, ["migreer"])
+    for stap in stappen:
         print(f"\nvor {stap[0]}:")
         code |= subprocess.run([sys.executable, "-m", "vor_mcp.cli", *extra, *stap]).returncode
     if res.root_acties:
@@ -451,6 +459,21 @@ def cmd_update(args: argparse.Namespace) -> int:
             print(f"  → {actie}")
     print("\nTerug naar de vorige versie kan met: vor update --terug" if not args.terug else "")
     return code
+
+
+def cmd_migreer(args: argparse.Namespace) -> int:
+    from . import migraties
+
+    try:
+        gedaan = migraties.migreer(_config_pad(args))
+    except (migraties.MigratieFout, OSError, ValueError) as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 1
+    for omschrijving in gedaan:
+        print(f"✓ {omschrijving}")
+    if not gedaan:
+        print("niets om te zetten")
+    return 0
 
 
 def cmd_units(args: argparse.Namespace) -> int:
@@ -766,6 +789,8 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="korte status").set_defaults(func=cmd_status)
     sub.add_parser("over", help="wat is Vör?").set_defaults(func=cmd_over)
+    sub.add_parser("migreer", help="vor.yaml en brain omzetten naar de huidige versie (vor update doet dit zelf)").set_defaults(
+        func=cmd_migreer)
     pt = sub.add_parser("praat", help="praten met Vör in deze terminal (opties erachter gaan naar claude, bijv. -c)")
     pt.set_defaults(func=cmd_praat)
 
