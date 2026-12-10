@@ -308,6 +308,13 @@ class Brug:
             if cmd == "/nee":
                 r = self.k.afwijzen()
                 return [self._antwoord(s, "Afgewezen." if r["sleutel"] else "Er wachtte niemand.")]
+            if cmd == "/kaart":
+                from . import kaart
+
+                if arg == "wis":
+                    return [self._antwoord(s, "De profielkaart is gewist." if kaart.wis(self.inst["paden"]["brain"]) else "Er was geen kaart.")]
+                tekst, _ = kaart.lees(self.inst["paden"]["brain"])
+                return [self._antwoord(s, tekst or "Er is nog geen profielkaart.")]
             if cmd in ("/skills", "/goedkeur", "/archiveer", "/terug"):
                 return [self._antwoord(s, self._skillcommando(cmd, arg))]
         except KoppelFout as e:
