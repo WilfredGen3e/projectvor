@@ -177,30 +177,38 @@ pct exec "$VMID" -- su - vor -c 'vor-nacht'
 (wachtwoord gevraagd), en `ls /var/www/vor/index.html /var/www/vor/export/` in de container toont de pagina
 en één export. De gebruiker opent `http://<IP>:8080` in de browser.
 
-## Stap 8 — Slaapfase elke nacht
+## Stap 8 — Diensten: slaapfase, waakhond, briefing en Telegram
 
-De timer wordt door `vor apply` gemaakt uit de tijdzone in `vor.yaml` (standaard Europe/Amsterdam), dus 03:00
-lokale tijd, ook bij zomertijd. De LXC zelf draait vaak in UTC; `vor check` meldt dat en geeft het commando.
+Als gebruiker `vor` in de container (sudo zonder wachtwoord nodig; anders toont het de commando's):
 
 ```bash
-pct exec "$VMID" -- bash -c '
-  cp /home/vor/vor/deploy/systemd/vor-slaapfase.service /home/vor/runtime/systemd/vor-slaapfase.timer /etc/systemd/system/
-  systemctl daemon-reload && systemctl enable --now vor-slaapfase.timer
-'
+vor units    # installeert de systemd-units en zet nieuwe timers aan
 ```
+
+Dat zijn: de slaapfase (03:00, met de leerlus), de waakhond (elk kwartier), de ochtendbriefing en de avondvraag
+(tijden uit `vor.yaml`).
 
 Telegram loopt via `vor-brug.service` (ADR 0007): maak een bot bij @BotFather, zet `TELEGRAM_BOT_TOKEN` en
 `TELEGRAM_CHAT_ID` in `/etc/vor/vor.env` en zet de service aan:
 
 ```bash
-sudo cp /home/vor/vor/deploy/systemd/vor-brug.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now vor-brug.service
+sudo systemctl enable --now vor-brug.service
 ```
 
-De oude `vor-agent.service` (Channels-plugin) is niet meer nodig en mag niet tegelijk draaien: een bot heeft één
-lezer. Extra chats koppel je met `vor profiel koppel <profiel>` (zie `vor profiel --help`).
+Extra chats koppel je met `vor profiel koppel <profiel>` (zie `vor profiel --help`). Had je nog de oude
+`vor-agent.service`: zet hem uit (`sudo systemctl disable --now vor-agent.service`), een bot heeft één lezer.
 
-**Controle:** `pct exec "$VMID" -- systemctl list-timers vor-slaapfase.timer` toont de volgende run om 03:00 in jouw tijdzone.
+**Controle:** `vor check` en `systemctl list-timers 'vor-*'`.
+
+### Commando's voor de eigenaar in Telegram (alleen in de privéchat)
+
+| Commando | Wat het doet |
+| --- | --- |
+| `/stop`, `/hervat`, `/nieuw` | pauzeren, hervatten, nieuw gesprek |
+| `/skills`, `/bekijk <naam>`, `/goedkeur <naam>`, `/archiveer <naam>`, `/terug` | zelf gemaakte en overgenomen skills |
+| `/agents`, `/agent-bekijk <naam>`, `/agent-goedkeur <naam>`, `/agent-archiveer <naam>` | voorgestelde specialisten |
+| `/kaart`, `/kaart wis` | de profielkaart |
+| `/koppel <profiel>`, `/ja <code>`, `/nee` | een chat koppelen |
 
 ## Stap 9 — Back-up (aanbevolen)
 
@@ -217,7 +225,7 @@ vor update                # bijwerken: git pull (alleen fast-forward), pakket op
 vor update --terug        # terug naar de versie van vóór de laatste update
 ```
 
-De waakhond (`vor-waak.timer`, elk kwartier) zet `vor update` vanzelf aan; controleer met `systemctl list-timers vor-waak.timer`. Gewijzigde systemd-units installeert `vor update` zelf (`vor units`, met `sudo -n`; de gebruiker `vor` heeft daarvoor
+Gewijzigde en nieuwe systemd-units installeert `vor update` zelf (`vor units`, met `sudo -n`; de gebruiker `vor` heeft daarvoor
 sudo zonder wachtwoord nodig) en herstart alleen wat al draaide. Zonder sudo toont het de commando's. Meldt
 `vor update` dat nginx is gewijzigd, voer dan als root het commando uit dat erbij staat.
 

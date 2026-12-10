@@ -350,7 +350,9 @@ def afronden(v: Vrager, inst: dict, config_pad: Path, geheimen: dict[str, str], 
     v.zeg("\nVolgende stap:")
     v.zeg(f"  Eén keer:     cd {runtime} && claude")
     v.zeg("                log in, vertrouw de map en keur de MCP-server 'vor' goed; daarna /exit")
-    v.zeg("  Slaapfase:    sudo systemctl enable --now vor-slaapfase.timer")
+    v.zeg("  Diensten:     vor units   (installeert de systemd-units en zet de timers aan)")
+    if inst["proactief"]["telegram"]:
+        v.zeg("  Telegram:     sudo systemctl enable --now vor-brug.service")
     return code
 
 
