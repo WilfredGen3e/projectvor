@@ -308,9 +308,33 @@ class Brug:
             if cmd == "/nee":
                 r = self.k.afwijzen()
                 return [self._antwoord(s, "Afgewezen." if r["sleutel"] else "Er wachtte niemand.")]
+            if cmd in ("/skills", "/goedkeur", "/archiveer", "/terug"):
+                return [self._antwoord(s, self._skillcommando(cmd, arg))]
         except KoppelFout as e:
             return [self._antwoord(s, f"Dat lukte niet: {e}")]
         return [self._antwoord(s, "Dat commando ken ik niet.")]
+
+    def _skillcommando(self, cmd: str, naam: str) -> str:
+        """De eigenaar beslist over zelf gemaakte skills; het model kan dit niet (deny), alleen deze code."""
+        from . import skills
+
+        try:
+            if cmd == "/skills":
+                regels = [f"{soort}: {s['naam']}" + (f" (proef tot {s['proef_tot'][:10]})" if s.get("proef_tot") else "")
+                          for soort in ("actief", "concepten") for s in skills.lijst(self.inst, soort)]
+                return "\n".join(regels) or "Er zijn nog geen zelf gemaakte skills."
+            if cmd == "/terug":
+                r = skills.terugdraaien(self.inst)
+                return f"Teruggedraaid: {r}" if r else "Er is niets om terug te draaien."
+            if not naam:
+                return f"Zeg welke skill: {cmd} <naam>. Met /skills zie je ze."
+            if cmd == "/goedkeur":
+                skills.goedkeur(self.inst, naam)
+                return f"{naam} is goedgekeurd en actief."
+            skills.archiveer(self.inst, naam, "door de eigenaar via Telegram", door="gebruiker")
+            return f"{naam} staat in het archief."
+        except skills.SkillFout as e:
+            return f"Dat lukte niet: {e}"
 
     # ------------------------------------------------------------ het model
 

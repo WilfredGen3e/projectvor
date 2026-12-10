@@ -151,9 +151,79 @@ def maak(inst: dict, naam: str, beschrijving: str, tekst: str, bewijs: list[str]
     if doel == "actief":
         meta["proef_tot"] = (nu + PROEF).isoformat(timespec="seconds")
     _schrijf_meta(map_, meta)
-    _commit(w, f"skill {doel[:-1] if doel == 'concepten' else 'actief'}: {naam} (door {door})")
+    _commit(w, f"skill {'concept' if doel == 'concepten' else 'actief'}: {naam} (door {door})")
     synchroniseer(inst)
     return "actief" if doel == "actief" else "concept"
+
+
+MIN_GEBRUIK_VERBETEREN = 3
+VERBETER_PAUZE = timedelta(days=7)
+
+
+def verbeter(inst: dict, naam: str, tekst: str, reden: str, bewijs: list[str], beschrijving: str | None = None,
+             door: str = "slaapfase", nu: datetime | None = None) -> None:
+    """Een nieuwe versie van een actieve skill van klasse A (curator, F-33). Zelfde regels als `maak`; de proef begint opnieuw."""
+    nu = _nu(nu)
+    if inst.get("autonomie", "proef") != "proef":
+        raise SkillFout("verbeteren zonder akkoord kan alleen bij autonomie: proef")
+    map_ = winkel(inst) / "actief" / naam
+    if not map_.is_dir():
+        raise SkillFout(f"{naam} is niet actief")
+    meta = _meta(map_)
+    if int(meta.get("gebruikt", 0)) < MIN_GEBRUIK_VERBETEREN:
+        raise SkillFout(f"{naam} is nog maar {meta.get('gebruikt', 0)}× gebruikt; verbeteren kan vanaf {MIN_GEBRUIK_VERBETEREN}")
+    if meta.get("verbeterd") and nu - datetime.fromisoformat(meta["verbeterd"]) < VERBETER_PAUZE:
+        raise SkillFout(f"{naam} is korter dan {VERBETER_PAUZE.days} dagen geleden verbeterd")
+    if not reden.strip():
+        raise SkillFout("reden: zeg wat er mis was of beter kan")
+    huidig = (map_ / "SKILL.md").read_text(encoding="utf-8")
+    kop = huidig.split("---")[1] if huidig.startswith("---") else ""
+    oude = yaml.safe_load(kop) or {}
+    nieuwe_beschrijving = beschrijving or str(oude.get("description", ""))
+    tools = [t.strip() for t in str(oude.get("allowed-tools", "")).split(",") if t.strip()]
+    controleer(naam, nieuwe_beschrijving, tekst, tools, bewijs)
+    if lijkt_geheim(reden):
+        raise SkillFout("de reden lijkt een geheim te bevatten")
+    mag, melding = leerbudget.mag_leren(inst, nu)
+    if not mag:
+        raise SkillFout(melding)
+    (map_ / "SKILL.md").write_text(_skill_md(naam, nieuwe_beschrijving, tekst, tools), encoding="utf-8")
+    meta.update(verbeterd=nu.isoformat(timespec="seconds"), proef_tot=(nu + PROEF).isoformat(timespec="seconds"),
+                behouden=False, reden_verbetering=reden.strip()[:300])
+    meta["bewijs"] = list(meta.get("bewijs", [])) + [b.strip() for b in bewijs if b.strip()]
+    _schrijf_meta(map_, meta)
+    _commit(winkel(inst), f"skill verbeterd: {naam} (door {door})")
+    synchroniseer(inst)
+
+
+def kop(inst: dict) -> str:
+    """De huidige commit van de winkel ('' zonder repo)."""
+    w = winkel(inst)
+    if not (w / ".git").exists():
+        return ""
+    r = _git(w, "rev-parse", "HEAD", check=False)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def eigen_wijzigingen_sinds(inst: dict, sha: str) -> list[str]:
+    """De onderwerpen van de zelf gemaakte wijzigingen (door slaapfase, nog niet teruggedraaid) na `sha`."""
+    w = winkel(inst)
+    if not (w / ".git").exists():
+        return []
+    bereik = f"{sha}..HEAD" if sha else "HEAD"
+    r = _git(w, "log", "--format=%H%x1f%s%x1f%b%x1e", bereik, check=False)
+    n: list[str] = []
+    teruggedraaid = _teruggedraaid(w)
+    for rec in r.stdout.split("\x1e"):
+        delen = rec.strip("\n").split("\x1f")
+        if len(delen) >= 2 and "door slaapfase" in delen[1] and not delen[1].startswith("Revert") and delen[0] not in teruggedraaid:
+            n.append(delen[1])
+    return n
+
+
+def _teruggedraaid(w: Path) -> set[str]:
+    r = _git(w, "log", "--format=%B%x1e", "-n", "200", check=False)
+    return set(re.findall(r"This reverts commit ([0-9a-f]{40})", r.stdout))
 
 
 def _verplaats(inst: dict, naam: str, van: str, naar: str, bericht: str, aanpassen=None) -> None:
@@ -255,13 +325,20 @@ def terugdraaien(inst: dict) -> str | None:
     w = winkel(inst)
     if not (w / ".git").exists():
         return None
-    log = _git(w, "log", "--format=%H %s", "-n", "20", check=False).stdout.splitlines()
+    log = _git(w, "log", "--format=%H %s", "-n", "50", check=False).stdout.splitlines()
+    gedaan = _teruggedraaid(w)
     for regel in log:
         sha, _, onderwerp = regel.partition(" ")
-        if "door slaapfase" in onderwerp and not onderwerp.startswith("Revert"):
-            _git(w, "revert", "--no-edit", sha)
-            synchroniseer(inst)
-            return onderwerp
+        if onderwerp.startswith("Revert") or sha in gedaan or onderwerp == "skill gebruik bijgewerkt":
+            continue
+        if "door slaapfase" not in onderwerp:
+            return None        # de eigenaar greep daarna in (goedkeuren, archiveren): niet erdoorheen terugdraaien
+        r = _git(w, "revert", "--no-edit", sha, check=False)
+        if r.returncode != 0:
+            _git(w, "revert", "--abort", check=False)
+            return None
+        synchroniseer(inst)
+        return onderwerp
     return None
 
 

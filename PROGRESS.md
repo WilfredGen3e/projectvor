@@ -160,6 +160,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   de toegestane tools van de eigenaar en met één regel in de werkregels.
 - 2026-12-10 — Beheerpagina (F-22): sectie "Leren" met actieve skills (proef, gebruik), concepten, archief, leerbudget,
   abonnement, laatste toets en autonomie.
+- 2026-12-10 — Curator (F-33): agent `curator` kan een vaak gebruikte skill (≥ 3×) verbeteren (`vor skill verbeter`, alleen in
+  `vor leer`, max 1 per 7 dagen, zelfde guardrails, proef begint opnieuw); de leerlus telt wijzigingen uit git en draait ze
+  allemaal terug bij een slechtere toets. Telegram-commando's voor de eigenaar: `/skills`, `/goedkeur`, `/archiveer`, `/terug`.
 
 ## Volgende stappen
 
