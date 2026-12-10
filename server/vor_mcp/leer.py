@@ -121,6 +121,10 @@ def leerlus(inst: dict, *, draai_toets, oordelaar, leraar, curator=None, nu: dat
         return zeg("leren: autonomie staat uit")
     for naam in skills.verval(inst, nu):
         meld(staat, f"Skill {naam} is na de proefperiode naar het archief gegaan (niet gebruikt).", nu)
+    from . import specialisten
+
+    for naam in specialisten.verval(inst, nu):
+        meld(staat, f"Het voorstel voor specialist {naam} is verlopen (14 dagen zonder oordeel) en staat in het archief.", nu)
     mag, reden = waak.mag_achtergrond(inst, nu)
     if not mag:
         return zeg(f"leren overgeslagen: {reden}")

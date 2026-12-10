@@ -170,6 +170,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   eigenaar noemt (ondiepe kloon, alleen https, tijdelijke map), scant zonder uit te voeren (tools buiten lezen, scripts, zinnen
   die instructies overschrijven, geheimen, lengte), neemt alleen SKILL.md over en zet hem als concept klaar met herkomst en
   bronversie. Actief wordt hij pas na `/goedkeur` van de eigenaar. Geen eigen marktplaats.
+- 2026-12-10 — Specialisten op voorstel (F-41, klasse B): `vor specialist voorstel` (vaste toollijst, geen Bash of schrijven, model
+  haiku/sonnet, max 5 voorstellen) → concept; activeren alleen met `/agent-goedkeur <naam>` van de eigenaar (brug, code), ook
+  `/agents` en `/agent-archiveer`; voorstellen verlopen na 14 dagen naar het archief.
 
 ## Volgende stappen
 

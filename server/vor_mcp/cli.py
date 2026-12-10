@@ -632,6 +632,32 @@ def cmd_kaart(g, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_specialist(args: argparse.Namespace) -> int:
+    from . import specialisten
+
+    inst = instellingen.laad(_config_pad(args))
+    try:
+        if args.actie == "voorstel":
+            r = specialisten.voorstel(inst, args.naam, args.beschrijving or "", sys.stdin.read(), args.tool or [], args.model)
+            print(f"✓ voorstel {r['naam']} ({r['model']}, tools: {', '.join(r['tools'])}"
+                  + (f"; let op: {', '.join(r['risico'])}" if r["risico"] else "") + ")")
+            print(f"Stuur /agent-goedkeur {r['naam']} om hem te activeren of /agent-archiveer {r['naam']} om hem te laten vallen.")
+        elif args.actie == "lijst":
+            for soort in ("concepten", "actief"):
+                for n in specialisten.lijst(inst, soort):
+                    print(f"{soort:<9} {n}")
+        elif args.actie == "goedkeur":
+            specialisten.goedkeur(inst, args.naam)
+            print(f"✓ {args.naam} is actief")
+        elif args.actie == "archiveer":
+            specialisten.archiveer(inst, args.naam)
+            print(f"✓ {args.naam} staat in het archief")
+    except specialisten.SpecialistFout as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_toets(args: argparse.Namespace) -> int:
     from . import toets, update
     from .brug import ClaudeUitvoerder
@@ -814,6 +840,13 @@ def main(argv: list[str] | None = None) -> int:
     br.add_argument("--bevestig", help="typ wis-alles om echt te wissen")
     br.add_argument("--ook-sessies", action="store_true", help="wis ook de gespreksgeschiedenis van de brug")
     br.set_defaults(func=cmd_brain_reset)
+    sp = sub.add_parser("specialist", help="nieuwe specialisten (subagents) op voorstel")
+    sp.add_argument("actie", choices=["voorstel", "lijst", "goedkeur", "archiveer"])
+    sp.add_argument("naam", nargs="?")
+    sp.add_argument("--beschrijving")
+    sp.add_argument("--tool", action="append")
+    sp.add_argument("--model", default="haiku")
+    sp.set_defaults(func=cmd_specialist)
     ka = sub.add_parser("kaart", help="de profielkaart: korte samenvatting van de eigenaar (F-32)")
     ka.add_argument("actie", choices=["toon", "schrijf", "nodig", "wis"], nargs="?", default="toon")
     ka.set_defaults(func=cmd_kaart)
