@@ -158,6 +158,8 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-10 — Eenvoudig zoeken (F-43): `zoek_gesprek` (bestond; toetsvragen worden nu overgeslagen) en nieuw `zoek_skill`
   (skillbibliotheek, ook archief en niet-geladen, alleen naam + beschrijving; niet voor beperkte profielen); beide staan in
   de toegestane tools van de eigenaar en met één regel in de werkregels.
+- 2026-12-10 — Beheerpagina (F-22): sectie "Leren" met actieve skills (proef, gebruik), concepten, archief, leerbudget,
+  abonnement, laatste toets en autonomie.
 
 ## Volgende stappen
 

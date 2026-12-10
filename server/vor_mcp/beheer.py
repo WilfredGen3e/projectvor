@@ -173,7 +173,7 @@ def _lijst(items: list[str], leeg: str = "Niets.") -> str:
     return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>" if items else f'<p class="sub">{leeg}</p>'
 
 
-def maak_html(m: dict, *, exportlijst: list[Path], config: dict) -> str:
+def maak_html(m: dict, *, exportlijst: list[Path], config: dict, leren: dict | None = None) -> str:
     kaders = m["kaders"]
     kop = "".join(f'<th class="n">{_e(k)}</th>' for k in kaders)
     rijen = "".join(
@@ -209,6 +209,18 @@ def maak_html(m: dict, *, exportlijst: list[Path], config: dict) -> str:
         updateregel = f'<p>Nieuwste versie <span class="sub">(gecontroleerd {_e(up.get("gecontroleerd", "")[:16].replace("T", " "))})</span></p>'
         updatekop = ""
     versie = _e(up["versie"]) if up else __version__
+    leren_html = ""
+    if leren:
+        sk = leren["skills"]
+        regels = [f"<code>{_e(x['naam'])}</code> <span class='sub'>{'proef tot ' + _e(x['proef_tot'][:10]) if x.get('proef_tot') else 'vast'}"
+                  f" · {x.get('gebruikt', 0)}× gebruikt</span>" for x in sk["actief"]]
+        regels += [f"<code>{_e(x['naam'])}</code> <span class='sub'>concept, wacht op jou</span>" for x in sk["concepten"]]
+        vensters = _e(leren["limieten"]) if leren["limieten"] else "nog geen meting"
+        leren_html = (f'<section><h2>Leren</h2><p><span class="groot">{len(sk["actief"])}</span> actieve skills · '
+                      f'{len(sk["concepten"])} concept(en) · {len(sk["archief"])} in het archief</p>'
+                      f'{_lijst(regels, "Nog geen zelf gemaakte skills.")}'
+                      f'<p class="sub">Leerbudget: {_e(leren["leerbudget"])}<br>Abonnement: {vensters}<br>'
+                      f'Laatste toets: {_e(leren["toets"])}<br>Autonomie: {_e(leren["autonomie"])}</p></section>')
 
     return f"""<!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -231,7 +243,7 @@ def maak_html(m: dict, *, exportlijst: list[Path], config: dict) -> str:
 <h2 style="margin-top:14px">Archief</h2>{_balken(list(m['archief'].items())) or '<p class="sub">Geen bewegingen.</p>'}
 <p class="sub">Toetsvragen: nog niet ingesteld.</p></section>
 <section><h2>Verbruik (tool-aanroepen per dag)</h2>{_balken([(d[5:], n) for d, n in m['verbruik_per_dag']]) or '<p class="sub">Nog niets.</p>'}</section>
-<section><h2>Gezondheid</h2>{updateregel}<p>Slaapfase: {slaap}</p><p class="sub">Back-up: via Proxmox, niet zichtbaar vanuit de LXC.</p>
+{leren_html}<section><h2>Gezondheid</h2>{updateregel}<p>Slaapfase: {slaap}</p><p class="sub">Back-up: via Proxmox, niet zichtbaar vanuit de LXC.</p>
 <h2>Export</h2>{_lijst(downloads, 'Nog geen export.')}</section>
 <section><h2>Activiteit</h2>{_lijst(activiteit)}</section>
 <section><h2>Configuratie</h2><table>{conf}</table></section>
@@ -239,7 +251,7 @@ def maak_html(m: dict, *, exportlijst: list[Path], config: dict) -> str:
 """
 
 
-def schrijf_beheer(g: Geheugen, doelmap: Path, *, extra_config: dict | None = None) -> Path:
+def schrijf_beheer(g: Geheugen, doelmap: Path, *, extra_config: dict | None = None, leren: dict | None = None) -> Path:
     m = metingen(g)
     config = {
         "versie": (m["update"] or {}).get("versie", __version__),
@@ -253,7 +265,7 @@ def schrijf_beheer(g: Geheugen, doelmap: Path, *, extra_config: dict | None = No
     doelmap.mkdir(parents=True, exist_ok=True)
     pad = doelmap / "index.html"
     tijdelijk = pad.with_name("index.html.tmp")
-    tijdelijk.write_text(maak_html(m, exportlijst=exports(doelmap / "export"), config=config), encoding="utf-8")
+    tijdelijk.write_text(maak_html(m, exportlijst=exports(doelmap / "export"), config=config, leren=leren), encoding="utf-8")
     tijdelijk.chmod(0o640)
     tijdelijk.replace(pad)
     return pad

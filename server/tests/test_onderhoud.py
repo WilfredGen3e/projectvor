@@ -243,5 +243,10 @@ def test_beheerpagina_toont_update(g, tmp_path, monkeypatch):
     monkeypatch.setattr(update, "status_pad", lambda: tmp_path / "update.json")
     (tmp_path / "update.json").write_text(json.dumps(
         {"versie": "0.1.0 (abc1234, 09-12-2026)", "achter": 2, "nieuw": ["Fase 2: Telegram"], "fout": None}))
-    tekst = beheer.schrijf_beheer(g, tmp_path / "www").read_text()
+    leren = {"skills": {"actief": [{"naam": "afspraken", "proef_tot": "2026-12-24T03:00:00+00:00", "gebruikt": 2}],
+                        "concepten": [], "archief": []},
+             "leerbudget": "leerbudget: 1 van 5 punten gebruikt", "limieten": "zevendaags 38%",
+             "toets": "11/12 goed (2026-12-10)", "autonomie": "proef"}
+    tekst = beheer.schrijf_beheer(g, tmp_path / "www", leren=leren).read_text()
+    assert "<h2>Leren</h2>" in tekst and "afspraken" in tekst and "2× gebruikt" in tekst and "11/12 goed" in tekst
     assert "update beschikbaar" in tekst and "Fase 2: Telegram" in tekst and "abc1234" in tekst

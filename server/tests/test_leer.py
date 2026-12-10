@@ -129,3 +129,10 @@ def test_meldingen_gaan_pas_weg_als_ze_echt_zijn_verstuurd(inst):
     verstuurd = []
     waak.waak(inst, nu=NU, stuur=lambda t, s: verstuurd.append(t) or True, actief=lambda u, bestaat=False: None, uit=uit)
     assert verstuurd == ["Nieuwe skill op proef: x"] and leer.wachtend(staat) == {}
+
+
+def test_overzicht_voor_de_beheerpagina(inst):
+    skills.maak(inst, "afspraken", "Gebruik bij vragen over vaste afspraken", TEKST, ["L-000001"], ["mcp__vor__zoek"], nu=NU)
+    o = leer.overzicht(inst)
+    assert [s["naam"] for s in o["skills"]["actief"]] == ["afspraken"]
+    assert o["toets"] == "nog niet gedraaid" and o["autonomie"] == "proef" and "leerbudget" in o["leerbudget"]
