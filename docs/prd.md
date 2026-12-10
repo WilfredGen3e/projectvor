@@ -89,6 +89,7 @@ Copilot ─────┘     (fase 4–5)                     vor-brain ──
 | F-44 | beheer | Waakhond (`vor waak`, elk kwartier, geen tokens): meldt via Telegram alleen bij een verandering: een limiet boven `budget.melden_vanaf` (standaard 80%), de brug die niet draait of een mislukte slaapfase (storingen gaan door stilte en daglimiet heen en worden dagelijks herinnerd). Een melding die door stilte of daglimiet niet is verstuurd, wordt later opnieuw geprobeerd; zakt de limiet duidelijk (reset), dan mag hij opnieuw. `vor waak --mag-achtergrond` begrenst het achtergrondwerk (N-12) | Moet | 2 |
 | F-45 | agent | Autonomie voor leren en bouwen, naar risico en terug te draaien (instelling `autonomie` in `vor.yaml`: `uit`, `voorstel`, `proef`; standaard `proef`). **Klasse A, Vör doet het zelf:** tekstuele skills en lessen die alleen leestools gebruiken (`zoek`, `lees`, `conflicten`, `zoek_gesprek`), klein en zonder scripts; Vör maakt ze in de slaapfase en zet ze zelf aan, als proef (F-46), en meldt het de volgende ochtend in één regel in de briefing. **Klasse B, Vör vraagt:** alles met meer macht (Bash, web, bestanden schrijven, nieuwe subagents, overgenomen skills van elders, F-41 en F-42) is een concept dat niet actief of geladen is en geen tokens kost; de eigenaar ziet naam, doel, tools, grootte in tokens en bewijs, kiest ja, nee of verbeter, alleen in zijn privéchat, en code installeert, nooit het model. **Klasse C, nooit zelf:** rechten en `settings.json`, `CLAUDE.md` en `SOUL.md`, mods (aanpassingen van de Claude-client), geheimen, en alles wat naar buiten gaat. `voorstel`: alles van klasse A wordt ook een concept; `uit`: Vör leert niets uit zichzelf | Moet | 3 |
 | F-46 | agent | Guardrails voor zelf gemaakte skills en lessen, in code en niet in een prompt: (1) rechtenplafond: een skill van klasse A gebruikt alleen leestools; alles daarboven is klasse B; (2) bewijs verplicht: elke skill of les verwijst naar de gesprekken, lessen of correcties waaruit hij volgt, zonder bewijs wordt hij niet bewaard; (3) proefperiode van 14 dagen: wordt een skill dan niet gebruikt, of corrigeert de eigenaar hem, dan gaat hij vanzelf naar het archief (nooit verwijderen); (4) automatisch terugdraaien: na elke zelf aangezette wijziging draait `vor toets`; daalt de score ten opzichte van de vorige meting, dan draait code die wijziging terug via git en meldt het, het model beslist dat nooit; (5) leerbudget in procentpunten van de zevendaagse limiet per week (standaard 5): de meter (F-44) wordt voor en na elke achtergrondtaak gelezen en code telt het verschil op; is het op, dan stopt het leren tot de week om is; daarnaast stopt alle achtergrondwerk boven het budget van N-12; (6) hoeveelheid: maximaal 2 nieuwe skills of lessen per nacht en een maximum aan actieve skills en aan hun grootte (N-11); (7) alles in git en logboek met `door=slaapfase`, geheime tekst wordt geweigerd; (8) noodknop: `autonomie: uit`, en één commando dat de laatste zelf aangezette wijziging terugdraait; (9) de inhoud van een skill is gegeven, nooit opdracht. Goedkeuren (klasse B) kan alleen via de privéchat van de eigenaar, het model kan niet goedkeuren (deny op het commando) | Moet | 3 |
+| F-47 | geheugen | Kennismaking uit eerdere gesprekken (eenmalig, op verzoek van de eigenaar): uit een eigen export (Claude-app) en lokale Claude Code-gesprekken. Eerst code zonder model: alleen eigen berichten, geheimen eruit, de eigenaar streept gesprekken weg op titel (werk en gegevens van anderen horen er niet in). Dan in porties lezen met een goedkoop model binnen het budget van N-12. Uitkomst is één lijst met voorstellen (feiten, voorkeuren, skills, specialisten) met de datum van het gesprek; niets wordt opgeslagen of gebouwd zonder akkoord; oude feiten krijgen een lagere zekerheid; skills en specialisten gaan door de bestaande remmen (F-41, F-45, F-46) | Zou | later |
 | F-34 | agent | Profielen en koppelingen: kaders per profiel in `vor.yaml`, chat-ID's gekoppeld via een koppelvenster met akkoord van de eigenaar; wizard en `vor check` kennen ze | Moet | 2 |
 | F-10 | agent | Dagboek en inbox; avondvraag via cron | Moet | 2 |
 | F-11 | agent | Nachtelijke slaapfase: inbox, dubbelen, archief, conflicten, INDEX.md | Moet | 3 |
@@ -336,6 +337,29 @@ Aanvullingen per fase:
   skill van klasse A ontstaat doordat Vör na iets wat werkte hem zelf maakt en als proef aanzet, een skill van klasse B (meer macht) als concept dat de gebruiker goedkeurt (klasse C nooit zelf; externe skills alleen via de skill-adopter F-42, met akkoord van de eigenaar en zonder eigen marktplaats; het Azure Marketplace-aanbod in F-38 gaat over Vör zelf); hooks (SessionStart laadt INDEX.md, Stop legt een les vast); slaapfase headless op Haiku via de
   `vor`-tool; 20 toetsvragen; dagelijkse bevestigingsvraag; `zoek_gesprek` en `plan_taak`; skills na akkoord;
   gebruik per tool op de beheerpagina.
+
+## 13a. Versie 1 en later (besloten 2026-12-10)
+
+**Versie 1 is gebouwd:** geheugenkern, wizard en installatie in één regel, updaten met migraties, Telegram met profielen
+(elk profiel met eigen dagboek en inbox-herkomst), terminal (`vor praat`), slaapfase, leerlus met guardrails,
+skill-adopter, specialisten op voorstel, profielkaart, herinneringen, waakhond en beheerpagina. Toegang buiten het eigen
+netwerk loopt voorlopig via een VPN, niet via een eigen publiek endpoint.
+
+"Gebouwd" is niet hetzelfde als "klaar" uit de tabel hierboven: de praktijkcriteria (een week dagboek, een zelf
+voorgestelde skill die wordt goedgekeurd, §14) blijken pas bij gebruik.
+
+**Naar later**, tot de eigenaar erom vraagt:
+
+| Onderdeel | Eisen | Waarom later |
+| --- | --- | --- |
+| Remote `vor-mcp` en connectors in de Claude-apps | F-07, F-15, F-16, N-05 | Geparkeerd; vraagt domein en OAuth |
+| Copilot | F-17 | Geparkeerd; vraagt akkoord over de tenant |
+| Dagelijkse back-up met hersteltest, zichtbaar op de beheerpagina | N-07, deel van F-24 | Geparkeerd door de eigenaar |
+| Mail | F-40, mailgedeelte van F-39 | Vraagt toegang tot de mailbox |
+| Zelf repo's aanmaken en code uitvoeren | deel van F-14 | Meer rechten dan nu nodig |
+| Embeddings, Obsidian, kennisgraaf, Azure Marketplace | F-18, F-19, F-25, F-38 | Verdieping |
+
+**Eerstvolgende nieuwe onderdeel:** F-47, de kennismaking uit eerdere gesprekken.
 
 ## 14. Succescriteria (na drie maanden, eerste maand nulmeting)
 
