@@ -7,9 +7,8 @@ Claude-abonnement in een lichte LXC op het Proxmox-cluster, met een eigen geheug
 
 ## Status
 
-Fase 0 tot en met 1 gebouwd, met delen van fase 3: installatie en wizard, de geheugenkern (alle
-geheugentools), slaapfase, beheerpagina en export. Nog niet in de LXC getest. Telegram volgt na die test.
-Zie [`PROGRESS.md`](PROGRESS.md).
+Draait in een LXC met Telegram: geheugen, nachtelijk onderhoud, beheerpagina, herinneringen en een leerlus met skills.
+Wat er nog niet is en wat nog getest moet worden, staat in [`PROGRESS.md`](PROGRESS.md).
 
 ## Documentatie
 
@@ -22,15 +21,27 @@ Zie [`PROGRESS.md`](PROGRESS.md).
 | [`PROGRESS.md`](PROGRESS.md) | Waar we staan, wat er nog getest moet worden, volgende stap |
 | [`LESSONS.md`](LESSONS.md) | Wat we onderweg leerden |
 
-## Installeren (in de LXC, als gebruiker `vor`)
+## Installeren
+
+Op Linux met systemd (een LXC, een VM, of WSL2 met systemd aan), als root:
 
 ```bash
-git clone https://github.com/<jouw-account>/projectvor.git ~/vor
-cd ~/vor && ./install.sh
+curl -fsSL https://github.com/WilfredGen3e/projectvor/releases/latest/download/get-vor.sh | sudo bash
 ```
 
-`install.sh` installeert de tools en start de wizard (`vor setup`). De wizard test eerst of Claude werkt,
-vraagt daarna een paar dingen (snel of uitgebreid) en maakt dan de brain, de werkmap en de geheimen aan.
+Nodig: `git`, `curl`, Python 3.11 of nieuwer met `venv`. Ontbreekt er iets, dan zegt het script wat en verandert er niets.
+Het maakt de gebruiker `vor`, zet precies de versie van de laatste release neer, start de wizard en zet de timers aan.
+Daarna zelf: Claude Code installeren (als die er nog niet is) en één keer inloggen; het script zegt hoe.
+
+Liever eerst lezen en controleren:
+
+```bash
+curl -fsSLO https://github.com/WilfredGen3e/projectvor/releases/latest/download/get-vor.sh
+curl -fsSLO https://github.com/WilfredGen3e/projectvor/releases/latest/download/get-vor.sh.sha256
+sha256sum -c get-vor.sh.sha256 && less get-vor.sh && sudo bash get-vor.sh
+```
+
+Een Proxmox-LXC helemaal vanaf nul: [`docs/installatie-lxc.md`](docs/installatie-lxc.md).
 
 | Commando | Wat het doet |
 | --- | --- |

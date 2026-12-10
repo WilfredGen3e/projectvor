@@ -1,6 +1,6 @@
 [project]
 name = "vor-mcp"
-version = "0.1.1"
+version = "0.2.0"
 description = "Geheugenserver en commandoregeltool voor Vör"
 requires-python = ">=3.11"
 dependencies = [

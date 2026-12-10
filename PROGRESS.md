@@ -179,6 +179,10 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-10 — Herinneringen (`plan_taak`): "herinner me morgen om 9 uur aan …"; eenmalig, dagelijks of wekelijks, in
   `<staat>/jobs.json`; de waakhond (nu elke 2 minuten) levert ze af zonder tokens, door stilte en daglimiet heen
   (`vor-melding --herinnering`); alleen de eigenaar, max 20. Niet gebouwd: taken die zelf een opdracht uitvoeren.
+- 2026-12-10 — Installatie in één regel (F-35, F-36): `scripts/get-vor.sh` controleert eerst, maakt gebruiker en mappen, haalt
+  de vaste release-versie, start de wizard en zet de timers aan; release-workflow met controlesom; CI installeert op een schone
+  Ubuntu, herhaalt en controleert de weigering zonder systemd. Geen sudo voor `vor`; Claude Code installeert en login doet de
+  gebruiker zelf. Niet getest: WSL2 en een Debian-LXC (CI is Ubuntu).
 
 ## Volgende stappen
 

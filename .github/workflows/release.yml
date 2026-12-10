@@ -1,0 +1,31 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Installatiescript vastzetten op deze versie
+        run: |
+          mkdir dist
+          sed -e "s/^VERSIE=\"__VERSIE__\"/VERSIE=\"${GITHUB_REF_NAME}\"/" \
+              -e "s/^COMMIT=\"__COMMIT__\"/COMMIT=\"${GITHUB_SHA}\"/" scripts/get-vor.sh > dist/get-vor.sh
+          ! grep -E '^(VERSIE|COMMIT)="__' dist/get-vor.sh
+          bash -n dist/get-vor.sh
+          cd dist && sha256sum get-vor.sh > get-vor.sh.sha256
+      - name: Release maken
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/get-vor.sh dist/get-vor.sh.sha256 --title "Vör $GITHUB_REF_NAME" \
+            --notes "Installeren (als root, op Linux met systemd):
+          \`curl -fsSL https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/get-vor.sh | sudo bash\`
+
+          Eerst controleren kan met het bestand \`get-vor.sh.sha256\`."

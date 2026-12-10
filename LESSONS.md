@@ -4,6 +4,9 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-10
 
+- **Een installatiescript is pas getest op een schone machine.** De eerste echte run in CI vond dat `vor` voor de nieuwe
+  gebruiker niet op het pad stond. En controleer na een push dat een nieuwe CI-job ook echt in de lijst staat: hij was in een
+  verkeerd bestand beland en "alles groen" zei niets.
 - **Een zoek-en-vervang in een script die niets vindt, faalt stil.** Vijf lessen van vandaag stonden in geen enkel bestand: het
   eerste script vergat op te slaan, de latere vervingen een kop die er dus niet was, en het bericht en de PR zeiden wel dat de
   les was toegevoegd. Voortaan: bij elke vervanging eerst `assert oud in tekst`, en na het schrijven met `git diff --stat`
