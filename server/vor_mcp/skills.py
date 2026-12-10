@@ -120,6 +120,36 @@ def _skill_md(naam: str, beschrijving: str, tekst: str, tools: list[str]) -> str
     return "---\n" + yaml.safe_dump(kop, allow_unicode=True, sort_keys=False, width=1000).strip() + "\n---\n\n" + tekst.strip() + "\n"
 
 
+GEWEIGERD_GELDIG = timedelta(days=60)
+_NEGEER_BIJ_TERUGDRAAIEN = ("skill gebruik bijgewerkt", "skill geweigerd onthouden")
+
+
+def _geweigerd(inst: dict, nu: datetime) -> list[dict]:
+    try:
+        data = json.loads((winkel(inst) / "geweigerd.json").read_text(encoding="utf-8"))
+        return [g for g in data if nu - datetime.fromisoformat(g["tijd"]) < GEWEIGERD_GELDIG]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def onthoud_geweigerd(inst: dict, naam: str, bewijs: list[str], reden: str, nu: datetime | None = None) -> None:
+    """Een teruggedraaide of door de eigenaar afgewezen skill komt niet vannacht opnieuw (anders blijft het leren rondjes draaien)."""
+    nu = _nu(nu)
+    w = winkel(inst)
+    _init(w)
+    lijst_ = _geweigerd(inst, nu) + [{"naam": naam, "bewijs": sorted(set(bewijs)), "reden": reden,
+                                      "tijd": nu.isoformat(timespec="seconds")}]
+    (w / "geweigerd.json").write_text(json.dumps(lijst_, ensure_ascii=False, indent=2), encoding="utf-8")
+    _commit(w, "skill geweigerd onthouden")
+
+
+def _controleer_niet_geweigerd(inst: dict, naam: str, bewijs: list[str], nu: datetime) -> None:
+    nieuw = {b.strip() for b in bewijs if b.strip()}
+    for g in _geweigerd(inst, nu):
+        if g["naam"] == naam or (nieuw and nieuw <= set(g.get("bewijs", []))):
+            raise SkillFout(f"dit is eerder afgewezen ({g['naam']}: {g['reden']}); alleen met nieuw bewijs en een andere naam")
+
+
 def maak(inst: dict, naam: str, beschrijving: str, tekst: str, bewijs: list[str], tools: list[str] | None = None,
          door: str = "slaapfase", nu: datetime | None = None) -> str:
     """Maak een skill van klasse A. Geeft 'actief' of 'concept'. Weigert met SkillFout."""
@@ -129,6 +159,7 @@ def maak(inst: dict, naam: str, beschrijving: str, tekst: str, bewijs: list[str]
         raise SkillFout("autonomie staat uit: Vör maakt niets uit zichzelf")
     tools = tools or []
     controleer(naam, beschrijving, tekst, tools, bewijs)
+    _controleer_niet_geweigerd(inst, naam, bewijs, nu)
     mag, reden = leerbudget.mag_leren(inst, nu)
     if not mag:
         raise SkillFout(reden)
@@ -247,7 +278,10 @@ def archiveer(inst: dict, naam: str, reden: str, door: str = "gebruiker") -> Non
     def m(meta):
         meta.update(gearchiveerd=True, reden=reden, proef_tot=None)
     soort = "actief" if (winkel(inst) / "actief" / naam).is_dir() else "concepten"
+    bewijs = _meta(winkel(inst) / soort / naam).get("bewijs", [])
     _verplaats(inst, naam, soort, "archief", f"skill archief: {naam} ({reden}; door {door})", m)
+    if door == "gebruiker":
+        onthoud_geweigerd(inst, naam, bewijs, "door de eigenaar afgewezen")
 
 
 def goedkeur(inst: dict, naam: str, nu: datetime | None = None) -> None:
@@ -329,7 +363,7 @@ def terugdraaien(inst: dict) -> str | None:
     gedaan = _teruggedraaid(w)
     for regel in log:
         sha, _, onderwerp = regel.partition(" ")
-        if onderwerp.startswith("Revert") or sha in gedaan or onderwerp == "skill gebruik bijgewerkt":
+        if onderwerp.startswith("Revert") or sha in gedaan or onderwerp in _NEGEER_BIJ_TERUGDRAAIEN:
             continue
         if "door slaapfase" not in onderwerp:
             return None        # de eigenaar greep daarna in (goedkeuren, archiveren): niet erdoorheen terugdraaien

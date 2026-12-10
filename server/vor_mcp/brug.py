@@ -347,8 +347,14 @@ class Brug:
                           for soort in ("actief", "concepten") for s in skills.lijst(self.inst, soort)]
                 return "\n".join(regels) or "Er zijn nog geen zelf gemaakte skills."
             if cmd == "/terug":
+                voor = {x["naam"]: x.get("bewijs", []) for x in skills.lijst(self.inst)}
                 r = skills.terugdraaien(self.inst)
-                return f"Teruggedraaid: {r}" if r else "Er is niets om terug te draaien."
+                if not r:
+                    return "Er is niets om terug te draaien."
+                for naam, bewijs in voor.items():
+                    if naam not in {x["naam"] for x in skills.lijst(self.inst)}:
+                        skills.onthoud_geweigerd(self.inst, naam, bewijs, "door de eigenaar teruggedraaid")
+                return f"Teruggedraaid: {r}"
             if not naam:
                 return f"Zeg welke skill: {cmd} <naam>. Met /skills zie je ze."
             if cmd == "/goedkeur":

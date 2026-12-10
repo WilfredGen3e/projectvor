@@ -141,7 +141,7 @@ def test_gebruik_van_de_mod_wordt_geteld_en_opgeruimd(inst, tmp_path):
 def test_zoek_skill_vindt_zonder_te_laden_ook_in_het_archief(inst):
     maak(inst)
     skills.archiveer(inst, "afspraken", "test")
-    maak(inst, "boodschappen", beschrijving="Gebruik bij vragen over de boodschappenlijst en winkels",
+    maak(inst, "boodschappen", bewijs=["L-000007"], beschrijving="Gebruik bij vragen over de boodschappenlijst en winkels",
          tekst="Bij een boodschappenvraag: zoek eerst de lijst in het geheugen, noem de winkel en vraag niet door.")
     r = skills.zoek(inst, "winkel boodschappen lijst")
     assert r["skills"][0]["naam"] == "boodschappen" and r["skills"][0]["soort"] == "actief"
@@ -256,3 +256,21 @@ def test_adopteer_url_gebruikt_een_ondiepe_kloon_en_ruimt_op(inst, tmp_path):
     r = skills.adopteer_url(inst, "https://github.com/voorbeeld/skills", "weekplanning", kloon=nep_kloon, nu=NU)
     assert aangeroepen == ["https://github.com/voorbeeld/skills"] and r["naam"] == "weekplanning"
     assert skills.lijst(inst, "concepten")[0]["herkomst"] == "https://github.com/voorbeeld/skills#weekplanning"
+
+
+def test_afgewezen_of_teruggedraaid_komt_niet_opnieuw(inst):
+    maak(inst)
+    skills.archiveer(inst, "afspraken", "niet nuttig", door="gebruiker")
+    with pytest.raises(SkillFout, match="eerder afgewezen"):          # zelfde bewijs, andere naam
+        maak(inst, "afspraken-twee", nu=NU + timedelta(days=1))
+    maak(inst, "afspraken-nieuw", bewijs=["L-000099"], nu=NU + timedelta(days=1))   # nieuw bewijs mag
+    skills.onthoud_geweigerd(inst, "weekmenu", ["L-000050"], "de toets werd slechter", NU)
+    with pytest.raises(SkillFout, match="eerder afgewezen"):
+        maak(inst, "weekmenu", bewijs=["L-000123"], nu=NU + timedelta(days=2))
+    maak(inst, "weekmenu", bewijs=["L-000123"], nu=NU + timedelta(days=61))          # na 60 dagen vervalt het
+
+
+def test_het_onthouden_van_een_afwijzing_blokkeert_het_terugdraaien_niet(inst):
+    maak(inst, "een-skill")
+    skills.onthoud_geweigerd(inst, "iets", ["x"], "test", NU)
+    assert "een-skill" in skills.terugdraaien(inst)
