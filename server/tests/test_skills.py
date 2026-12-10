@@ -1,0 +1,125 @@
+"""De skillwinkel: guardrails in code, proefperiode, terugdraaien."""
+
+import json
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from vor_mcp import skills
+from vor_mcp.skills import SkillFout
+
+NU = datetime(2026, 12, 10, 3, 0, tzinfo=timezone.utc)
+TEKST = "Als er naar een vaste afspraak wordt gevraagd: zoek eerst op de naam, daarna op de dag. Noem de zekerheid."
+
+
+@pytest.fixture
+def inst(tmp_path):
+    (tmp_path / "staat").mkdir()
+    return {"autonomie": "proef", "paden": {"staat": str(tmp_path / "staat"), "runtime": str(tmp_path / "runtime")},
+            "budget": {"leren_per_week": 5}}
+
+
+def maak(inst, naam="afspraken", nu=NU, **kw):
+    arg = dict(beschrijving="Gebruik bij vragen over vaste afspraken en roosters", tekst=TEKST,
+               bewijs=["gesprek 2026-12-08: twee keer gecorrigeerd op een weekdag"], tools=["mcp__vor__zoek"])
+    arg.update(kw)
+    return skills.maak(inst, naam, nu=nu, **arg)
+
+
+def test_klasse_a_wordt_actief_als_proef_en_staat_in_de_runtime(inst, tmp_path):
+    assert maak(inst) == "actief"
+    s = skills.lijst(inst)[0]
+    assert s["naam"] == "afspraken" and s["klasse"] == "A" and s["proef_tot"].startswith("2026-12-24")
+    md = (tmp_path / "runtime/.claude/skills/afspraken/SKILL.md").read_text()
+    assert md.startswith("---\nname: afspraken") and "allowed-tools: mcp__vor__zoek" in md and TEKST in md
+
+
+@pytest.mark.parametrize("wijziging, woord", [
+    ({"tools": ["Bash"]}, "leestools"),
+    ({"tools": ["mcp__vor__onthoud"]}, "leestools"),
+    ({"bewijs": []}, "bewijs"),
+    ({"bewijs": ["  "]}, "bewijs"),
+    ({"tekst": "kort"}, "tekst"),
+    ({"tekst": TEKST * 40}, "tekst"),
+    ({"tekst": TEKST + "\n```\nrm -rf /\n```"}, "code"),
+    ({"tekst": TEKST + " wachtwoord: hunter2hunter2"}, "geheim"),
+    ({"beschrijving": "x"}, "beschrijving"),
+    ({"naam": "Slecht Naam!"}, "naam"),
+])
+def test_wat_niet_mag_wordt_geweigerd(inst, wijziging, woord):
+    naam = wijziging.pop("naam", "afspraken")
+    with pytest.raises(SkillFout, match=woord):
+        maak(inst, naam, **wijziging)
+    assert skills.lijst(inst) == []
+
+
+def test_autonomie_uit_en_voorstel(inst):
+    inst["autonomie"] = "uit"
+    with pytest.raises(SkillFout, match="uit"):
+        maak(inst)
+    inst["autonomie"] = "voorstel"
+    assert maak(inst) == "concept"
+    assert skills.lijst(inst) == [] and skills.lijst(inst, "concepten")[0]["naam"] == "afspraken"
+    skills.goedkeur(inst, "afspraken")
+    s = skills.lijst(inst)[0]
+    assert s["behouden"] is True and s.get("proef_tot") is None
+
+
+def test_maximaal_twee_per_nacht_en_een_naam_is_uniek(inst):
+    maak(inst, "een-skill")
+    maak(inst, "twee-skill")
+    with pytest.raises(SkillFout, match="2 nieuwe"):
+        maak(inst, "drie-skill")
+    maak(inst, "drie-skill", nu=NU + timedelta(hours=21))
+    with pytest.raises(SkillFout, match="bestaat al"):
+        maak(inst, "een-skill", nu=NU + timedelta(days=3))
+
+
+def test_maximum_actieve_skills(inst, monkeypatch):
+    monkeypatch.setattr(skills, "MAX_ACTIEF", 2)
+    monkeypatch.setattr(skills, "MAX_PER_NACHT", 99)
+    maak(inst, "een-skill"); maak(inst, "twee-skill")
+    with pytest.raises(SkillFout, match="actieve skills"):
+        maak(inst, "drie-skill")
+
+
+def test_leerbudget_op_blokkeert_het_maken(inst, tmp_path):
+    (tmp_path / "staat" / "leerbudget.jsonl").write_text(
+        json.dumps({"tijd": NU.isoformat(), "taak": "x", "soort": "leren", "punten": 5.5}) + "\n")
+    with pytest.raises(SkillFout, match="leerbudget op"):
+        maak(inst, nu=NU + timedelta(hours=1))
+
+
+def test_proefperiode_zonder_gebruik_gaat_naar_het_archief_met_gebruik_blijft_hij(inst):
+    maak(inst, "ongebruikt"); maak(inst, "gebruikt")
+    meta = skills.winkel(inst) / "actief" / "gebruikt" / "vor.json"
+    d = json.loads(meta.read_text()); d["gebruikt"] = 3; meta.write_text(json.dumps(d))
+    assert skills.verval(inst, NU + timedelta(days=10)) == []
+    assert skills.verval(inst, NU + timedelta(days=15)) == ["ongebruikt"]
+    assert [s["naam"] for s in skills.lijst(inst)] == ["gebruikt"]
+    assert skills.lijst(inst)[0]["behouden"] is True
+    assert skills.lijst(inst, "archief")[0]["reden"].startswith("proefperiode")
+
+
+def test_concepten_verlopen_na_14_dagen(inst):
+    inst["autonomie"] = "voorstel"
+    maak(inst)
+    assert skills.verval(inst, NU + timedelta(days=15)) == ["afspraken"]
+    assert skills.lijst(inst, "concepten") == []
+
+
+def test_laatste_zelf_gemaakte_wijziging_wordt_teruggedraaid_en_de_runtime_volgt(inst, tmp_path):
+    maak(inst, "een-skill"); maak(inst, "twee-skill")
+    assert "door slaapfase" in skills.terugdraaien(inst)
+    assert [s["naam"] for s in skills.lijst(inst)] == ["een-skill"]
+    assert not (tmp_path / "runtime/.claude/skills/twee-skill").exists()
+    assert (tmp_path / "runtime/.claude/skills/een-skill/SKILL.md").exists()
+
+
+def test_sync_laat_andermans_skills_met_rust(inst, tmp_path):
+    vreemd = tmp_path / "runtime/.claude/skills/handmatig"
+    vreemd.mkdir(parents=True)
+    (vreemd / "SKILL.md").write_text("eigen skill van de eigenaar")
+    maak(inst)
+    skills.archiveer(inst, "afspraken", "test")
+    assert vreemd.exists() and not (tmp_path / "runtime/.claude/skills/afspraken").exists()
