@@ -152,6 +152,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   iets is: conflicten, inbox, skills op proef, concepten, limiet vanaf 50%) en `vor avondvraag` (20:00; het antwoord krijgt via de
   brug de vraag als context, zodat het in het dagboek komt). Timers uit `vor.yaml` (`proactief.briefing`, `proactief.avondvraag`),
   door `vor units` aangezet.
+- 2026-12-10 — `vor brain-reset` (F-37): back-up (`<staat>/brain-backups/`, nooit opgeruimd), dan een lege brain uit
+  `brain-template`; alleen met `--bevestig wis-alles`, alleen in een map met `.vor`, optioneel `--ook-sessies`; staat voor het
+  model op deny. Niet uitgevoerd op de LXC: dat is de keuze van de eigenaar bij de productiestart.
 
 ## Volgende stappen
 
@@ -160,8 +163,7 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
    profiel (nu voor beperkte profielen uit).
 2. **Fase 2 afmaken:** ~~kennis per vraag (F-31)~~ (klaar, gemeten); ~~tussentijds onthouden (F-30)~~ (klaar), ochtendbriefing en avondvraag (timers + `vor-melding`).
    Eerst `vor toets` opnieuw draaien als vergelijking na elke wijziging.
-3. **`vor brain-reset`** (export als back-up, daarna leeg uit `brain-template/`; optie om ook de
-   gespreksgeschiedenis op te ruimen), voor de productiestart.
+3. ~~`vor brain-reset`~~ (klaar; de eigenaar draait het zelf bij de productiestart).
 4. **Toetsvragen en nulmeting:** gedaan (12 vragen, `vor toets`); de eigenaar kan ze uitbreiden. Daarna `plan_taak` (taken met bevestiging via Telegram).
 5. **Fase 3, in deze volgorde:** ~~budget en waakhond~~ (klaar) → eerst een ADR voor de leerlus, dan: de leerlus voor klasse A (skills en
    lessen in de slaapfase, proef, `vor toets` met automatisch terugdraaien, leerbudget uit de meter, noodknop) en de concepten voor

@@ -564,6 +564,27 @@ def cmd_avondvraag(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_brain_reset(args: argparse.Namespace) -> int:
+    from . import reset
+
+    inst = instellingen.laad(_config_pad(args))
+    repo = _repo(args) or apply_mod.repo_map()
+    brain = inst["paden"]["brain"]
+    if args.bevestig != "wis-alles":
+        print(f"Dit wist ALLE notities, het dagboek en de geschiedenis in {brain} en begint opnieuw met een lege brain.\n"
+              "Er komt eerst een back-up in <staat>/brain-backups/.\n"
+              "Doorgaan: vor brain-reset --bevestig wis-alles", file=sys.stderr)
+        return 1
+    try:
+        uit = reset.reset(inst, repo, ook_sessies=args.ook_sessies)
+    except reset.ResetFout as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 1
+    print(f"✓ lege brain; back-up: {uit['backup']}" + (f"; ook gewist: {', '.join(uit['ook_gewist'])}" if uit["ook_gewist"] else ""))
+    print("Draai nu: vor apply")
+    return 0
+
+
 def cmd_toets(args: argparse.Namespace) -> int:
     from . import toets, update
     from .brug import ClaudeUitvoerder
@@ -742,6 +763,10 @@ def main(argv: list[str] | None = None) -> int:
     wk.set_defaults(func=cmd_waak)
     sub.add_parser("briefing", help="ochtendbriefing via Telegram (alleen als er iets is)").set_defaults(func=cmd_briefing)
     sub.add_parser("avondvraag", help="de avondvraag via Telegram").set_defaults(func=cmd_avondvraag)
+    br = sub.add_parser("brain-reset", help="schone start: back-up, daarna een lege brain (voor de productiestart)")
+    br.add_argument("--bevestig", help="typ wis-alles om echt te wissen")
+    br.add_argument("--ook-sessies", action="store_true", help="wis ook de gespreksgeschiedenis van de brug")
+    br.set_defaults(func=cmd_brain_reset)
     le = sub.add_parser("leer", help="de nachtelijke leerlus: een skill van klasse A, met toets, budget en terugdraaien")
     le.set_defaults(func=cmd_leer)
     sk = sub.add_parser("skill", help="skills die Vör zelf maakt (klasse A) en hun concepten")
