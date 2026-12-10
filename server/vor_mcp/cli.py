@@ -337,9 +337,14 @@ def cmd_export(g, args: argparse.Namespace) -> int:
 
 @_met_geheugen
 def cmd_beheer(g, args: argparse.Namespace) -> int:
+    from . import leer
     from .beheer import schrijf_beheer
 
-    pad = schrijf_beheer(g, _beheermap(args))
+    try:
+        leren = leer.overzicht(instellingen.laad(_config_pad(args)))
+    except Exception:  # noqa: BLE001 - de beheerpagina moet ook zonder vor.yaml of met een kapotte toetsmap kunnen
+        leren = None
+    pad = schrijf_beheer(g, _beheermap(args), leren=leren)
     print(f"Beheerpagina: {pad}")
     return 0
 

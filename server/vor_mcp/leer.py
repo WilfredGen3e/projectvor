@@ -17,7 +17,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import leerbudget, skills, toets, waak
+from . import leerbudget, limiet, skills, toets, waak
 
 BASISLIJN_MAX_OUD = timedelta(days=3)
 OORDELAAR_MODEL = "haiku"
@@ -192,3 +192,18 @@ def draai_echt(inst: dict) -> str:
                        cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
 
     return leerlus(inst, draai_toets=toets_draai, oordelaar=oordelaar, leraar=leraar)
+
+
+def overzicht(inst: dict) -> dict:
+    """Wat de beheerpagina over het leren toont (alleen lezen, gewone code)."""
+    staat = inst["paden"]["staat"]
+    meting = limiet.lees(staat)
+    runs = [r for r in toets.runs(inst) if r.get("modus") == "draai"]
+    g, n = goed(runs[-1]) if runs else (0, 0)
+    return {
+        "skills": {soort: skills.lijst(inst, soort) for soort in ("actief", "concepten", "archief")},
+        "leerbudget": leerbudget.mag_leren(inst)[1],
+        "limieten": limiet.samenvatting(meting) if meting and not limiet.is_oud(meting) else "",
+        "toets": f"{g}/{n} goed ({runs[-1]['tijd'][:10]})" if runs else "nog niet gedraaid",
+        "autonomie": inst.get("autonomie", "proef"),
+    }
