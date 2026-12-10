@@ -125,9 +125,11 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   afgeboekt wat door stilte of daglimiet niet is verstuurd (`vor-melding` geeft nu exit 75). `vor waak --mag-achtergrond`
   houdt de archivaris in `vor-nacht` tegen boven 70% zevendaags of 80% vijfuurs; de werklijst blijft staan. `budget` in
   `vor.yaml`. `vor update` herstart de brug (`vor units --herstart-brug`) en een nieuwe timer gaat vanzelf aan.
-- 2026-12-10 — PRD: autonomietrappen voor leren en bouwen (F-45: uit/voorstel/concept, standaard concept; trap 3 pas na
-  bewijs), guardrails in code (F-46), de curator verbetert ook (F-33), fasering en succescriteria voor concepten. Nog niet
-  gebouwd; F-42 en F-45 krijgen een ADR vóór de bouw.
+- 2026-12-10 — PRD: autonomie voor leren en bouwen naar risico (F-45: klasse A doet Vör zelf als proef, klasse B vraagt
+  akkoord, klasse C nooit; `autonomie: uit/voorstel/proef`, standaard `proef`), guardrails in code (F-46: leestools alleen,
+  bewijs, proefperiode 14 dagen, automatisch terugdraaien via `vor toets`, leerbudget in procentpunten per week, noodknop),
+  de curator verbetert ook (F-33), fasering en succescriteria. Besluit van de eigenaar: klasse A mag zonder voorafgaand
+  akkoord, met melding achteraf. Nog niet gebouwd; F-42 en F-45 krijgen een ADR vóór de bouw.
 
 ## Volgende stappen
 
@@ -140,8 +142,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 3. **`vor brain-reset`** (export als back-up, daarna leeg uit `brain-template/`; optie om ook de
    gespreksgeschiedenis op te ruimen), voor de productiestart.
 4. **Toetsvragen en nulmeting:** gedaan (12 vragen, `vor toets`); de eigenaar kan ze uitbreiden. Daarna `plan_taak` (taken met bevestiging via Telegram).
-5. **Fase 3, in deze volgorde:** ~~budget en waakhond~~ (klaar) → concepten met guardrails (F-45/F-46; eerst een ADR, dan: conceptenmap,
-   schrijven in de slaapfase onder het budget, goedkeuren via Telegram, noodknop) → skill-adopter (F-42, ADR) → curator met verbeteren
+5. **Fase 3, in deze volgorde:** ~~budget en waakhond~~ (klaar) → eerst een ADR voor de leerlus, dan: de leerlus voor klasse A (skills en
+   lessen in de slaapfase, proef, `vor toets` met automatisch terugdraaien, leerbudget uit de meter, noodknop) en de concepten voor
+   klasse B met goedkeuring via Telegram → skill-adopter (F-42, ADR) → curator met verbeteren
    (F-33) → profiel (F-32).
 
 ## Te testen met de eigenaar
