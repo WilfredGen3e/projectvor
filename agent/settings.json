@@ -1,4 +1,5 @@
 {
+  "enabledPlugins": { "telegram@claude-plugins-official": false },
   "env": { "VOR_BRAIN": "{{brain}}", "ENABLE_CLAUDEAI_MCP_SERVERS": "false", "VOR_KENNIS_PER_VRAAG": "{{kennis_per_vraag}}", "VOR_ONTHOUD_HERINNERING": "{{onthoud_herinnering}}" },
   "disableClaudeAiConnectors": true,
   "enabledMcpjsonServers": ["vor"],
