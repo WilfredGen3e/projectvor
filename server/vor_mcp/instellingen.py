@@ -17,6 +17,7 @@ TOON_OPTIES = ["Kort maar warm", "Kort en zakelijk", "Uitgebreid en uitleggend"]
 TEGENSPRAAK_OPTIES = ["altijd", "belangrijk", "op_verzoek"]
 
 STANDAARD: dict = {
+    "versie": 1,   # van het formaat van vor.yaml en de brain; migraties.py hoogt hem op
     "naam": "",
     "taal": "Nederlands",
     "tijdzone": "Europe/Amsterdam",
@@ -108,6 +109,9 @@ def controleer(inst: dict) -> list[str]:
     if onbekend:
         fouten.append(f"onbekende sleutel(s): {', '.join(sorted(onbekend))}")
 
+    v = inst.get("versie")
+    if not isinstance(v, int) or isinstance(v, bool) or v < 1:
+        fouten.append("versie: geheel getal vanaf 1 (niet met de hand wijzigen)")
     if not isinstance(inst.get("naam"), str) or not inst["naam"].strip():
         fouten.append("naam: vul in hoe Vör je moet aanspreken")
     for veld in ("taal", "eenheden", "toon", "over_gebruiker"):
@@ -250,5 +254,7 @@ def opslaan(inst: dict, pad: str | Path) -> None:
         "# vor.yaml — de enige plek waar je Vör instelt (zie vor.yaml.example voor uitleg).\n"
         "# Na wijzigen: `vor apply`.\n\n"
     )
+    if inst.get("versie") == 1:      # nog niets gemigreerd: niet opschrijven, dan blijft teruggaan naar ouder mogelijk
+        inst = {k: v for k, v in inst.items() if k != "versie"}
     tekst = yaml.safe_dump(inst, allow_unicode=True, sort_keys=False, width=1000)
     Path(pad).write_text(kop + tekst, encoding="utf-8")
