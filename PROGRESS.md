@@ -114,6 +114,12 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   van `CLAUDE.md` kost eenmalig meer door een koude prompt-cache.
 - 2026-12-09 — Fix: `prompt.sh` vond `vor-hook` niet op een bestaande installatie (alleen `vor` stond in `~/.local/bin`);
   het script zoekt nu ook naast de symlink van `vor`, en `install.sh` linkt `vor-hook`. Gevonden vóór het aanzetten.
+- 2026-12-10 — Limietmeter: de mod `vor-meter` (agent/mods/) schrijft het percentage van de vijfuurs- en zevendaagse
+  abonnementslimiet naar `<staat>/limiet.json` (account-breed, dus inclusief eigen gebruik van de eigenaar). Gebouwd
+  als Claude-mod, getest met `claude plugin test`, en op de LXC bewezen in een headless `claude -p` met
+  `CLAUDE_CODE_PLUGIN_DIRS` (vijfuurs 13%, zevendaags 38%). `vor apply` zet hem in `<runtime>/mods/`; de brug, `vor toets` en
+  `vor-nacht` laden hem; `vor check` toont de percentages en waarschuwt vanaf 80%. Dit is de grondslag voor het
+  verbruiksboek (N-12) en de waakhond; het budget en de meldingen zelf zijn nog niet gebouwd.
 
 ## Volgende stappen
 

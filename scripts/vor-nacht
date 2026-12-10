@@ -23,7 +23,7 @@ except Exception:
 
 if [[ "$aantal" -gt 0 && -x "$CLAUDE" ]]; then
   lijst=$(printf '%s' "$werk" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["werklijst"], ensure_ascii=False))')
-  ( cd "$RUNTIME" && timeout 40m "$CLAUDE" -p --model haiku \
+  ( cd "$RUNTIME" && CLAUDE_CODE_PLUGIN_DIRS="$RUNTIME/mods/vor-meter" timeout 40m "$CLAUDE" -p --model haiku \
       "Laat de subagent archivaris de slaapfase afmaken volgens zijn instructies. Werklijst (JSON): $lijst" ) \
     || { echo "archivaris mislukt of te lang" >&2; fout=1; }
 fi
