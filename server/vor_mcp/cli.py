@@ -599,6 +599,32 @@ def cmd_brain_reset(args: argparse.Namespace) -> int:
     return 0
 
 
+@_met_geheugen
+def cmd_kaart(g, args: argparse.Namespace) -> int:
+    from . import kaart
+
+    if args.actie == "toon":
+        tekst, tijd = kaart.lees(g.brain)
+        print(tekst or "Er is nog geen profielkaart.")
+    elif args.actie == "nodig":
+        ja, reden = kaart.nodig(g)
+        print(reden)
+        return 0 if ja else 1
+    elif args.actie == "wis":
+        print("✓ gewist" if kaart.wis(g.brain) else "Er was geen kaart.")
+    else:
+        if os.environ.get("VOR_LEERLUS") != "1":
+            print("✗ de kaart schrijven kan alleen in de leerlus (`vor leer`)", file=sys.stderr)
+            return 1
+        try:
+            kaart.schrijf(g.brain, sys.stdin.read())
+        except kaart.KaartFout as e:
+            print(f"✗ {e}", file=sys.stderr)
+            return 1
+        print("✓ kaart bijgewerkt")
+    return 0
+
+
 def cmd_toets(args: argparse.Namespace) -> int:
     from . import toets, update
     from .brug import ClaudeUitvoerder
@@ -781,6 +807,9 @@ def main(argv: list[str] | None = None) -> int:
     br.add_argument("--bevestig", help="typ wis-alles om echt te wissen")
     br.add_argument("--ook-sessies", action="store_true", help="wis ook de gespreksgeschiedenis van de brug")
     br.set_defaults(func=cmd_brain_reset)
+    ka = sub.add_parser("kaart", help="de profielkaart: korte samenvatting van de eigenaar (F-32)")
+    ka.add_argument("actie", choices=["toon", "schrijf", "nodig", "wis"], nargs="?", default="toon")
+    ka.set_defaults(func=cmd_kaart)
     le = sub.add_parser("leer", help="de nachtelijke leerlus: een skill van klasse A, met toets, budget en terugdraaien")
     le.set_defaults(func=cmd_leer)
     sk = sub.add_parser("skill", help="skills die Vör zelf maakt (klasse A) en hun concepten")

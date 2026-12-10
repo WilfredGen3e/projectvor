@@ -169,6 +169,38 @@ def leerlus(inst: dict, *, draai_toets, oordelaar, leraar, curator=None, nu: dat
     return zeg(f"leren: {wat} actief op proef (toets {g_voor}/{n_voor} → {g_na}/{n_na})")
 
 
+def kaartronde(inst: dict, geheugen, *, kaartmaker, nu: datetime | None = None, uit=None) -> str:
+    """Houd de profielkaart bij (F-32): alleen bij genoeg nieuwe kennis en binnen de budgetten. Geeft een regel terug."""
+    from . import kaart
+
+    nu = nu or datetime.now(timezone.utc)
+    uit = uit or sys.stdout
+    staat = inst["paden"]["staat"]
+    if inst.get("autonomie", "proef") == "uit":
+        return "kaart: autonomie staat uit"
+    ja, reden = kaart.nodig(geheugen, nu)
+    if not ja:
+        print(f"kaart: niet nodig ({reden})", file=uit)
+        return "niet nodig"
+    for poort in (waak.mag_achtergrond(inst, nu), leerbudget.mag_leren(inst, nu)):
+        if not poort[0]:
+            print(f"kaart overgeslagen: {poort[1]}", file=uit)
+            return "overgeslagen"
+    voor, _ = kaart.lees(geheugen.brain)
+    leerbudget.start(staat, "kaartmaker", "leren", nu)
+    try:
+        kaartmaker()
+    finally:
+        leerbudget.stop(staat, datetime.now(timezone.utc))
+    na, _ = kaart.lees(geheugen.brain)
+    if na and na != voor:
+        meld(staat, f"Ik heb je profielkaart bijgewerkt ({len(na)} tekens). Bekijk hem met /kaart; /kaart wis haalt hem weg.", nu)
+        print("kaart: bijgewerkt", file=uit)
+        return "bijgewerkt"
+    print("kaart: ongewijzigd", file=uit)
+    return "ongewijzigd"
+
+
 def kandidaten_verbeteren(inst: dict, nu: datetime) -> list[str]:
     """Skills die vaak genoeg zijn gebruikt om te verbeteren en niet net zijn verbeterd (F-33)."""
     uit = []
@@ -222,7 +254,27 @@ def draai_echt(inst: dict) -> str:
                         "--", "Laat de subagent curator kijken of een vaak gebruikte skill beter kan."],
                        cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
 
-    return leerlus(inst, draai_toets=toets_draai, oordelaar=oordelaar, leraar=leraar, curator=curator)
+    def kaartmaker():
+        from . import limiet
+
+        env = {k: v for k, v in __import__("os").environ.items() if not k.startswith("TELEGRAM_")}
+        env.update(limiet.plugin_env(runtime))
+        env["VOR_LEERLUS"] = "1"
+        subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
+                        "mcp__vor__zoek", "mcp__vor__lees", "Bash(vor kaart toon)", "Bash(vor kaart schrijf)",
+                        "Bash(vor zoek:*)", "Bash(vor lees:*)",
+                        "--", "Laat de subagent kaartmaker de profielkaart bijwerken."],
+                       cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
+
+    resultaat = leerlus(inst, draai_toets=toets_draai, oordelaar=oordelaar, leraar=leraar, curator=curator)
+    from .geheugen import Geheugen
+
+    g = Geheugen(inst["paden"]["brain"], kaders=None)
+    try:
+        kaartronde(inst, g, kaartmaker=kaartmaker)
+    finally:
+        g.sluit()
+    return resultaat
 
 
 def overzicht(inst: dict) -> dict:

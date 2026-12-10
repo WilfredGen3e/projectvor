@@ -163,6 +163,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-10 — Curator (F-33): agent `curator` kan een vaak gebruikte skill (≥ 3×) verbeteren (`vor skill verbeter`, alleen in
   `vor leer`, max 1 per 7 dagen, zelfde guardrails, proef begint opnieuw); de leerlus telt wijzigingen uit git en draait ze
   allemaal terug bij een slechtere toets. Telegram-commando's voor de eigenaar: `/skills`, `/goedkeur`, `/archiveer`, `/terug`.
+- 2026-12-10 — Profielkaart (F-32): `<brain>/.vor/profielkaart.md`, harde grens 1200 tekens en geen geheimen (code), alleen voor
+  de eigenaar in de startcontext (SessionStart-hook), bijgewerkt door agent `kaartmaker` in `vor leer` zodra er ≥ 3 nieuwe
+  notities zijn (≥ 5 voor de eerste), binnen budget en leerbudget. `vor kaart toon|nodig|wis`, Telegram `/kaart` en `/kaart wis`.
 
 ## Volgende stappen
 

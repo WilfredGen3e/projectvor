@@ -18,7 +18,7 @@ def test_persona_build(tmp_path):
     code = cli.main(["persona", "build", "--agents", str(REPO / "agent" / "agents"), "--uit", str(uit)])
     assert code == 0
     gemaakt = sorted(p.name for p in uit.glob("*.md"))
-    assert gemaakt == ["archivaris.md", "bouwer.md", "curator.md", "leraar.md", "onderzoeker.md"]
+    assert gemaakt == ["archivaris.md", "bouwer.md", "curator.md", "kaartmaker.md", "leraar.md", "onderzoeker.md"]
     tekst = (uit / "onderzoeker.md").read_text(encoding="utf-8")
     assert tekst.startswith("---\nname: onderzoeker")
     assert "Niet met de hand bewerken" in tekst
