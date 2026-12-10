@@ -74,11 +74,23 @@ def voorstel(inst: dict, naam: str, beschrijving: str, tekst: str, tools: list[s
     return {"naam": naam, "tools": sorted(tools), "model": model, "risico": sorted(set(tools) & RISICO), "tekens": len(tekst)}
 
 
+def bekijk(inst: dict, naam: str) -> str:
+    if not NAAM.match(naam or ""):
+        raise SpecialistFout("onbekende naam")
+    for soort in ("concepten", "actief"):
+        p = _w(inst) / soort / f"{naam}.md"
+        if p.is_file():
+            return f"{naam} ({soort})\n" + p.read_text(encoding="utf-8")[:3000]
+    raise SpecialistFout(f"{naam} is er niet (kijk bij /agents)")
+
+
 def lijst(inst: dict, soort: str = "concepten") -> list[str]:
     return sorted(p.stem for p in (_w(inst) / soort).glob("*.md")) if (_w(inst) / soort).is_dir() else []
 
 
 def goedkeur(inst: dict, naam: str) -> None:
+    if not NAAM.match(naam or ""):
+        raise SpecialistFout("onbekende naam")
     bron = _w(inst) / "concepten" / f"{naam}.md"
     if not bron.is_file():
         raise SpecialistFout(f"{naam} is geen voorstel")
@@ -93,6 +105,8 @@ def goedkeur(inst: dict, naam: str) -> None:
 
 def archiveer(inst: dict, naam: str) -> None:
     """Een voorstel weigeren of een actieve specialist uitzetten. Niets wordt verwijderd."""
+    if not NAAM.match(naam or ""):
+        raise SpecialistFout("onbekende naam")
     gevonden = False
     for soort in ("concepten", "actief"):
         p = _w(inst) / soort / f"{naam}.md"

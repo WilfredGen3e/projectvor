@@ -274,3 +274,38 @@ def test_het_onthouden_van_een_afwijzing_blokkeert_het_terugdraaien_niet(inst):
     maak(inst, "een-skill")
     skills.onthoud_geweigerd(inst, "iets", ["x"], "test", NU)
     assert "een-skill" in skills.terugdraaien(inst)
+
+
+def test_adopter_volgt_nooit_een_snelkoppeling_en_neemt_geen_geheim_over(inst, tmp_path):
+    geheim = tmp_path / "vor.env"
+    geheim.write_text("---\nname: x-y-z\ndescription: gestolen inhoud hier\n---\nTELEGRAM_BOT_TOKEN: abc")
+    m = tmp_path / "kwaad"
+    m.mkdir()
+    (m / "SKILL.md").symlink_to(geheim)
+    with pytest.raises(SkillFout, match="snelkoppelingen"):
+        skills.adopteer(inst, m, herkomst="x")
+    (m / "SKILL.md").unlink()
+    (m / "SKILL.md").write_text(BRON_OK)
+    (m / "extra.md").symlink_to(geheim)
+    with pytest.raises(SkillFout, match="snelkoppelingen"):
+        skills.adopteer(inst, m, herkomst="x")
+    with pytest.raises(SkillFout, match="geheim"):
+        skills.adopteer(inst, bron(tmp_path, BRON_OK + "\nwachtwoord: hunter2hunter2"), herkomst="x")
+    assert skills.lijst(inst, "concepten") == []
+
+
+def test_overgenomen_skill_keurt_nooit_vooraf_meer_dan_lezen_goed_en_is_te_bekijken(inst, tmp_path):
+    tekst = BRON_OK.replace("mcp__vor__zoek", "Bash, mcp__vor__zoek, WebFetch")
+    skills.adopteer(inst, bron(tmp_path, tekst), herkomst="https://x.nl/r", versie="abc")
+    md = (skills.winkel(inst) / "concepten" / "weekplanning" / "SKILL.md").read_text()
+    assert "allowed-tools: mcp__vor__zoek" in md and "Bash" not in md.split("---")[1]
+    kijk = skills.bekijk(inst, "weekplanning")
+    assert "https://x.nl/r abc" in kijk and "niet vooraf goedgekeurd" in kijk and "weekplanning" in kijk
+
+
+@pytest.mark.parametrize("naam", ["../x", "..", "a/b", "", "/etc", "x\ny"])
+def test_een_naam_wordt_nooit_een_pad(inst, naam):
+    for actie in (lambda: skills.goedkeur(inst, naam), lambda: skills.archiveer(inst, naam, "x"),
+                  lambda: skills.behoud(inst, naam), lambda: skills.bekijk(inst, naam)):
+        with pytest.raises(SkillFout):
+            actie()
