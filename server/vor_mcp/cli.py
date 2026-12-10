@@ -490,6 +490,43 @@ def cmd_leerbudget(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_skill(args: argparse.Namespace) -> int:
+    from . import skills
+
+    inst = instellingen.laad(_config_pad(args))
+    try:
+        if args.actie == "lijst":
+            for soort in ("actief", "concepten", "archief"):
+                for s in skills.lijst(inst, soort):
+                    extra = f", proef tot {s['proef_tot'][:10]}" if s.get("proef_tot") else ""
+                    print(f"{soort:<9} {s['naam']}  (klasse {s.get('klasse', '?')}{extra})")
+        elif args.actie == "maak":
+            tekst = sys.stdin.read()
+            res = skills.maak(inst, args.naam, args.beschrijving, tekst, args.bewijs or [], args.tool or [])
+            print(f"✓ {args.naam}: {res}")
+        elif args.actie == "goedkeur":
+            skills.goedkeur(inst, args.naam)
+            print(f"✓ {args.naam} is actief")
+        elif args.actie == "behoud":
+            skills.behoud(inst, args.naam)
+            print(f"✓ {args.naam} blijft")
+        elif args.actie == "archiveer":
+            skills.archiveer(inst, args.naam, args.reden or "op verzoek")
+            print(f"✓ {args.naam} naar het archief")
+        elif args.actie == "verval":
+            weg = skills.verval(inst)
+            print("naar het archief: " + (", ".join(weg) if weg else "niets"))
+        elif args.actie == "terugdraai":
+            r = skills.terugdraaien(inst)
+            print(f"teruggedraaid: {r}" if r else "niets om terug te draaien")
+        else:
+            print("actief gesynchroniseerd: " + (", ".join(skills.synchroniseer(inst)) or "geen"))
+    except skills.SkillFout as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def cmd_toets(args: argparse.Namespace) -> int:
     from . import toets, update
     from .brug import ClaudeUitvoerder
@@ -666,6 +703,14 @@ def main(argv: list[str] | None = None) -> int:
     wk.add_argument("--mag-achtergrond", action="store_true",
                     help="mag achtergrondwerk nu starten? exit 0 ja, 1 nee (voor vor-nacht)")
     wk.set_defaults(func=cmd_waak)
+    sk = sub.add_parser("skill", help="skills die Vör zelf maakt (klasse A) en hun concepten")
+    sk.add_argument("actie", choices=["lijst", "maak", "goedkeur", "behoud", "archiveer", "verval", "terugdraai", "sync"])
+    sk.add_argument("naam", nargs="?")
+    sk.add_argument("--beschrijving", help="bij maak: wanneer moet deze skill gebruikt worden")
+    sk.add_argument("--bewijs", action="append", help="bij maak: gesprek, les of correctie waaruit de skill volgt (herhaalbaar)")
+    sk.add_argument("--tool", action="append", help="bij maak: een leestool die de skill mag gebruiken (herhaalbaar)")
+    sk.add_argument("--reden", help="bij archiveer")
+    sk.set_defaults(func=cmd_skill)
     lb = sub.add_parser("leerbudget", help="procentpunten van de zevendaagse limiet die het leren deze week kostte")
     lb.add_argument("actie", nargs="?", choices=["toon", "start", "stop", "mag"], default="toon")
     lb.add_argument("--taak", help="naam van de taak (bij start)")

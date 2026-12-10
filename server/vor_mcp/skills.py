@@ -1,0 +1,256 @@
+"""De skillwinkel (F-45, F-46): skills die Vör zelf maakt, met de guardrails in code.
+
+Alles staat in een eigen git-repo `<staat>/skills/`:
+
+    actief/<naam>/SKILL.md + vor.json     wat Claude laadt (gesynchroniseerd naar <runtime>/.claude/skills/)
+    concepten/<naam>/...                   wacht op akkoord van de eigenaar (klasse B, of autonomie=voorstel)
+    archief/<naam>/...                     nooit verwijderen
+
+`vor.json` bewaart herkomst: klasse, bewijs, gemaakt, proef_tot, gebruikt, behouden. Het model kan `maak` aanroepen, maar
+elke regel hieronder wordt door code afgedwongen; goedkeuren (`goedkeur`) staat voor het model op deny.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import yaml
+
+from . import leerbudget
+from .geheugen import lijkt_geheim
+
+LEESTOOLS = {"mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten", "mcp__vor__zoek_gesprek"}
+NAAM = re.compile(r"^[a-z][a-z0-9-]{2,39}$")
+MAX_BESCHRIJVING = 300
+MAX_TEKST = 2500              # tekens (≈ 700 tokens): een skill die vaak laadt, mag de context niet vullen (N-11)
+MAX_ACTIEF = 15
+MAX_PER_NACHT = 2
+MAX_CONCEPTEN = 5
+PROEF = timedelta(days=14)
+CONCEPT_VERVALT = timedelta(days=14)
+MARKER = "vor.json"
+
+
+class SkillFout(ValueError):
+    """Een weigering die het model kan lezen en herstellen."""
+
+
+def winkel(inst: dict) -> Path:
+    return Path(inst["paden"]["staat"]) / "skills"
+
+
+def _git(w: Path, *args: str, check=True) -> subprocess.CompletedProcess:
+    cmd = ["git", "-C", str(w), "-c", "user.name=Vör", "-c", "user.email=vor@localhost", *args]
+    return subprocess.run(cmd, check=check, capture_output=True, text=True)
+
+
+def _init(w: Path) -> None:
+    for sub in ("actief", "concepten", "archief"):
+        (w / sub).mkdir(parents=True, exist_ok=True)
+    if not (w / ".git").exists():
+        _git(w, "init", "-q")
+
+
+def _commit(w: Path, bericht: str) -> None:
+    _git(w, "add", "-A")
+    if _git(w, "status", "--porcelain").stdout.strip():
+        _git(w, "commit", "-q", "-m", bericht)
+
+
+def _nu(nu: datetime | None) -> datetime:
+    return nu or datetime.now(timezone.utc)
+
+
+def _meta(map_: Path) -> dict:
+    try:
+        return json.loads((map_ / MARKER).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _schrijf_meta(map_: Path, meta: dict) -> None:
+    (map_ / MARKER).write_text(json.dumps(meta, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def lijst(inst: dict, soort: str = "actief") -> list[dict]:
+    w = winkel(inst) / soort
+    return [{"naam": m.name, **_meta(m)} for m in sorted(w.iterdir()) if m.is_dir()] if w.is_dir() else []
+
+
+def _gemaakt_recent(inst: dict, nu: datetime) -> int:
+    n = 0
+    for soort in ("actief", "concepten", "archief"):
+        for s in lijst(inst, soort):
+            try:
+                if nu - datetime.fromisoformat(s["gemaakt"]) < timedelta(hours=20) and s.get("door") == "slaapfase":
+                    n += 1
+            except (KeyError, ValueError):
+                pass
+    return n
+
+
+def controleer(naam: str, beschrijving: str, tekst: str, tools: list[str], bewijs: list[str]) -> None:
+    if not NAAM.match(naam):
+        raise SkillFout("naam: kleine letters, cijfers en streepjes, 3 tot 40 tekens")
+    if not 10 <= len(beschrijving) <= MAX_BESCHRIJVING:
+        raise SkillFout(f"beschrijving: 10 tot {MAX_BESCHRIJVING} tekens, zeg wanneer de skill gebruikt moet worden")
+    if not 40 <= len(tekst) <= MAX_TEKST:
+        raise SkillFout(f"tekst: 40 tot {MAX_TEKST} tekens; kort en concreet")
+    if set(tools) - LEESTOOLS:
+        raise SkillFout(f"tools: alleen leestools zijn zelf toegestaan ({', '.join(sorted(LEESTOOLS))}); "
+                        f"meer macht is een concept voor de eigenaar")
+    if not [b for b in bewijs if b.strip()]:
+        raise SkillFout("bewijs: noem de gesprekken, lessen of correcties waaruit deze skill volgt")
+    for veld in (beschrijving, tekst, *bewijs):
+        if lijkt_geheim(veld):
+            raise SkillFout("de tekst lijkt een geheim te bevatten; dat gaat nooit in een skill")
+    if re.search(r"(?m)^\s*(```|#!)|\b(rm -rf|curl |wget |sudo )", tekst):
+        raise SkillFout("de tekst bevat code of shellcommando's; een skill van klasse A is alleen tekst")
+
+
+def _skill_md(naam: str, beschrijving: str, tekst: str, tools: list[str]) -> str:
+    kop = {"name": naam, "description": beschrijving}
+    if tools:
+        kop["allowed-tools"] = ", ".join(sorted(tools))
+    return "---\n" + yaml.safe_dump(kop, allow_unicode=True, sort_keys=False, width=1000).strip() + "\n---\n\n" + tekst.strip() + "\n"
+
+
+def maak(inst: dict, naam: str, beschrijving: str, tekst: str, bewijs: list[str], tools: list[str] | None = None,
+         door: str = "slaapfase", nu: datetime | None = None) -> str:
+    """Maak een skill van klasse A. Geeft 'actief' of 'concept'. Weigert met SkillFout."""
+    nu = _nu(nu)
+    modus = inst.get("autonomie", "proef")
+    if modus == "uit":
+        raise SkillFout("autonomie staat uit: Vör maakt niets uit zichzelf")
+    tools = tools or []
+    controleer(naam, beschrijving, tekst, tools, bewijs)
+    mag, reden = leerbudget.mag_leren(inst, nu)
+    if not mag:
+        raise SkillFout(reden)
+    w = winkel(inst)
+    _init(w)
+    if any((w / s / naam).exists() for s in ("actief", "concepten", "archief")):
+        raise SkillFout(f"{naam} bestaat al; kies een andere naam (of verbeter via de curator)")
+    if _gemaakt_recent(inst, nu) >= MAX_PER_NACHT:
+        raise SkillFout(f"al {MAX_PER_NACHT} nieuwe skills in de laatste 20 uur; morgen verder")
+    doel = "concepten" if modus == "voorstel" else "actief"
+    if doel == "actief" and len(lijst(inst)) >= MAX_ACTIEF:
+        raise SkillFout(f"al {MAX_ACTIEF} actieve skills; archiveer eerst iets of laat de curator opruimen")
+    if doel == "concepten" and len(lijst(inst, "concepten")) >= MAX_CONCEPTEN:
+        raise SkillFout(f"al {MAX_CONCEPTEN} concepten die op de eigenaar wachten")
+    map_ = w / doel / naam
+    map_.mkdir(parents=True)
+    (map_ / "SKILL.md").write_text(_skill_md(naam, beschrijving, tekst, tools), encoding="utf-8")
+    meta = {"klasse": "A", "bewijs": [b.strip() for b in bewijs if b.strip()], "gemaakt": nu.isoformat(timespec="seconds"),
+            "door": door, "gebruikt": 0, "behouden": False}
+    if doel == "actief":
+        meta["proef_tot"] = (nu + PROEF).isoformat(timespec="seconds")
+    _schrijf_meta(map_, meta)
+    _commit(w, f"skill {doel[:-1] if doel == 'concepten' else 'actief'}: {naam} (door {door})")
+    synchroniseer(inst)
+    return "actief" if doel == "actief" else "concept"
+
+
+def _verplaats(inst: dict, naam: str, van: str, naar: str, bericht: str, aanpassen=None) -> None:
+    w = winkel(inst)
+    bron = w / van / naam
+    if not bron.is_dir():
+        raise SkillFout(f"{naam} staat niet in {van}")
+    doel = w / naar / naam
+    if doel.exists():
+        shutil.rmtree(doel)
+    shutil.move(str(bron), str(doel))
+    if aanpassen:
+        meta = _meta(doel)
+        aanpassen(meta)
+        _schrijf_meta(doel, meta)
+    _commit(w, bericht)
+    synchroniseer(inst)
+
+
+def archiveer(inst: dict, naam: str, reden: str, door: str = "gebruiker") -> None:
+    def m(meta):
+        meta.update(gearchiveerd=True, reden=reden, proef_tot=None)
+    soort = "actief" if (winkel(inst) / "actief" / naam).is_dir() else "concepten"
+    _verplaats(inst, naam, soort, "archief", f"skill archief: {naam} ({reden}; door {door})", m)
+
+
+def goedkeur(inst: dict, naam: str, nu: datetime | None = None) -> None:
+    """Alleen de eigenaar (CLI achter de privéchat; voor het model op deny)."""
+    nu = _nu(nu)
+    if len(lijst(inst)) >= MAX_ACTIEF:
+        raise SkillFout(f"al {MAX_ACTIEF} actieve skills")
+    _verplaats(inst, naam, "concepten", "actief", f"skill goedgekeurd: {naam} (door gebruiker)",
+               lambda meta: meta.update(proef_tot=None, behouden=True))
+
+
+def behoud(inst: dict, naam: str) -> None:
+    def m(meta):
+        meta.update(behouden=True, proef_tot=None)
+    w = winkel(inst) / "actief" / naam
+    if not w.is_dir():
+        raise SkillFout(f"{naam} is niet actief")
+    meta = _meta(w)
+    m(meta)
+    _schrijf_meta(w, meta)
+    _commit(winkel(inst), f"skill behouden: {naam}")
+
+
+def verval(inst: dict, nu: datetime | None = None) -> list[str]:
+    """Na de proefperiode zonder gebruik of behoud: naar het archief; verlopen concepten ook. Geeft de namen terug."""
+    nu = _nu(nu)
+    weg = []
+    for s in lijst(inst):
+        proef = s.get("proef_tot")
+        if proef and nu >= datetime.fromisoformat(proef) and not s.get("behouden") and not s.get("gebruikt"):
+            archiveer(inst, s["naam"], "proefperiode voorbij zonder gebruik", door="slaapfase")
+            weg.append(s["naam"])
+        elif proef and nu >= datetime.fromisoformat(proef):  # gebruikt: wordt vast
+            behoud(inst, s["naam"])
+    for s in lijst(inst, "concepten"):
+        try:
+            if nu - datetime.fromisoformat(s["gemaakt"]) >= CONCEPT_VERVALT:
+                archiveer(inst, s["naam"], "concept verlopen zonder oordeel", door="slaapfase")
+                weg.append(s["naam"])
+        except (KeyError, ValueError):
+            pass
+    return weg
+
+
+def terugdraaien(inst: dict) -> str | None:
+    """Draai de laatste zelf gemaakte wijziging terug (git revert). Geeft de commitregel terug."""
+    w = winkel(inst)
+    if not (w / ".git").exists():
+        return None
+    log = _git(w, "log", "--format=%H %s", "-n", "20", check=False).stdout.splitlines()
+    for regel in log:
+        sha, _, onderwerp = regel.partition(" ")
+        if "door slaapfase" in onderwerp and not onderwerp.startswith("Revert"):
+            _git(w, "revert", "--no-edit", sha)
+            synchroniseer(inst)
+            return onderwerp
+    return None
+
+
+def synchroniseer(inst: dict) -> list[str]:
+    """Zet `actief/` in `<runtime>/.claude/skills/`; verwijdert alleen wat Vör zelf daar heeft neergezet."""
+    w = winkel(inst)
+    doel = Path(inst["paden"]["runtime"]) / ".claude" / "skills"
+    actief = {m.name for m in (w / "actief").iterdir() if m.is_dir()} if (w / "actief").is_dir() else set()
+    doel.mkdir(parents=True, exist_ok=True)
+    for naam in actief:
+        bron, d = w / "actief" / naam, doel / naam
+        if d.exists():
+            shutil.rmtree(d)
+        d.mkdir()
+        shutil.copy2(bron / "SKILL.md", d / "SKILL.md")
+        (d / ".vor-skill").write_text("gesynchroniseerd uit de skillwinkel\n", encoding="utf-8")
+    for d in doel.iterdir():
+        if d.is_dir() and (d / ".vor-skill").exists() and d.name not in actief:
+            shutil.rmtree(d)
+    return sorted(actief)

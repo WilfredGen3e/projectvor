@@ -133,6 +133,11 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-10 — Leerbudget (F-46 punt 5): `vor leerbudget [toon|start|stop|mag]` boekt het verschil van de zevendaagse meter
   rond een taak in `<staat>/leerbudget.jsonl`; `budget.leren_per_week` (standaard 5 punten per 7 dagen) begrenst soort
   `leren`; de archivaris in `vor-nacht` wordt als `onderhoud` geboekt (inzicht, telt niet mee). Onbekende meting telt 0.
+- 2026-12-10 — Skillwinkel (ADR 0010, F-45/F-46): `vor skill lijst|maak|goedkeur|behoud|archiveer|verval|terugdraai|sync`;
+  git-repo in `<staat>/skills/` (actief/concepten/archief), gesynchroniseerd naar `<runtime>/.claude/skills/`; guardrails in
+  code (alleen leestools, bewijs, geen geheim of code, max 2 per 20 uur, max 15 actief, leerbudget, `autonomie` uit/voorstel/
+  proef), proefperiode 14 dagen, terugdraaien via git revert. Goedkeuren e.d. staan op deny voor het model. Nog niet: de
+  nachtelijke leerlus zelf, gebruiksmeting, klasse B, adopter.
 
 ## Volgende stappen
 

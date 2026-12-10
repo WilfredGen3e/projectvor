@@ -33,6 +33,8 @@ STANDAARD: dict = {
     "kaders": ["gezin", "homelab", "huis_sport_hobby"],
     # F-31: bij elk bericht zoekt een hook het passende geheugen op en geeft dat mee (kort, met vaste grens).
     "kennis_per_vraag": True,
+    # Leren zonder voorafgaand akkoord (F-45): "uit", "voorstel" (alles wordt een concept) of "proef" (klasse A zelf als proef).
+    "autonomie": "proef",
     # Het verbruik van het abonnement (de mod vor-meter meet het). Gesprekken met de eigenaar worden nooit afgekapt;
     # achtergrondwerk (slaapfase, leren) start niet boven `achtergrond_stopt_bij`. `melden_vanaf`: Telegram-bericht.
     "budget": {
@@ -134,6 +136,9 @@ def controleer(inst: dict) -> list[str]:
 
     if not isinstance(inst.get("kennis_per_vraag"), bool):
         fouten.append("kennis_per_vraag: moet true of false zijn")
+
+    if inst.get("autonomie") not in ("uit", "voorstel", "proef"):
+        fouten.append("autonomie: uit, voorstel of proef")
 
     budget = inst.get("budget")
 
