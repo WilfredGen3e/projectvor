@@ -136,3 +136,21 @@ def test_overzicht_voor_de_beheerpagina(inst):
     o = leer.overzicht(inst)
     assert [s["naam"] for s in o["skills"]["actief"]] == ["afspraken"]
     assert o["toets"] == "nog niet gedraaid" and o["autonomie"] == "proef" and "leerbudget" in o["leerbudget"]
+
+
+def test_curator_verbetert_een_vaak_gebruikte_skill_en_draait_terug_bij_een_slechtere_toets(inst, monkeypatch):
+    import json as j
+
+    monkeypatch.setattr(leer, "automatisch_oordeel", lambda r, o: None)
+    skills.maak(inst, "afspraken", "Gebruik bij vragen over vaste afspraken", TEKST, ["L-000001"], ["mcp__vor__zoek"], nu=NU - timedelta(days=9))
+    meta = skills.winkel(inst) / "actief" / "afspraken" / "vor.json"
+    d = j.loads(meta.read_text()); d["gebruikt"] = 5; meta.write_text(j.dumps(d))
+    assert leer.kandidaten_verbeteren(inst, NU) == ["afspraken"]
+    nep = Nep(inst, None, None, maakt=False)
+    nep.runs = [rijen(True, True, True, True), rijen(True, False, True, True)]
+    nieuw = "Vraag je naar een afspraak: zoek op de naam en de dag, en noem altijd de zekerheid erbij als die laag is."
+    uit = leer.leerlus(inst, draai_toets=nep.draai_toets, oordelaar=nep.oordelaar, leraar=nep.leraar, nu=NU,
+                       curator=lambda: skills.verbeter(inst, "afspraken", nieuw, "dag vaak fout", ["gesprek"], nu=NU),
+                       uit=type("U", (), {"write": lambda *a: None, "flush": lambda *a: None})())
+    assert "afspraken teruggedraaid (4/4 → 3/4)" in uit
+    assert TEKST in (skills.winkel(inst) / "actief" / "afspraken" / "SKILL.md").read_text()

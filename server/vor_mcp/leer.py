@@ -12,6 +12,7 @@ Volgorde (alles behalve de leraar zelf is gewone code):
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -106,7 +107,7 @@ def basislijn(inst: dict, nu: datetime) -> dict | None:
     return None
 
 
-def leerlus(inst: dict, *, draai_toets, oordelaar, leraar, nu: datetime | None = None, uit=None) -> str:
+def leerlus(inst: dict, *, draai_toets, oordelaar, leraar, curator=None, nu: datetime | None = None, uit=None) -> str:
     """Eén nacht. `draai_toets()` geeft rijen (zonder oordeel), `leraar()` doet de agent-aanroep. Geeft een regel terug."""
     nu = nu or datetime.now(timezone.utc)
     uit = uit or sys.stdout
@@ -133,35 +134,51 @@ def leerlus(inst: dict, *, draai_toets, oordelaar, leraar, nu: datetime | None =
         automatisch_oordeel(rijen, oordelaar)
         toets.bewaar(inst, "draai", rijen, "leerlus", nu=nu.astimezone(), label="leerlus-basislijn")
         voor = {"vragen": rijen}
-    skills_voor = {s["naam"] for s in skills.lijst(inst)} | {s["naam"] for s in skills.lijst(inst, "concepten")}
+    sha_voor = skills.kop(inst)
 
     leerbudget.start(staat, "leraar", "leren", nu)
     try:
         leraar()
+        if curator is not None and kandidaten_verbeteren(inst, nu):
+            curator()
     finally:
         leerbudget.stop(staat, datetime.now(timezone.utc))
-    nieuw = sorted(({s["naam"] for s in skills.lijst(inst)} | {s["naam"] for s in skills.lijst(inst, "concepten")}) - skills_voor)
-    if not nieuw:
+    wijzigingen = skills.eigen_wijzigingen_sinds(inst, sha_voor)
+    if not wijzigingen:
         return zeg("leren: niets nieuws geleerd")
+    namen = sorted({re.sub(r"^skill [a-z]+: (\S+).*$", r"\1", w) for w in wijzigingen})
+    wat = ", ".join(namen)
 
-    if not set(nieuw) & {s["naam"] for s in skills.lijst(inst)}:   # alleen concepten: niets actiefs om te toetsen
-        meld(staat, f"Concept-skill klaar voor jouw oordeel: {', '.join(nieuw)}. Zeg ja of nee.", nu)
-        return zeg(f"leren: concept {', '.join(nieuw)}")
+    if all(w.startswith("skill concept:") for w in wijzigingen):   # alleen concepten: niets actiefs om te toetsen
+        meld(staat, f"Concept-skill klaar voor jouw oordeel: {wat}. Stuur /goedkeur {namen[0]} of /archiveer {namen[0]}.", nu)
+        return zeg(f"leren: concept {wat}")
 
     na_rijen = draai_toets()
     automatisch_oordeel(na_rijen, oordelaar)
-    toets.bewaar(inst, "draai", na_rijen, "leerlus", nu=datetime.now().astimezone(), label="leerlus-na-" + "+".join(nieuw))
+    toets.bewaar(inst, "draai", na_rijen, "leerlus", nu=datetime.now().astimezone(), label="leerlus-na-" + "+".join(namen))
     g_voor, n_voor = goed(voor)
     g_na, n_na = goed({"vragen": na_rijen})
     if n_na and g_na < g_voor:
-        for _ in nieuw:
+        for _ in wijzigingen:
             skills.terugdraaien(inst)
-        meld(staat, f"Ik maakte de skill {', '.join(nieuw)}, maar de toets werd slechter ({g_voor}/{n_voor} → {g_na}/{n_na}). "
-                    "Ik heb hem teruggedraaid.", nu)
-        return zeg(f"leren: {', '.join(nieuw)} teruggedraaid ({g_voor}/{n_voor} → {g_na}/{n_na})")
-    meld(staat, f"Nieuwe skill op proef: {', '.join(nieuw)} (toets {g_voor}/{n_voor} → {g_na}/{n_na}). "
-                f"Teruggedraaid? Zeg 'draai {nieuw[0]} terug'.", nu)
-    return zeg(f"leren: {', '.join(nieuw)} actief op proef (toets {g_voor}/{n_voor} → {g_na}/{n_na})")
+        meld(staat, f"Ik wijzigde {wat}, maar de toets werd slechter ({g_voor}/{n_voor} → {g_na}/{n_na}). "
+                    "Ik heb het teruggedraaid.", nu)
+        return zeg(f"leren: {wat} teruggedraaid ({g_voor}/{n_voor} → {g_na}/{n_na})")
+    soort = "Verbeterde skill" if any(w.startswith("skill verbeterd:") for w in wijzigingen) else "Nieuwe skill"
+    meld(staat, f"{soort} op proef: {wat} (toets {g_voor}/{n_voor} → {g_na}/{n_na}). Stuur /terug om de laatste wijziging terug te draaien.", nu)
+    return zeg(f"leren: {wat} actief op proef (toets {g_voor}/{n_voor} → {g_na}/{n_na})")
+
+
+def kandidaten_verbeteren(inst: dict, nu: datetime) -> list[str]:
+    """Skills die vaak genoeg zijn gebruikt om te verbeteren en niet net zijn verbeterd (F-33)."""
+    uit = []
+    for s in skills.lijst(inst):
+        if s.get("klasse") != "A" or int(s.get("gebruikt", 0)) < skills.MIN_GEBRUIK_VERBETEREN:
+            continue
+        if s.get("verbeterd") and nu - datetime.fromisoformat(s["verbeterd"]) < skills.VERBETER_PAUZE:
+            continue
+        uit.append(s["naam"])
+    return uit
 
 
 def draai_echt(inst: dict) -> str:
@@ -185,13 +202,27 @@ def draai_echt(inst: dict) -> str:
 
         env = {k: v for k, v in __import__("os").environ.items() if not k.startswith("TELEGRAM_")}
         env.update(limiet.plugin_env(runtime))
+        env["VOR_LEERLUS"] = "1"
         subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
                         "mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten",
                         "Bash(vor skill maak:*)", "Bash(vor skill lijst)", "Bash(vor zoek:*)", "Bash(vor lees:*)",
                         "--", "Laat de subagent leraar kijken of er uit de lessen en correcties een skill volgt."],
                        cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
 
-    return leerlus(inst, draai_toets=toets_draai, oordelaar=oordelaar, leraar=leraar)
+    def curator():
+        from . import limiet
+
+        env = {k: v for k, v in __import__("os").environ.items() if not k.startswith("TELEGRAM_")}
+        env.update(limiet.plugin_env(runtime))
+        env["VOR_LEERLUS"] = "1"
+        subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
+                        "mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__zoek_gesprek",
+                        "Bash(vor skill verbeter:*)", "Bash(vor skill lijst)", "Bash(vor skill toon:*)",
+                        "Bash(vor zoek:*)", "Bash(vor lees:*)",
+                        "--", "Laat de subagent curator kijken of een vaak gebruikte skill beter kan."],
+                       cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
+
+    return leerlus(inst, draai_toets=toets_draai, oordelaar=oordelaar, leraar=leraar, curator=curator)
 
 
 def overzicht(inst: dict) -> dict:

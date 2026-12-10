@@ -499,6 +499,9 @@ def cmd_skill(args: argparse.Namespace) -> int:
     from . import skills
 
     inst = instellingen.laad(_config_pad(args))
+    if args.actie in ("maak", "verbeter") and os.environ.get("VOR_LEERLUS") != "1":
+        print("✗ skills maken en verbeteren kan alleen in de leerlus (`vor leer`), met toets en terugdraaien", file=sys.stderr)
+        return 1
     try:
         if args.actie == "lijst":
             for soort in ("actief", "concepten", "archief"):
@@ -509,6 +512,12 @@ def cmd_skill(args: argparse.Namespace) -> int:
             tekst = sys.stdin.read()
             res = skills.maak(inst, args.naam, args.beschrijving, tekst, args.bewijs or [], args.tool or [])
             print(f"✓ {args.naam}: {res}")
+        elif args.actie == "toon":
+            pad = skills.winkel(inst) / "actief" / (args.naam or "") / "SKILL.md"
+            print(pad.read_text(encoding="utf-8") if pad.is_file() else "niet actief")
+        elif args.actie == "verbeter":
+            skills.verbeter(inst, args.naam, sys.stdin.read(), args.reden or "", args.bewijs or [], args.beschrijving)
+            print(f"✓ {args.naam} verbeterd (proef opnieuw)")
         elif args.actie == "goedkeur":
             skills.goedkeur(inst, args.naam)
             print(f"✓ {args.naam} is actief")
@@ -775,7 +784,7 @@ def main(argv: list[str] | None = None) -> int:
     le = sub.add_parser("leer", help="de nachtelijke leerlus: een skill van klasse A, met toets, budget en terugdraaien")
     le.set_defaults(func=cmd_leer)
     sk = sub.add_parser("skill", help="skills die Vör zelf maakt (klasse A) en hun concepten")
-    sk.add_argument("actie", choices=["lijst", "maak", "goedkeur", "behoud", "archiveer", "verval", "gebruik", "terugdraai", "sync"])
+    sk.add_argument("actie", choices=["lijst", "maak", "toon", "verbeter", "goedkeur", "behoud", "archiveer", "verval", "gebruik", "terugdraai", "sync"])
     sk.add_argument("naam", nargs="?")
     sk.add_argument("--beschrijving", help="bij maak: wanneer moet deze skill gebruikt worden")
     sk.add_argument("--bewijs", action="append", help="bij maak: gesprek, les of correctie waaruit de skill volgt (herhaalbaar)")

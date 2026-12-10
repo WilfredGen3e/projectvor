@@ -123,6 +123,13 @@ def test_kaderfilter_geldt_ook_voor_de_hook(g, monkeypatch):
         beperkt.sluit()
 
 
+@pytest.fixture(autouse=True)
+def _geen_herinnering_en_geen_echte_staat(monkeypatch, tmp_path):
+    """De hook-tests mogen niet in de echte staatmap van de gebruiker tellen (en geven zelf geen herinnering)."""
+    monkeypatch.setenv("VOR_ONTHOUD_HERINNERING", "0")
+    monkeypatch.setattr("vor_mcp.update.staat_map", lambda: tmp_path / "staat")
+
+
 def test_hook_geeft_stil_niets_bij_fouten_en_uitzetten(g, monkeypatch):
     monkeypatch.setenv("VOR_BRAIN", str(g.brain))
     monkeypatch.setenv("VOR_KENNIS_PER_VRAAG", "uit")

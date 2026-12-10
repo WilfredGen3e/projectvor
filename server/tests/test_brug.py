@@ -240,3 +240,22 @@ def test_cli_brug_simuleer_onbekende_chat(tmp_path, capsys):
     instellingen.opslaan(inst, config)
     assert cli.main(["--config", str(config), "brug", "simuleer", "telegram:1", "hoi"]) == 0
     assert "geen antwoord" in capsys.readouterr().out
+
+
+def test_skillcommandos_alleen_voor_de_eigenaar(tmp_path):
+    from vor_mcp import skills
+
+    inst = {"autonomie": "voorstel", "paden": {"staat": str(tmp_path / "staat"), "runtime": str(tmp_path / "rt")},
+            "budget": {"leren_per_week": 5}, "tijdzone": "Europe/Amsterdam"}
+    (tmp_path / "staat").mkdir()
+    skills.maak(inst, "afspraken", "Gebruik bij vragen over vaste afspraken",
+                "Als er naar een vaste afspraak wordt gevraagd: zoek eerst op de naam, daarna op de dag. Noem de zekerheid.",
+                ["L-000001"], ["mcp__vor__zoek"])
+    brug = Brug.__new__(Brug)
+    brug.inst = inst
+    assert "concepten: afspraken" in brug._skillcommando("/skills", "")
+    assert "Zeg welke skill" in brug._skillcommando("/goedkeur", "")
+    assert "goedgekeurd en actief" in brug._skillcommando("/goedkeur", "afspraken")
+    assert "Dat lukte niet" in brug._skillcommando("/goedkeur", "afspraken")
+    assert "archief" in brug._skillcommando("/archiveer", "afspraken")
+    assert "niets om terug te draaien" in brug._skillcommando("/terug", "")

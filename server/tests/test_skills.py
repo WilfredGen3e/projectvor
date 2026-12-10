@@ -148,3 +148,44 @@ def test_zoek_skill_vindt_zonder_te_laden_ook_in_het_archief(inst):
     assert "tekst" not in r["skills"][0] and len(r["skills"][0]["beschrijving"]) <= 170
     assert [s["soort"] for s in skills.zoek(inst, "afspraak vaste")["skills"]] == ["archief"]
     assert skills.zoek(inst, "ab")["status"] == "fout"
+
+
+def test_twee_wijzigingen_achter_elkaar_terugdraaien_pakt_steeds_de_volgende(inst):
+    sha = skills.kop(inst)
+    maak(inst, "een-skill"); maak(inst, "twee-skill")
+    assert len(skills.eigen_wijzigingen_sinds(inst, sha)) == 2
+    skills.terugdraaien(inst); skills.terugdraaien(inst)
+    assert skills.lijst(inst) == [] and skills.eigen_wijzigingen_sinds(inst, sha) == []
+    assert skills.terugdraaien(inst) is None
+
+
+def gebruikt(inst, naam, n):
+    meta = skills.winkel(inst) / "actief" / naam / "vor.json"
+    d = json.loads(meta.read_text()); d["gebruikt"] = n; meta.write_text(json.dumps(d))
+
+
+def test_verbeteren_vraagt_gebruik_reden_en_bewijs_en_start_de_proef_opnieuw(inst):
+    maak(inst)
+    nieuw = "Vraag je naar een afspraak: zoek op de naam en de dag, en noem altijd de zekerheid erbij als die laag is."
+    with pytest.raises(SkillFout, match="nog maar 0× gebruikt"):
+        skills.verbeter(inst, "afspraken", nieuw, "dag vaak fout", ["gesprek 2026-12-09"], nu=NU)
+    gebruikt(inst, "afspraken", 4)
+    with pytest.raises(SkillFout, match="reden"):
+        skills.verbeter(inst, "afspraken", nieuw, " ", ["x"], nu=NU)
+    with pytest.raises(SkillFout, match="bewijs"):
+        skills.verbeter(inst, "afspraken", nieuw, "dag vaak fout", [], nu=NU)
+    skills.verbeter(inst, "afspraken", nieuw, "dag vaak fout", ["gesprek 2026-12-09"], nu=NU + timedelta(days=3))
+    s = skills.lijst(inst)[0]
+    assert s["verbeterd"] and s["proef_tot"].startswith("2026-12-27") and len(s["bewijs"]) == 2
+    assert nieuw in (skills.winkel(inst) / "actief" / "afspraken" / "SKILL.md").read_text()
+    with pytest.raises(SkillFout, match="geleden verbeterd"):
+        skills.verbeter(inst, "afspraken", nieuw + " ok", "nog eens", ["x"], nu=NU + timedelta(days=4))
+    assert "verbeterd" in skills.terugdraaien(inst)           # terug naar de eerste versie
+    assert TEKST in (skills.winkel(inst) / "actief" / "afspraken" / "SKILL.md").read_text()
+
+
+def test_verbeteren_mag_geen_tools_toevoegen_en_alleen_bij_autonomie_proef(inst):
+    maak(inst); gebruikt(inst, "afspraken", 4)
+    inst["autonomie"] = "voorstel"
+    with pytest.raises(SkillFout, match="autonomie: proef"):
+        skills.verbeter(inst, "afspraken", TEKST + " beter", "r", ["x"], nu=NU)
