@@ -67,7 +67,7 @@ def zoek(vraag: str, *, map_: Path | None = None, max_: int = 5) -> dict:
     bestanden = sorted(map_.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)[:MAX_BESTANDEN]
     for pad in bestanden:
         for rol, tijd, tekst in berichten(pad):
-            if tekst.startswith(("<system-reminder>", "<command-")):
+            if tekst.startswith(("<system-reminder>", "<command-", "[toets ·")):
                 continue
             hits = termen & set(_woorden(tekst))
             if hits:

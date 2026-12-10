@@ -24,7 +24,7 @@ import yaml
 from . import leerbudget
 from .geheugen import lijkt_geheim
 
-LEESTOOLS = {"mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten", "mcp__vor__zoek_gesprek"}
+LEESTOOLS = {"mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten", "mcp__vor__zoek_gesprek", "mcp__vor__zoek_skill"}
 NAAM = re.compile(r"^[a-z][a-z0-9-]{2,39}$")
 MAX_BESCHRIJVING = 300
 MAX_TEKST = 2500              # tekens (≈ 700 tokens): een skill die vaak laadt, mag de context niet vullen (N-11)
@@ -282,3 +282,28 @@ def synchroniseer(inst: dict) -> list[str]:
         if d.is_dir() and (d / ".vor-skill").exists() and d.name not in actief:
             shutil.rmtree(d)
     return sorted(actief)
+
+
+def zoek(inst: dict, vraag: str, max_: int = 5) -> dict:
+    """Zoek in de skillwinkel (actief en archief) op woorden uit naam, beschrijving en tekst, zonder ze te laden (F-43).
+
+    Geeft per skill alleen naam, soort, beschrijving en de herkomst; de volledige tekst staat in het bestand.
+    """
+    termen = {w for w in re.findall(r"\w+", vraag.lower()) if len(w) > 2}
+    if not termen:
+        return {"status": "fout", "fout": "vraag is leeg"}
+    uit = []
+    for soort in ("actief", "archief"):
+        for s in lijst(inst, soort):
+            try:
+                md = (winkel(inst) / soort / s["naam"] / "SKILL.md").read_text(encoding="utf-8")
+            except OSError:
+                continue
+            kop = md.split("---")[1] if md.startswith("---") else ""
+            beschrijving = next((r.split(":", 1)[1].strip() for r in kop.splitlines() if r.startswith("description:")), "")
+            hits = termen & set(re.findall(r"\w+", (s["naam"].replace("-", " ") + " " + md).lower()))
+            if hits:
+                uit.append((len(hits), {"naam": s["naam"], "soort": soort, "beschrijving": beschrijving[:170],
+                                        "klasse": s.get("klasse", "?")}))
+    uit.sort(key=lambda t: -t[0])
+    return {"status": "ok", "skills": [r for _, r in uit[: max(1, min(max_, 10))]]}

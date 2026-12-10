@@ -19,7 +19,7 @@ mcp = MCPServer("vor")
 
 TOOLS = [
     "onthoud", "inbox", "zoek", "lees", "bevestig", "relateer", "conflicten", "los_conflict", "vergeet",
-    "dagboek", "zoek_gesprek", "plan_taak",
+    "dagboek", "zoek_gesprek", "zoek_skill", "plan_taak",
 ]
 
 _geheugen: Geheugen | None = None
@@ -181,6 +181,17 @@ def zoek_gesprek(vraag: str, max: int = 5) -> dict:
     from . import gesprekken
 
     return gesprekken.zoek(vraag, max_=max)
+
+
+@mcp.tool()
+def zoek_skill(vraag: str, max: int = 5) -> dict:
+    """Zoek in de skillbibliotheek (ook skills die niet geladen zijn). Geeft naam, beschrijving en soort; geen volledige tekst."""
+    from . import instellingen, skills
+
+    if kaders_uit_omgeving() is not None:      # een beperkt profiel ziet de skills van de eigenaar niet
+        return {"status": "ok", "skills": []}
+    inst = instellingen.laad(instellingen.standaard_pad())
+    return skills.zoek(inst, vraag, max_=max)
 
 
 @mcp.tool()

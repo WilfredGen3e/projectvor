@@ -155,6 +155,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-10 — `vor brain-reset` (F-37): back-up (`<staat>/brain-backups/`, nooit opgeruimd), dan een lege brain uit
   `brain-template`; alleen met `--bevestig wis-alles`, alleen in een map met `.vor`, optioneel `--ook-sessies`; staat voor het
   model op deny. Niet uitgevoerd op de LXC: dat is de keuze van de eigenaar bij de productiestart.
+- 2026-12-10 — Eenvoudig zoeken (F-43): `zoek_gesprek` (bestond; toetsvragen worden nu overgeslagen) en nieuw `zoek_skill`
+  (skillbibliotheek, ook archief en niet-geladen, alleen naam + beschrijving; niet voor beperkte profielen); beide staan in
+  de toegestane tools van de eigenaar en met één regel in de werkregels.
 
 ## Volgende stappen
 
