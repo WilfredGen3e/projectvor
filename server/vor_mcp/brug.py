@@ -308,7 +308,7 @@ class Brug:
             if cmd == "/nee":
                 r = self.k.afwijzen()
                 return [self._antwoord(s, "Afgewezen." if r["sleutel"] else "Er wachtte niemand.")]
-            if cmd in ("/agents", "/agent-goedkeur", "/agent-archiveer"):
+            if cmd in ("/agents", "/agent-bekijk", "/agent-goedkeur", "/agent-archiveer"):
                 from . import specialisten
 
                 try:
@@ -317,6 +317,8 @@ class Brug:
                         return [self._antwoord(s, "\n".join(regels) or "Er zijn geen eigen specialisten.")]
                     if not arg:
                         return [self._antwoord(s, f"Zeg welke: {cmd} <naam>.")]
+                    if cmd == "/agent-bekijk":
+                        return [self._antwoord(s, specialisten.bekijk(self.inst, arg))]
                     if cmd == "/agent-goedkeur":
                         specialisten.goedkeur(self.inst, arg)
                         return [self._antwoord(s, f"{arg} is actief. Hij werkt in nieuwe gesprekken.")]
@@ -331,7 +333,7 @@ class Brug:
                     return [self._antwoord(s, "De profielkaart is gewist." if kaart.wis(self.inst["paden"]["brain"]) else "Er was geen kaart.")]
                 tekst, _ = kaart.lees(self.inst["paden"]["brain"])
                 return [self._antwoord(s, tekst or "Er is nog geen profielkaart.")]
-            if cmd in ("/skills", "/goedkeur", "/archiveer", "/terug"):
+            if cmd in ("/skills", "/bekijk", "/goedkeur", "/archiveer", "/terug"):
                 return [self._antwoord(s, self._skillcommando(cmd, arg))]
         except KoppelFout as e:
             return [self._antwoord(s, f"Dat lukte niet: {e}")]
@@ -357,6 +359,8 @@ class Brug:
                 return f"Teruggedraaid: {r}"
             if not naam:
                 return f"Zeg welke skill: {cmd} <naam>. Met /skills zie je ze."
+            if cmd == "/bekijk":
+                return skills.bekijk(self.inst, naam)
             if cmd == "/goedkeur":
                 skills.goedkeur(self.inst, naam)
                 return f"{naam} is goedgekeurd en actief."

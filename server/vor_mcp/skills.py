@@ -197,7 +197,7 @@ def verbeter(inst: dict, naam: str, tekst: str, reden: str, bewijs: list[str], b
     nu = _nu(nu)
     if inst.get("autonomie", "proef") != "proef":
         raise SkillFout("verbeteren zonder akkoord kan alleen bij autonomie: proef")
-    map_ = winkel(inst) / "actief" / naam
+    map_ = winkel(inst) / "actief" / geldige_naam(naam)
     if not map_.is_dir():
         raise SkillFout(f"{naam} is niet actief")
     meta = _meta(map_)
@@ -225,6 +225,23 @@ def verbeter(inst: dict, naam: str, tekst: str, reden: str, bewijs: list[str], b
     _schrijf_meta(map_, meta)
     _commit(winkel(inst), f"skill verbeterd: {naam} (door {door})")
     synchroniseer(inst)
+
+
+def bekijk(inst: dict, naam: str) -> str:
+    """Wat de eigenaar ziet vóór hij kiest: herkomst, bevindingen en de tekst (ingekort)."""
+    geldige_naam(naam)
+    for soort in ("concepten", "actief"):
+        map_ = winkel(inst) / soort / naam
+        if map_.is_dir():
+            meta = _meta(map_)
+            regels = [f"{naam} ({soort}, klasse {meta.get('klasse', '?')})"]
+            if meta.get("herkomst"):
+                regels.append(f"Herkomst: {meta['herkomst']} {meta.get('bron_versie', '')}".strip())
+            regels += [f"! {b}" for b in meta.get("rapport", [])]
+            tekst = (map_ / "SKILL.md").read_text(encoding="utf-8")
+            regels.append(tekst[:2500] + ("\n[… ingekort]" if len(tekst) > 2500 else ""))
+            return "\n".join(regels)
+    raise SkillFout(f"{naam} is er niet (kijk bij /skills)")
 
 
 def kop(inst: dict) -> str:
@@ -257,7 +274,14 @@ def _teruggedraaid(w: Path) -> set[str]:
     return set(re.findall(r"This reverts commit ([0-9a-f]{40})", r.stdout))
 
 
+def geldige_naam(naam: str) -> str:
+    if not NAAM.match(naam or ""):
+        raise SkillFout("onbekende skillnaam")
+    return naam
+
+
 def _verplaats(inst: dict, naam: str, van: str, naar: str, bericht: str, aanpassen=None) -> None:
+    geldige_naam(naam)
     w = winkel(inst)
     bron = w / van / naam
     if not bron.is_dir():
@@ -277,6 +301,7 @@ def _verplaats(inst: dict, naam: str, van: str, naar: str, bericht: str, aanpass
 def archiveer(inst: dict, naam: str, reden: str, door: str = "gebruiker") -> None:
     def m(meta):
         meta.update(gearchiveerd=True, reden=reden, proef_tot=None)
+    geldige_naam(naam)
     soort = "actief" if (winkel(inst) / "actief" / naam).is_dir() else "concepten"
     bewijs = _meta(winkel(inst) / soort / naam).get("bewijs", [])
     _verplaats(inst, naam, soort, "archief", f"skill archief: {naam} ({reden}; door {door})", m)
@@ -296,7 +321,7 @@ def goedkeur(inst: dict, naam: str, nu: datetime | None = None) -> None:
 def behoud(inst: dict, naam: str) -> None:
     def m(meta):
         meta.update(behouden=True, proef_tot=None)
-    w = winkel(inst) / "actief" / naam
+    w = winkel(inst) / "actief" / geldige_naam(naam)
     if not w.is_dir():
         raise SkillFout(f"{naam} is niet actief")
     meta = _meta(w)
@@ -448,6 +473,9 @@ def _parse_skill_md(tekst: str) -> tuple[dict, str]:
 def scan(map_: Path) -> dict:
     """Een rapport over een bron-skill, zonder iets uit te voeren: wat zit erin en wat is riskant."""
     md = map_ / "SKILL.md"
+    # Een snelkoppeling in een vreemde repo kan naar een bestand hier wijzen (geheimen). Dus: geen enkele, en niets lezen.
+    if map_.is_symlink() or any(f.is_symlink() for f in map_.rglob("*")):
+        raise SkillFout("de bron bevat snelkoppelingen (symlinks); die neem ik nooit over")
     if not md.is_file():
         raise SkillFout(f"{map_.name}: geen SKILL.md")
     totaal = sum(f.stat().st_size for f in map_.rglob("*") if f.is_file())
@@ -461,13 +489,13 @@ def scan(map_: Path) -> dict:
     bevindingen = []
     risico = [t for t in tools if t not in LEESTOOLS]
     if risico:
-        bevindingen.append(f"vraagt meer dan lezen: {', '.join(risico)}")
+        bevindingen.append(f"vraagt meer dan lezen: {', '.join(risico)} (wordt niet vooraf goedgekeurd)")
     if scripts:
         bevindingen.append(f"{len(scripts)} script- of codebestand(en) worden niet overgenomen: {', '.join(scripts[:5])}")
     if INJECTIE.search(tekst) or INJECTIE.search(str(kop.get("description", ""))):
         bevindingen.append("bevat zinnen die lijken op een poging om instructies te overschrijven of code te downloaden")
-    if lijkt_geheim(tekst):
-        bevindingen.append("bevat iets dat op een geheim lijkt")
+    if lijkt_geheim(tekst) or lijkt_geheim(str(kop.get("description", ""))):
+        raise SkillFout("de bron bevat iets dat op een geheim lijkt; niet overgenomen")
     if len(tekst) > MAX_ADOPTIE_TEKST:
         bevindingen.append(f"is lang ({len(tekst)} tekens); dat kost tokens bij elk gebruik")
     return {"naam": str(kop["name"]), "beschrijving": str(kop["description"]), "tekst": tekst, "tools": tools,
@@ -490,7 +518,8 @@ def adopteer(inst: dict, bron: Path, *, herkomst: str, versie: str = "", nu: dat
         raise SkillFout(f"al {MAX_CONCEPTEN} concepten die op de eigenaar wachten")
     map_ = w / "concepten" / naam
     map_.mkdir(parents=True)
-    tools = rapport["tools"]
+    # `allowed-tools` keurt tools vooraf goed; een skill van elders krijgt dat alleen voor lezen. De rest vraagt Claude gewoon.
+    tools = [t for t in rapport["tools"] if t in LEESTOOLS]
     (map_ / "SKILL.md").write_text(_skill_md(naam, rapport["beschrijving"], rapport["tekst"], tools), encoding="utf-8")
     _schrijf_meta(map_, {"klasse": "B", "herkomst": herkomst, "bron_versie": versie, "gemaakt": nu.isoformat(timespec="seconds"),
                          "door": "adopter", "gebruikt": 0, "behouden": False, "rapport": rapport["bevindingen"],

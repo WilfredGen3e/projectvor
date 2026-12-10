@@ -518,9 +518,9 @@ def cmd_skill(args: argparse.Namespace) -> int:
                   f"{', '.join(r['tools']) or 'geen'})")
             for b in r["bevindingen"]:
                 print(f"  ! {b}")
-            print(f"Stuur /goedkeur {r['naam']} om hem te activeren of /archiveer {r['naam']} om hem te laten vallen.")
+            print(f"Stuur /bekijk {r['naam']} om hem te lezen, /goedkeur {r['naam']} om hem te activeren of /archiveer {r['naam']} om hem te laten vallen.")
         elif args.actie == "toon":
-            pad = skills.winkel(inst) / "actief" / (args.naam or "") / "SKILL.md"
+            pad = skills.winkel(inst) / "actief" / skills.geldige_naam(args.naam or "") / "SKILL.md"
             print(pad.read_text(encoding="utf-8") if pad.is_file() else "niet actief")
         elif args.actie == "verbeter":
             skills.verbeter(inst, args.naam, sys.stdin.read(), args.reden or "", args.bewijs or [], args.beschrijving)
