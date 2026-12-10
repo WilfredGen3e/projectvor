@@ -183,6 +183,9 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   de vaste release-versie, start de wizard en zet de timers aan; release-workflow met controlesom; CI installeert op een schone
   Ubuntu, herhaalt en controleert de weigering zonder systemd. Geen sudo voor `vor`; Claude Code installeert en login doet de
   gebruiker zelf. Niet getest: WSL2 en een Debian-LXC (CI is Ubuntu).
+- 2026-12-10 — Release v0.2.0 staat online; het gedownloade installatiescript klopt met de controlesom. Praten in de terminal:
+  `vor praat` op de server en een `vor`-commando voor Mac/Linux (`client/vor.sh`) en Windows (`client/vor.ps1`).
+  Niet getest: de Windows-client (geen Windows beschikbaar).
 
 ## Volgende stappen
 
