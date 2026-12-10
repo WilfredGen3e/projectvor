@@ -33,6 +33,7 @@ STANDAARD: dict = {
     "kaders": ["gezin", "homelab", "huis_sport_hobby"],
     # F-31: bij elk bericht zoekt een hook het passende geheugen op en geeft dat mee (kort, met vaste grens).
     "kennis_per_vraag": True,
+    "onthoud_herinnering": 10,   # elke N beurten een herinnering aan `onthoud` en `dagboek` (0 = uit; F-30)
     # Leren zonder voorafgaand akkoord (F-45): "uit", "voorstel" (alles wordt een concept) of "proef" (klasse A zelf als proef).
     "autonomie": "proef",
     # Het verbruik van het abonnement (de mod vor-meter meet het). Gesprekken met de eigenaar worden nooit afgekapt;
@@ -134,6 +135,9 @@ def controleer(inst: dict) -> list[str]:
         if len(set(kaders)) != len(kaders):
             fouten.append("kaders: dubbele namen")
 
+    h = inst.get("onthoud_herinnering")
+    if not isinstance(h, int) or isinstance(h, bool) or not 0 <= h <= 100:
+        fouten.append("onthoud_herinnering: een aantal beurten tussen 0 (uit) en 100")
     if not isinstance(inst.get("kennis_per_vraag"), bool):
         fouten.append("kennis_per_vraag: moet true of false zijn")
 

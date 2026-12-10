@@ -146,14 +146,15 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
 - 2026-12-10 — Skillgebruik meten: de mod `vor-meter` schrijft per geladen skill een klein bestand
   (`<staat>/skill-gebruik-*.json`); `vor skill gebruik` (en `verval`, dus elke nacht) telt ze bij `gebruikt` op. Een skill die in
   de proef is gebruikt, wordt vast; zonder gebruik gaat hij na 14 dagen naar het archief.
+- 2026-12-10 — Tussentijds onthouden (F-30): dezelfde hook geeft elke `onthoud_herinnering` beurten (standaard 10, 0 = uit) één
+  vaste regel mee die aan `onthoud` en `dagboek` herinnert; teller per sessie, slash-commando's tellen niet.
 
 ## Volgende stappen
 
 1. **De brug bouwen (ADR 0007), in stukken:** ~~kaderfilter~~, ~~profielen~~, ~~koppelen~~ en ~~brugkern~~ (klaar); de Telegram-aansluiting is klaar en de brug draait op de LXC; nu samen met de eigenaar testen
    (testbericht, `/koppel`, een tweede profiel); daarna de plugin-agent definitief weghalen uit de runbook en wizard. Open: dagboek en inbox per
    profiel (nu voor beperkte profielen uit).
-2. **Fase 2 afmaken:** ~~kennis per vraag (F-31)~~ (klaar, gemeten); tussentijds onthouden (F-30, kan in dezelfde hook:
-   elke N beurten een herinnering; N in `vor.yaml`), ochtendbriefing en avondvraag (timers + `vor-melding`).
+2. **Fase 2 afmaken:** ~~kennis per vraag (F-31)~~ (klaar, gemeten); ~~tussentijds onthouden (F-30)~~ (klaar), ochtendbriefing en avondvraag (timers + `vor-melding`).
    Eerst `vor toets` opnieuw draaien als vergelijking na elke wijziging.
 3. **`vor brain-reset`** (export als back-up, daarna leeg uit `brain-template/`; optie om ook de
    gespreksgeschiedenis op te ruimen), voor de productiestart.
