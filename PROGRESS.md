@@ -187,25 +187,15 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   `vor praat` op de server en een `vor`-commando voor Mac/Linux (`client/vor.sh`) en Windows (`client/vor.ps1`).
   Niet getest: de Windows-client (geen Windows beschikbaar).
 
-## Stand van het PRD op 2026-12-10 (nagelopen)
+## Stand van het PRD op 2026-12-10
 
-Niet gebouwd:
-- Fase 4, overal bereikbaar (F-07, F-15, F-16, N-05): geparkeerd door de eigenaar.
-- Copilot (F-17) en de dagelijkse back-up met hersteltest (N-07): geparkeerd door de eigenaar.
-- Mail (F-40, en het mailgedeelte van F-39): wacht op toegang tot de mailbox.
-- Later (fase 6): embeddings (F-18), Obsidian (F-19, niet nagekeken), kennisgraaf (F-25). Azure Marketplace (F-38): eerst onderzoek.
-- Klein, door de eigenaar uitgesteld: migraties voor `vor.yaml` en brein (F-37), dagboek en inbox per profiel, `vor conflicten`.
+Versie 1 is gebouwd; wat naar later is verschoven staat in `docs/prd.md` §13a. Als laatste gebouwd: een eigen dagboek en
+inbox-herkomst per profiel, `vor conflicten`, en migraties (`vor migreer`; nog niets om te zetten).
 
-Deels:
-- F-14: Vör mag in `workspace/` lezen en schrijven; zelf repo's aanmaken en code uitvoeren is niet vrijgegeven.
-- F-24: de back-up staat niet op de beheerpagina.
-- F-36: WSL2 niet getest.
+Nog niet in het echt gezien: een herinnering, briefing en avondvraag die aankomen, de leerlus over meerdere dagen, het
+dagboek van een profiel in een groepschat, WSL2 en de Windows-client. Niet nagekeken: netwerkafscherming (N-02).
 
-Niet nagekeken: netwerkafscherming van de container (N-02).
-- 2026-12-10 — Website op GitHub Pages (`site/`, workflow `pages.yml`): Nederlandstalig, eigen SVG-platen, lettertypen van
-  Google Fonts. Wijzigt een functie die op de site staat, werk dan ook `site/index.html` bij.
-- 2026-12-10 — Buiten het eigen netwerk: Tailscale op de LXC (userspace-modus, geen Proxmox-wijziging) en op de Mac; `vor` werkt
-  erover. Windows-laptop volgt; `client/vor.ps1` is nog niet getest.
+Eerstvolgende: F-47 (kennismaking uit eerdere gesprekken) zodra de export er is; plan besproken, nog niet gebouwd.
 
 ## Volgende stappen
 
