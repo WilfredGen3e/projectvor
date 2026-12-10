@@ -82,6 +82,7 @@ def waarden(inst: dict, profiel: dict | None = None) -> dict[str, object]:
         "werkwijze": "\n".join(f"- {r}" for r in regels),
         "telegram": pro["telegram"] and profiel is None,
         "briefing": pro["briefing"],
+        "avondvraag": pro["avondvraag"],
         "stilte_van": pro["stilte"][0],
         "stilte_tot": pro["stilte"][1],
         "max_berichten": pro["max_berichten_per_dag"],
@@ -228,6 +229,11 @@ def maak_plan(inst: dict, repo: Path | None = None) -> Plan:
     timer = repo / "deploy" / "systemd" / "vor-slaapfase.timer.sjabloon"
     plan.bestanden[runtime / "systemd" / "vor-slaapfase.timer"] = (
         vul_in(timer.read_text(encoding="utf-8"), w, bron=timer.name), False)
+
+    for naam in ("briefing", "avondvraag"):
+        sjabloon = repo / "deploy" / "systemd" / f"vor-{naam}.timer.sjabloon"
+        plan.bestanden[runtime / "systemd" / f"vor-{naam}.timer"] = (
+            vul_in(sjabloon.read_text(encoding="utf-8"), w, bron=sjabloon.name), False)
 
     plan.mappen.append(runtime / "workspace")
 

@@ -148,6 +148,10 @@ Bijgewerkt: 2026-12-09. Elke werksessie werkt dit bestand bij (wat is gedaan, wa
   de proef is gebruikt, wordt vast; zonder gebruik gaat hij na 14 dagen naar het archief.
 - 2026-12-10 — Tussentijds onthouden (F-30): dezelfde hook geeft elke `onthoud_herinnering` beurten (standaard 10, 0 = uit) één
   vaste regel mee die aan `onthoud` en `dagboek` herinnert; teller per sessie, slash-commando's tellen niet.
+- 2026-12-10 — Ochtendbriefing (F-12) en avondvraag (F-10), gewone code zonder tokens: `vor briefing` (07:00, alleen als er
+  iets is: conflicten, inbox, skills op proef, concepten, limiet vanaf 50%) en `vor avondvraag` (20:00; het antwoord krijgt via de
+  brug de vraag als context, zodat het in het dagboek komt). Timers uit `vor.yaml` (`proactief.briefing`, `proactief.avondvraag`),
+  door `vor units` aangezet.
 
 ## Volgende stappen
 
