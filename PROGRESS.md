@@ -204,6 +204,8 @@ Deels:
 Niet nagekeken: netwerkafscherming van de container (N-02).
 - 2026-12-10 — Website op GitHub Pages (`site/`, workflow `pages.yml`): Nederlandstalig, eigen SVG-platen, lettertypen van
   Google Fonts. Wijzigt een functie die op de site staat, werk dan ook `site/index.html` bij.
+- 2026-12-10 — Buiten het eigen netwerk: Tailscale op de LXC (userspace-modus, geen Proxmox-wijziging) en op de Mac; `vor` werkt
+  erover. Windows-laptop volgt; `client/vor.ps1` is nog niet getest.
 
 ## Volgende stappen
 

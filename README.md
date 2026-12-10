@@ -52,7 +52,10 @@ hetzelfde netwerk, met één keer instellen, daarna gewoon `vor`:
 - Windows: `powershell -ExecutionPolicy Bypass -File client\vor.ps1 -Adres <ip-adres>` en zet de getoonde sleutel op de
   Vör-machine.
 
-De verbinding is SSH met een sleutel; er gaat geen extra poort open. Buiten je eigen netwerk werkt dit niet.
+De verbinding is SSH met een sleutel; er gaat geen extra poort open. Buiten je eigen netwerk: zet een VPN zoals
+[Tailscale](https://tailscale.com) op de Vör-machine en je laptop en gebruik het Tailscale-adres. In een LXC zonder
+`/dev/net/tun` zet je in `/etc/default/tailscaled`: `FLAGS="--tun=userspace-networking"`. Zet de SSH-poort niet open
+aan het internet.
 
 Een Proxmox-LXC helemaal vanaf nul: [`docs/installatie-lxc.md`](docs/installatie-lxc.md).
 
