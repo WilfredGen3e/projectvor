@@ -169,7 +169,7 @@ def bewaar_gegeven(sessie: str, ids: set[str], map_: Path | None = None) -> None
     pad.parent.mkdir(parents=True, exist_ok=True)
     pad.write_text(json.dumps(sorted(ids)), encoding="utf-8")
     nu = time.time()
-    for oud in pad.parent.glob("*.json"):  # opruimen: een week is genoeg
+    for oud in [*pad.parent.glob("*.json"), *pad.parent.glob("*.beurten")]:  # opruimen: een week is genoeg
         try:
             if nu - oud.stat().st_mtime > 7 * 86400:
                 oud.unlink()
@@ -207,10 +207,40 @@ def _kaders_uit_omgeving() -> list[str] | None:
     return None if waarde is None else [k.strip() for k in waarde.split(",") if k.strip()]
 
 
+HERINNERING = ("Herinnering: is er sinds de vorige herinnering iets nieuws of veranderds van of over de gebruiker? "
+               "Leg het nu vast met `onthoud` en een korte regel in `dagboek`. Is er niets nieuws, zeg dan niets hierover.")
+
+
+def herinnering_nodig(sessie: str, elke: int, map_: Path | None = None, schrijf: bool = True) -> bool:
+    """Tel de beurten van deze sessie; elke `elke`-de beurt is het tijd (F-30). `elke` 0 = nooit."""
+    if elke <= 0:
+        return False
+    pad = staat_pad(sessie, map_).with_suffix(".beurten")
+    try:
+        n = int(pad.read_text(encoding="utf-8").strip() or 0)
+    except (OSError, ValueError):
+        n = 0
+    n += 1
+    if schrijf:
+        pad.parent.mkdir(parents=True, exist_ok=True)
+        pad.write_text(str(n), encoding="utf-8")
+    return n % elke == 0
+
+
+def _getal(naam: str, standaard: int) -> int:
+    try:
+        return int(os.environ.get(naam, standaard))
+    except ValueError:
+        return standaard
+
+
 def hook(stdin=None, uit=None) -> int:
-    """UserPromptSubmit: lees het bericht uit stdin, schrijf het geheugenblok naar stdout. Altijd exit 0."""
+    """UserPromptSubmit: lees het bericht uit stdin, schrijf het geheugenblok (en elke N beurten een herinnering) naar stdout.
+    Altijd exit 0."""
     uit = uit or sys.stdout
-    if os.environ.get("VOR_KENNIS_PER_VRAAG", "aan").lower() in ("uit", "nee", "0", "false"):
+    kennis_aan = os.environ.get("VOR_KENNIS_PER_VRAAG", "aan").lower() not in ("uit", "nee", "0", "false")
+    elke = _getal("VOR_ONTHOUD_HERINNERING", 10)
+    if not kennis_aan and elke <= 0:
         return 0
     try:
         if hasattr(signal, "SIGALRM"):
@@ -218,15 +248,19 @@ def hook(stdin=None, uit=None) -> int:
             signal.alarm(TIJDSLIMIET)
         data = json.loads((stdin or sys.stdin).read() or "{}")
         prompt, sessie = str(data.get("prompt") or ""), str(data.get("session_id") or "onbekend")
-        from .geheugen import Geheugen
+        blok = ""
+        if kennis_aan:
+            from .geheugen import Geheugen
 
-        g = Geheugen(os.environ.get("VOR_BRAIN"), kaders=_kaders_uit_omgeving())
-        try:
-            blok = blok_voor(g, prompt, sessie)
-        finally:
-            g.sluit()
+            g = Geheugen(os.environ.get("VOR_BRAIN"), kaders=_kaders_uit_omgeving())
+            try:
+                blok = blok_voor(g, prompt, sessie)
+            finally:
+                g.sluit()
         if blok:
             print(blok, file=uit)
+        if zonder_kop(prompt) and not zonder_kop(prompt).startswith("/") and herinnering_nodig(sessie, elke):
+            print(HERINNERING, file=uit)
     except BaseException:  # noqa: BLE001 - een hook mag nooit een bericht blokkeren
         pass
     finally:

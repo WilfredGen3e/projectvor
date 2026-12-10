@@ -25,6 +25,7 @@ kaders:                        # onderwerpsgebieden van je geheugen
   - huis_sport_hobby
 
 kennis_per_vraag: true         # bij elk bericht zoekt een hook het passende geheugen en geeft dat mee (kort, vaste grens)
+onthoud_herinnering: 10        # elke 10 beurten een korte herinnering om nieuwe feiten vast te leggen (0 = uit)
 
 budget:                        # het verbruik van je abonnement (de mod vor-meter meet het, zie `vor check`)
   melden_vanaf: 80             # Telegram-bericht als een limiet dit percentage haalt

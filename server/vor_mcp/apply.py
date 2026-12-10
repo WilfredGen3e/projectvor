@@ -88,6 +88,7 @@ def waarden(inst: dict, profiel: dict | None = None) -> dict[str, object]:
         "kaders": "\n".join(f"- `{k}`" for k in kaders),
         "brain": inst["paden"]["brain"],
         "kennis_per_vraag": "aan" if inst["kennis_per_vraag"] else "uit",
+        "onthoud_herinnering": str(inst["onthoud_herinnering"]),
         "kennis_hook": bool(inst["kennis_per_vraag"]),
         "geen_kennis_hook": not inst["kennis_per_vraag"],
         "staat": inst["paden"]["staat"],

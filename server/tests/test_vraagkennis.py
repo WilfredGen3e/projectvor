@@ -176,3 +176,27 @@ def test_hookscript_vindt_vor_hook_op_het_pad_of_naast_vor_en_faalt_stil(tmp_pat
     assert (r.returncode, r.stdout) == (0, "invoer")
     r = _hookscript(tmp_path / "c", op_path=False, via_vor=False)
     assert (r.returncode, r.stdout, r.stderr) == (0, "", "")
+
+
+def test_herinnering_komt_elke_n_beurten_per_sessie_en_nooit_bij_nul(tmp_path):
+    kennis = __import__("vor_mcp.vraagkennis", fromlist=["x"])
+    uitslag = [kennis.herinnering_nodig("s1", 3, tmp_path) for _ in range(7)]
+    assert uitslag == [False, False, True, False, False, True, False]
+    assert kennis.herinnering_nodig("s2", 3, tmp_path) is False       # eigen teller per sessie
+    assert not any(kennis.herinnering_nodig("s3", 0, tmp_path) for _ in range(5))
+
+
+def test_hook_geeft_de_herinnering_ook_zonder_kennis_per_vraag(tmp_path, monkeypatch):
+    import io
+    import json as j
+
+    kennis = __import__("vor_mcp.vraagkennis", fromlist=["x"])
+    monkeypatch.setenv("VOR_KENNIS_PER_VRAAG", "uit")
+    monkeypatch.setenv("VOR_ONTHOUD_HERINNERING", "2")
+    monkeypatch.setattr(kennis, "staat_pad", lambda sessie, map_=None: tmp_path / f"{sessie}.json")
+    uitvoer = []
+    for tekst in ("hoi", "ik heb een nieuwe fiets", "/stop"):
+        uit = io.StringIO()
+        kennis.hook(stdin=io.StringIO(j.dumps({"prompt": tekst, "session_id": "s"})), uit=uit)
+        uitvoer.append(uit.getvalue())
+    assert uitvoer[0] == "" and "Herinnering" in uitvoer[1] and uitvoer[2] == ""
