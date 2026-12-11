@@ -5,6 +5,7 @@ Short lessons from building Vör. Newest on top. Per lesson: what happened, and 
 
 ## 2026-12-11
 
+- **Commands in `~/.local/bin` are links that only `install.sh` made.** After renaming `vor-melding` to `vor-notification` and `vor-nacht` to `vor-night` the links on the LXC dangled, so every Telegram message and the night round would have failed silently (found by the first real scheduled run). `vor update` now makes the links again and removes dangling ones. After a rename: run every command that a unit, hook or script calls on the real machine.
 - **A subagent keeps running after its tool call returned.** Counting from `PreToolUse` to `PostToolUse` of the `Agent` tool freed the place at once (0 seconds) so the limit of three was never reached. Track the real life of a subagent with `SubagentStart` and `SubagentStop` (they carry `agent_id`). Test a hook against a real session on the target machine, not only with fake events.
 - **A rename must also reach `pyproject.toml`.** The console script `vor-hook` still pointed at the old module name, so the knowledge-per-query hook crashed after the update; a hook fails silently by design, so only a manual run showed it. After renaming modules: run every entry point once, and keep a test that imports each script target.
 - **A codemod that translates identifiers also translates strings that are data.** Mechanical Dutch→English renaming turned

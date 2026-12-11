@@ -127,6 +127,9 @@ def _install(repo: Path) -> None:
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise UpdateError(f"pip install failed: {(r.stderr or r.stdout).strip()[-500:]}")
+    from . import links
+
+    links.ensure(repo)
 
 
 @dataclass
