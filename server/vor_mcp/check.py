@@ -152,7 +152,7 @@ def checks(config_path: Path, *, deep: bool = False, repo: Path | None = None) -
         if active("vor-agent.service"):   # the old plugin agent from before the bridge (ADR 0007)
             out.append(Check("telegram", ERROR, "the old vor-agent is still running and reads the same bot as the bridge",
                                 "sudo systemctl disable --now vor-agent.service"))
-        expected = ["vor-sleep-phase.timer", "vor-watch.timer"]
+        expected = ["vor-sleep-phase.timer", "vor-watch.timer", "vor-task-run.timer"]
         if inst["proactive"]["telegram"]:
             expected = ["vor-bridge.service", *expected, "vor-briefing.timer", "vor-evening-question.timer"]
         for unit in expected:

@@ -1,11 +1,14 @@
 """Own scheduled reminders (`schedule_task`, PRD §7): recorded by Vör, delivered by plain code.
 
-- A task is a reminder: a short text that arrives in Telegram at a time. Delivering costs no tokens; no model runs
-  and nothing is executed.
+- A task is either a reminder (`kind: reminder`, the default) or a run (`kind: run`).
+- A reminder is a short text that arrives in Telegram at a time. Delivering costs no tokens; no model runs.
+- A run is an instruction that Claude carries out at that time, read-only (search, read, web), after which the answer
+  arrives in Telegram. It only starts when the subscription budget allows background work (N-12); otherwise it waits
+  (at most 12 hours, then that occurrence is skipped and the owner is told). A run never writes in the memory.
 - Time: `YYYY-MM-DD HH:MM` (once), `daily HH:MM` or `weekly <mon..sun> HH:MM`, in the timezone from `vor.yaml`.
 - The watchdog delivers (every few minutes). A reminder goes through quiet hours and the daily limit: the owner asked for this
   time. If sending fails, the next round tries again.
-- Limits: at most 20 active tasks, text up to 300 characters, no secrets, no more than a year ahead.
+- Limits: at most 20 active tasks (of which at most 10 runs), text up to 300 characters, no secrets, no more than a year ahead.
 """
 
 from __future__ import annotations
@@ -22,6 +25,9 @@ from .memory import looks_secret
 
 MAX_ACTIVE = 20
 MAX_TEXT = 300
+MAX_RUNS = 10
+MAX_DELAY = timedelta(hours=12)
+KINDS = ("reminder", "run")
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 _ONCE = re.compile(r"^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})$")
 _DAILY = re.compile(r"^daily (\d{2}:\d{2})$")
@@ -91,8 +97,10 @@ def next_run(when: str, after: datetime, tz: ZoneInfo) -> datetime | None:
     raise TaskError("when: 'YYYY-MM-DD HH:MM', 'daily HH:MM' or 'weekly mon HH:MM'")
 
 
-def create(inst: dict, instruction: str, when: str, now: datetime | None = None) -> dict:
+def create(inst: dict, instruction: str, when: str, now: datetime | None = None, kind: str = "reminder") -> dict:
     now = now or datetime.now(timezone.utc)
+    if kind not in KINDS:
+        raise TaskError("kind: reminder or run")
     instruction = (instruction or "").strip()
     if not 3 <= len(instruction) <= MAX_TEXT:
         raise TaskError(f"instruction: the text of the reminder, 3 to {MAX_TEXT} characters")
@@ -107,8 +115,10 @@ def create(inst: dict, instruction: str, when: str, now: datetime | None = None)
         tasks = _read(inst)
         if len(tasks) >= MAX_ACTIVE:
             raise TaskError(f"already {MAX_ACTIVE} scheduled tasks; stop one first")
+        if kind == "run" and sum(1 for x in tasks if x.get("kind") == "run") >= MAX_RUNS:
+            raise TaskError(f"already {MAX_RUNS} scheduled runs; stop one first")
         number = max([t["id"] for t in tasks], default=0) + 1
-        task = {"id": number, "text": instruction, "when": when.strip().lower(), "next_run": moment.isoformat()}
+        task = {"id": number, "kind": kind, "text": instruction, "when": when.strip().lower(), "next_run": moment.isoformat()}
         _write(inst, [*tasks, task])
     return task
 
@@ -134,6 +144,9 @@ def deliver(inst: dict, send, now: datetime | None = None) -> list[str]:
     with _slot(inst):
         tasks, remains = _read(inst), []
         for t in tasks:
+            if t.get("kind", "reminder") != "reminder":
+                remains.append(t)
+                continue
             if datetime.fromisoformat(t["next_run"]) > now or not send(f"Reminder: {t['text']}"):
                 remains.append(t)
                 continue
@@ -144,3 +157,60 @@ def deliver(inst: dict, send, now: datetime | None = None) -> list[str]:
         if sent:
             _write(inst, remains)
     return sent
+
+
+def _advance(t: dict, now: datetime, tz: ZoneInfo, remains: list[dict]) -> None:
+    """After a run (or a skip): a repeating task gets its next moment, a one-time task disappears."""
+    if _ONCE.match(t["when"].replace("t", " ")):
+        return
+    remains.append({k: v for k, v in {**t, "next_run": next_run(t["when"], now, tz).isoformat()}.items() if k != "deferred"})
+
+
+def run_due(inst: dict, execute, send, may_background, now: datetime | None = None) -> list[str]:
+    """Carry out the runs that are due. `execute(text)` returns (ok, answer); `send(text)` returns True if sent;
+    `may_background()` returns (bool, reason). Returns short lines about what happened."""
+    now = now or datetime.now(timezone.utc)
+    tz = _tz(inst)
+    lines: list[str] = []
+    with _slot(inst):
+        tasks = _read(inst)
+    due = [t for t in tasks if t.get("kind") == "run" and datetime.fromisoformat(t["next_run"]) <= now]
+    for t in due:
+        late = now - datetime.fromisoformat(t["next_run"])
+        outcome = None   # None = leave it, "done" = advance
+        if late > MAX_DELAY:
+            send(f"Scheduled task {t['id']} was skipped (it could not run within 12 hours): {t['text']}")
+            lines.append(f"{t['id']}: skipped")
+            outcome = "done"
+        else:
+            ok_now, reason = may_background()
+            if not ok_now:
+                if not t.get("deferred"):
+                    send(f"Scheduled task {t['id']} waits: {reason}. It starts when there is room again.")
+                    _mark_deferred(inst, t["id"])
+                lines.append(f"{t['id']}: waits ({reason})")
+            else:
+                ok, answer = execute(t["text"])
+                body = answer.strip()[:3500] if ok and answer.strip() else "No answer."
+                head = f"Task {t['id']}: {t['text']}\n\n" if ok else f"Task {t['id']} failed: {t['text']}\n\n"
+                if send(head + (body if ok else answer[:500])):
+                    lines.append(f"{t['id']}: {'done' if ok else 'failed'}")
+                    outcome = "done"
+                else:
+                    lines.append(f"{t['id']}: could not send; tries again")
+        if outcome == "done":
+            with _slot(inst):
+                current, remains = _read(inst), []
+                for c in current:
+                    if c["id"] == t["id"]:
+                        _advance(c, now, tz, remains)
+                    else:
+                        remains.append(c)
+                _write(inst, remains)
+    return lines
+
+
+def _mark_deferred(inst: dict, number: int) -> None:
+    with _slot(inst):
+        tasks = _read(inst)
+        _write(inst, [{**c, "deferred": True} if c["id"] == number else c for c in tasks])
