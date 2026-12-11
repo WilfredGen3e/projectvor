@@ -133,7 +133,7 @@ class TelegramBridge:
         """Who am I, and does the chat from vor.env belong to the owner? (only if `me` has no chat yet)"""
         me = self.api.call("getMe")
         self.bot_name, self.bot_id = me["username"], me["id"]
-        chat = self.bridge.basis_env.get("TELEGRAM_CHAT_ID")
+        chat = self.bridge.base_env.get("TELEGRAM_CHAT_ID")
         if chat:
             try:
                 if self.bridge.k.ensure_owner("telegram", chat):

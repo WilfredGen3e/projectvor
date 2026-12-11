@@ -1,7 +1,7 @@
-"""Onderhoud en slaapfase (spec §9): inbox, dubbelen, samenvoegen, archiveren, gebruik terugschrijven.
+"""Maintenance and sleep phase (spec §9): inbox, duplicates, merging, archiving, writing back usage.
 
-Het rekenwerk gebeurt hier, zonder model. Wat een oordeel vraagt (inbox verwerken, dubbelen samenvoegen of
-niet) komt in een werklijst voor de archivaris, die het met de tools afhandelt.
+The computing happens here, without a model. What needs a verdict (processing the inbox, merging duplicates or
+not) goes into a work list for the archivist, who handles it with the tools.
 """
 
 from __future__ import annotations
@@ -22,31 +22,31 @@ ACTIVE_STATUSES = ("active", "conflict", "counter_evidence")
 
 
 def inbox_write(g: Memory, text: str, *, source: str = "telegram") -> dict:
-    """Snel iets vastleggen zonder te ordenen; de slaapfase verwerkt het."""
+    """Quickly record something without organising; the sleep phase processes it."""
     text = (text or "").strip()
     if not text:
-        raise MemoryFault("tekst is leeg")
+        raise MemoryFault("text is empty")
     if looks_secret(text):
-        raise MemoryFault("dit lijkt een wachtwoord, token of sleutel te bevatten; dat slaat Vör nooit op")
+        raise MemoryFault("this seems to contain a password, token or key; Vör never stores that")
     inbox = g.brain / "inbox"
     with g._writing():
         now = log.now()
-        basis = f"{now:%Y%m%d-%H%M%S}"
-        path, i = inbox / f"{basis}.md", 1
+        base = f"{now:%Y%m%d-%H%M%S}"
+        path, i = inbox / f"{base}.md", 1
         while path.exists():
-            path, i = inbox / f"{basis}-{i}.md", i + 1
+            path, i = inbox / f"{base}-{i}.md", i + 1
         inbox.mkdir(exist_ok=True)
-        origin = f"profiel: {g.profile or 'unknown'}\nkaders: {','.join(sorted(g.scopes))}\n" if g.scopes is not None else ""
-        path.write_text(f"---\nontvangen: {now.isoformat(timespec='seconds')}\nbron: {source}\n{origin}---\n{text}\n",
+        origin = f"profile: {g.profile or 'unknown'}\nscopes: {','.join(sorted(g.scopes))}\n" if g.scopes is not None else ""
+        path.write_text(f"---\nreceived: {now.isoformat(timespec='seconds')}\nsource: {source}\n{origin}---\n{text}\n",
                        encoding="utf-8")
         log.write(g.brain, "inbox", file=path.name, by="claude")
         if g.commit_on:
             git_brain.commit(g.brain, f"vor: inbox {path.name}")
-    return {"status": "in_inbox", "file": path.name, "explanation": "wordt vannacht verwerkt"}
+    return {"status": "in_inbox", "file": path.name, "explanation": "will be processed tonight"}
 
 
 def _inbox_parts(path: Path) -> tuple[dict, str]:
-    """Kop (alleen de regels die code schreef) en tekst. Wat in de tekst op een kop lijkt, telt niet."""
+    """Header (only the lines code wrote) and text. What looks like a header in the text does not count."""
     text = path.read_text(encoding="utf-8")
     m = re.match(r"\A---\n(.*?)\n---\n(.*)\Z", text, re.DOTALL)
     if not m:
@@ -59,42 +59,42 @@ def inbox_items(g: Memory) -> list[dict]:
     for path in sorted((g.brain / "inbox").glob("*.md")):
         header, text = _inbox_parts(path)
         item = {"file": path.name, "text": text}
-        if "scopes" in header:      # van een beperkt profiel: alleen in deze kaders vastleggen
+        if "scopes" in header:      # from a restricted profile: only record in these scopes
             item.update(profile=header.get("profile"), scopes=[k for k in header["scopes"].split(",") if k])
         out.append(item)
     return out
 
 
 def inbox_processed(g: Memory, file: str, ids: list[str] | None = None) -> dict:
-    """Markeer een inboxbericht als verwerkt: het gaat naar inbox/verwerkt/JJJJ-MM/ (niets wordt gewist)."""
+    """Mark an inbox message as processed: it goes to inbox/processed/YYYY-MM/ (nothing is erased)."""
     if "/" in file or "\\" in file or not file.endswith(".md"):
-        raise MemoryFault("ongeldige bestandsnaam")
+        raise MemoryFault("invalid file name")
     source = g.brain / "inbox" / file
     if not source.exists():
-        raise MemoryFault(f"{file} staat niet in de inbox")
+        raise MemoryFault(f"{file} is not in the inbox")
     header, _ = _inbox_parts(source)
     if "scopes" in header:
         may = set(header["scopes"].split(","))
         for id_ in ids or []:
             row = g.index.row(id_)
             if row is not None and row["scope"] not in may:
-                raise MemoryFault(f"{id_} staat in kader {row['scope']}; dit bericht komt van een profiel dat alleen "
-                                   f"{', '.join(sorted(may))} mag. Verplaats of vergeet die notitie eerst.")
+                raise MemoryFault(f"{id_} is in scope {row['scope']}; this message comes from a profile that may only use "
+                                   f"{', '.join(sorted(may))}. Move or forget that note first.")
     with g._writing():
         target_dir = g.brain / "inbox" / "processed" / f"{g.today():%Y-%m}"
         target_dir.mkdir(parents=True, exist_ok=True)
         source.rename(target_dir / file)
         log.write(g.brain, "inbox_processed", file=file, ids=ids or None, by="archivist")
         if g.commit_on:
-            git_brain.commit(g.brain, f"vor: inbox verwerkt {file}")
+            git_brain.commit(g.brain, f"vor: inbox processed {file}")
     return {"status": "processed", "file": file}
 
 
-# ---------------------------------------------------------------- dubbelen en samenvoegen
+# ---------------------------------------------------------------- duplicates and merging
 
 
 def duplicates(g: Memory, *, threshold: float | None = None, max_: int = 20) -> list[dict]:
-    """Paren van hetzelfde type die sterk op elkaar lijken. Claude beslist of ze echt hetzelfde zijn."""
+    """Pairs of the same type that strongly resemble each other. Claude decides whether they are really the same."""
     threshold = float(threshold if threshold is not None else g.inst.get("duplicate_threshold", 0.6))
     rows = [r for r in g.index.all_notes() if r["status"] in ACTIVE_STATUSES and r["type"] != "journal"]
     texts = {r["id"]: Note.read(Path(r["path"])) for r in rows}
@@ -119,15 +119,15 @@ def duplicates(g: Memory, *, threshold: float | None = None, max_: int = 20) -> 
 
 
 def add_together(g: Memory, keep: str, drop: str) -> dict:
-    """Voeg twee notities over hetzelfde samen. Het oudste ID blijft (spec §4)."""
+    """Merge two notes about the same thing. The oldest ID stays (spec §4)."""
     if keep == drop:
-        raise MemoryFault("kies twee verschillende notities")
+        raise MemoryFault("choose two different notes")
     with g._writing():
         a, b = g._get(keep), g._get(drop)
         if a.type != b.type:
-            raise MemoryFault(f"{a.id} en {b.id} zijn niet van hetzelfde type")
+            raise MemoryFault(f"{a.id} and {b.id} are not of the same type")
         if a.id > b.id:
-            a, b = b, a  # oudste blijft
+            a, b = b, a  # oldest stays
         if b.text.strip() and b.text.strip() not in a.text:
             a.text = f"{a.text.rstrip()}\n\n{b.text.strip()}"
         for field in ("topics", "synonyms"):
@@ -147,7 +147,7 @@ def add_together(g: Memory, keep: str, drop: str) -> dict:
         b.superseded_by = a.id
         g._save(a)
         g._save(b)
-        # Relaties van andere notities naar het verdwenen ID omzetten.
+        # Convert relations from other notes to the vanished ID.
         changed = [a, b]
         for row in g.index.relations_to(b.id):
             if row["from_id"] in (a.id, b.id):
@@ -159,11 +159,11 @@ def add_together(g: Memory, keep: str, drop: str) -> dict:
             g._save(n)
             changed.append(n)
         log.write(g.brain, "merge", id=a.id, target=b.id, certainty_after=a.certainty, by="archivist")
-        g._ready(f"vor: samenvoeg {b.id} in {a.id}", changed)
+        g._ready(f"vor: merge {b.id} into {a.id}", changed)
     return {"status": "merged", "keep": a.id, "drop": b.id, "certainty": a.certainty}
 
 
-# ---------------------------------------------------------------- archiveren en gebruik
+# ---------------------------------------------------------------- archiving and usage
 
 
 def _day(value) -> date | None:
@@ -171,7 +171,7 @@ def _day(value) -> date | None:
 
 
 def archive(g: Memory) -> list[str]:
-    """Archiveer wat vervaagd én lang ongebruikt is. Binnen het schrijfslot aanroepen."""
+    """Archive what has faded and been unused for long. Call within the write lock."""
     archived = []
     for row in g.index.all_notes(status="active"):
         if row["type"] in WITHOUT_CERTAINTY or row["certainty"] is None:
@@ -188,7 +188,7 @@ def archive(g: Memory) -> list[str]:
 
 
 def usage_write_back(g: Memory) -> int:
-    """Zet `laatst_gebruikt` uit index/logboek in de frontmatter (één keer per nacht, niet bij elke lees)."""
+    """Put `last_used` from index/log into the front matter (once per night, not at every read)."""
     count = 0
     for row in g.index.all_notes():
         if not row["last_used"]:
@@ -203,7 +203,7 @@ def usage_write_back(g: Memory) -> int:
     return count
 
 
-# ---------------------------------------------------------------- slaapfase
+# ---------------------------------------------------------------- sleep phase
 
 
 def status_path(g: Memory) -> Path:
@@ -211,8 +211,8 @@ def status_path(g: Memory) -> Path:
 
 
 def sleep_phase(g: Memory) -> dict:
-    """Het deterministische deel van de nacht. Geeft een werklijst voor de archivaris terug."""
-    begin = datetime.now().astimezone()
+    """The deterministic part of the night. Returns a work list for the archivist."""
+    start = datetime.now().astimezone()
     with g._writing():
         g.index.rebuild()
         updated = usage_write_back(g)
@@ -223,7 +223,7 @@ def sleep_phase(g: Memory) -> dict:
         g.index.update_signature()
         log.write(g.brain, "sleep_phase", archived=len(archived), usage=updated, by="sleep_phase")
         if g.commit_on:
-            git_brain.commit(g.brain, f"vor: slaapfase {g.today().isoformat()}")
+            git_brain.commit(g.brain, f"vor: sleep phase {g.today().isoformat()}")
     work = {
         "inbox": inbox_items(g),
         "duplicates": duplicates(g),
@@ -231,7 +231,7 @@ def sleep_phase(g: Memory) -> dict:
     }
     report = {
         "date": g.today().isoformat(),
-        "begin": begin.isoformat(timespec="seconds"),
+        "start": start.isoformat(timespec="seconds"),
         "end": datetime.now().astimezone().isoformat(timespec="seconds"),
         "archived": archived,
         "usage_updated": updated,

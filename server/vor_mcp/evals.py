@@ -110,7 +110,7 @@ def read_tools(allow: list[str]) -> list[str]:
     return [t for t in allow if t in READ_TOOLS or t.startswith(READ_BASH)]
 
 
-def environment(inst: dict, basis_env: dict[str, str] | None = None) -> tuple[Path, dict[str, str], list[str]]:
+def environment(inst: dict, base_env: dict[str, str] | None = None) -> tuple[Path, dict[str, str], list[str]]:
     """The same workdir and environment as an owner message via the bridge, with only read tools."""
     paths = inst["paths"]
     cwd = Path(paths["runtime"])
@@ -119,7 +119,7 @@ def environment(inst: dict, basis_env: dict[str, str] | None = None) -> tuple[Pa
         allow = list(json.loads(settings.read_text(encoding="utf-8"))["permissions"]["allow"])
     except (OSError, ValueError, KeyError) as e:
         raise EvalError(f"the workdir is not ready ({settings}); run `vor apply`") from e
-    env = {k: v for k, v in (basis_env if basis_env is not None else os.environ).items()
+    env = {k: v for k, v in (base_env if base_env is not None else os.environ).items()
            if not k.startswith("TELEGRAM_") and k != "VOR_SCOPES"}
     env["VOR_BRAIN"] = paths["brain"]
     env["ENABLE_CLAUDEAI_MCP_SERVERS"] = "false"
@@ -127,8 +127,8 @@ def environment(inst: dict, basis_env: dict[str, str] | None = None) -> tuple[Pa
     return cwd, env, read_tools(allow)
 
 
-def set_questions(inst: dict, questions: list[Query], runner, *, basis_env=None, log=None) -> list[dict]:
-    cwd, env, allowed = environment(inst, basis_env)
+def set_questions(inst: dict, questions: list[Query], runner, *, base_env=None, log=None) -> list[dict]:
+    cwd, env, allowed = environment(inst, base_env)
     out = []
     for v in questions:
         start = datetime.now()

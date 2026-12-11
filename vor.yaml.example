@@ -7,7 +7,7 @@ language: Nederlands
 timezone: Europe/Amsterdam   # voor de slaapfase (03:00) en de stilte; zie `timedatectl list-timezones`
 units: euro's, metrische eenheden en de Nederlandse datumnotatie
 
-show: Kort maar warm           # of: Kort en zakelijk / Uitgebreid en uitleggend
+tone: Kort maar warm           # of: Kort en zakelijk / Uitgebreid en uitleggend
 pushback: altijd            # altijd / belangrijk / op_verzoek
 
 # Eén zin over jezelf die Vör helpt het juiste niveau te kiezen (optioneel).

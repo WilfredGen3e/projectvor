@@ -45,7 +45,7 @@ def _runtime(inst: dict) -> Path:
 def proposal(inst: dict, name: str, description: str, text: str, tools: list[str], model: str = "haiku",
              now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
-    if inst.get("autonomy", "trial") == "out":
+    if inst.get("autonomy", "trial") == "off":
         raise SpecialistError("autonomy is off")
     if not NAME.match(name):
         raise SpecialistError("name: lowercase letters, digits and hyphens, 3 to 30 characters")

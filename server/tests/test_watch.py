@@ -137,8 +137,8 @@ def test_may_background(tmp_path):
 
 
 def test_budget_in_vor_yaml_becomes_checked():
-    basis = settings.supplement({"name": "X"})
-    assert not [f for f in settings.check(basis) if "budget" in f]
+    base = settings.supplement({"name": "X"})
+    assert not [f for f in settings.check(base) if "budget" in f]
     broken = settings.supplement({"name": "X", "budget": {"notify_from": 120,
                                                               "background_stops_at": {"maandelijks": 5}}})
     errors = " ".join(settings.check(broken))

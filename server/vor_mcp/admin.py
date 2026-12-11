@@ -1,6 +1,6 @@
-"""Beheerpagina: één statische HTML-pagina uit de index en het logboek (PRD §4, F-20 t/m F-27).
+"""Admin page: one static HTML page from the index and the log (PRD §4, F-20 to F-27).
 
-Alleen-lezen. Geen JavaScript, geen externe bestanden: werkt achter nginx met basic auth.
+Read only. No JavaScript, no external files: works behind nginx with basic auth.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ def measurements(g: Memory, *, today: date | None = None) -> dict:
     active = [r for r in rows if r["status"] in ACTIVE and r["type"] != "journal"]
     entries = log.read(g.brain)
 
-    # Overzicht
+    # Overview
     per_type_scope: dict[str, Counter] = defaultdict(Counter)
     for r in active:
         per_type_scope[r["type"]][r["scope"] or "-"] += 1
@@ -49,11 +49,11 @@ def measurements(g: Memory, *, today: date | None = None) -> dict:
         end = start + timedelta(days=7)
         weeks.append((f"{start:%d-%m}", sum(1 for r in rows if (d := _day(r["created"])) and start <= d < end)))
 
-    # Aandacht
+    # Attention
     counter_evidence = [r for r in rows if r["status"] == "counter_evidence"]
     almost = sorted(((r, z) for r, z in with_z if r["status"] == "active" and z < 0.3), key=lambda x: x[1])[:15]
 
-    # Gebruik
+    # Usage
     bound = today - timedelta(days=30)
     recent = sum(1 for r in active if (d := _day(r["last_used"])) and d >= bound)
     never = sum(1 for r in active if not r["last_used"] and (d := _day(r["created"])) and d < bound)
@@ -71,7 +71,7 @@ def measurements(g: Memory, *, today: date | None = None) -> dict:
     titles = {r["id"]: r["title"] for r in rows}
     top = [(i, titles.get(i, i), n) for i, n in used.most_common(10)]
 
-    # Vinden: trefkans = zoekopdracht met treffers waarvan er binnen 30 minuten één gelezen is.
+    # Finding: hit rate = search with hits of which one was read within 30 minutes.
     searching = [r for r in entries if r.get("action") == "search" and (t := _time(r)) and t.date() >= bound]
     reading = [(r["id"], _time(r)) for r in entries if r.get("action") == "read" and _time(r)]
     touch = 0
@@ -82,7 +82,7 @@ def measurements(g: Memory, *, today: date | None = None) -> dict:
             touch += 1
     gaps = list(dict.fromkeys(z.get("query", "") for z in reversed(searching) if not z.get("ids")))[:20]
 
-    # Instroom en kwaliteit
+    # Inflow and quality
     inflow_actions = {"creation": "new", "confirm": "confirmed", "addition": "addition",
                        "pushback": "pushback"}
     outcomes = Counter()
@@ -107,7 +107,7 @@ def measurements(g: Memory, *, today: date | None = None) -> dict:
         if action in ("decision_conflict", "pushback"):
             corrections[f"week {d.isocalendar().week}"] += 1
         if action in ("archive", "restore"):
-            archive[("naar archief" if action == "archive" else "uit archief")] += 1
+            archive[("to archive" if action == "archive" else "from archive")] += 1
 
     return {
         "today": today.isoformat(),
@@ -139,21 +139,21 @@ def measurements(g: Memory, *, today: date | None = None) -> dict:
 # ---------------------------------------------------------------- HTML
 
 CSS = """
-:root{--bg:#fbfaf7;--fg:#1f1d1a;--sub:#6b665e;--lijn:#e4e0d8;--accent:#3d5a80;--let:#b5542c}
-@media(prefers-color-scheme:dark){:root{--bg:#191817;--fg:#ece8e1;--sub:#a39d93;--lijn:#34312d;--accent:#8fb3dd;--let:#e08a63}}
+:root{--bg:#fbfaf7;--fg:#1f1d1a;--sub:#6b665e;--line:#e4e0d8;--accent:#3d5a80;--alert:#b5542c}
+@media(prefers-color-scheme:dark){:root{--bg:#191817;--fg:#ece8e1;--sub:#a39d93;--line:#34312d;--accent:#8fb3dd;--alert:#e08a63}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
 main{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:22px;margin:0}h2{font-size:15px;margin:0 0 10px;color:var(--sub);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:20px}
 .sub{color:var(--sub);font-size:13px}
-.raster{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-section{border:1px solid var(--lijn);border-radius:10px;padding:14px 16px}
-.groot{font-size:28px;font-weight:650}
-table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:3px 6px;border-bottom:1px solid var(--lijn);text-align:left}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+section{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.big{font-size:28px;font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .balk{display:flex;align-items:center;gap:8px;font-size:13px}.balk span:first-child{width:90px;color:var(--sub)}
 .balk i{display:block;height:10px;background:var(--accent);border-radius:3px}
-.let{color:var(--let)}ul{margin:0;padding-left:18px;font-size:13px}code{font-size:12px}
+.alert{color:var(--alert)}ul{margin:0;padding-left:18px;font-size:13px}code{font-size:12px}
 """
 
 
@@ -169,7 +169,7 @@ def _bars(pairs: list[tuple[str, int]]) -> str:
     )
 
 
-def _items(items: list[str], empty: str = "Niets.") -> str:
+def _items(items: list[str], empty: str = "Nothing.") -> str:
     return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>" if items else f'<p class="sub">{empty}</p>'
 
 
@@ -182,8 +182,8 @@ def create_html(m: dict, *, export_list: list[Path], config: dict, learning: dic
         for t, c in m["per_type_scope"].items()
     )
     sf = m["sleep_phase"]
-    sleep = (f"{_e(sf['date'])}: {len(sf['archived'])} gearchiveerd, werk: "
-             + ", ".join(f"{_e(k)} {v}" for k, v in sf["work"].items())) if sf else "Nog niet gedraaid."
+    sleep = (f"{_e(sf['date'])}: {len(sf['archived'])} archived, work: "
+             + ", ".join(f"{_e(k)} {v}" for k, v in sf["work"].items())) if sf else "Not run yet."
     hit_rate = f"{m['hit_rate_pct']}%" if m["hit_rate_pct"] is not None else "–"
     activity = [
         f"<code>{_e(r.get('t', '')[:16].replace('T', ' '))}</code> {_e(r.get('action'))} {_e(r.get('id', ''))}"
@@ -195,58 +195,58 @@ def create_html(m: dict, *, export_list: list[Path], config: dict, learning: dic
     updated = datetime.now().astimezone().strftime("%d-%m-%Y %H:%M")
     up = m.get("update")
     if not up:
-        update_line = '<p class="sub">Update: nog niet gecontroleerd (<code>vor update --check</code>).</p>'
+        update_line = '<p class="sub">Update: not checked yet (<code>vor update --check</code>).</p>'
         update_header = ""
     elif up.get("error"):
-        update_line = f'<p class="let">Update-controle mislukt: {_e(up["error"])}</p>'
+        update_line = f'<p class="alert">Update check failed: {_e(up["error"])}</p>'
         update_header = ""
     elif up.get("behind"):
         titles = "".join(f"<li>{_e(t)}</li>" for t in up.get("new", [])[:5])
-        update_line = (f'<p><b class="let">Update beschikbaar</b> ({up["behind"]} wijziging(en)). '
-                       f'Bijwerken: <code>vor update</code></p><ul>{titles}</ul>')
-        update_header = ' · <b class="let">update beschikbaar</b>'
+        update_line = (f'<p><b class="alert">Update available</b> ({up["behind"]} change(s)). '
+                       f'Update with: <code>vor update</code></p><ul>{titles}</ul>')
+        update_header = ' · <b class="alert">update available</b>'
     else:
-        update_line = f'<p>Nieuwste versie <span class="sub">(gecontroleerd {_e(up.get("checked", "")[:16].replace("T", " "))})</span></p>'
+        update_line = f'<p>Latest version <span class="sub">(checked {_e(up.get("checked", "")[:16].replace("T", " "))})</span></p>'
         update_header = ""
     version = _e(up["version"]) if up else __version__
     learning_html = ""
     if learning:
         sk = learning["skills"]
-        lines = [f"<code>{_e(x['name'])}</code> <span class='sub'>{'proef tot ' + _e(x['trial_until'][:10]) if x.get('trial_until') else 'fixed'}"
-                  f" · {x.get('used', 0)}× gebruikt</span>" for x in sk["active"]]
-        lines += [f"<code>{_e(x['name'])}</code> <span class='sub'>concept, wacht op jou</span>" for x in sk["drafts"]]
-        windows = _e(learning["limits"]) if learning["limits"] else "nog geen meting"
-        learning_html = (f'<section><h2>Leren</h2><p><span class="groot">{len(sk["active"])}</span> actieve skills · '
-                      f'{len(sk["drafts"])} concept(en) · {len(sk["archive"])} in het archief</p>'
-                      f'{_items(lines, "Nog geen zelf gemaakte skills.")}'
-                      f'<p class="sub">Leerbudget: {_e(learning["learn_budget"])}<br>Abonnement: {windows}<br>'
-                      f'Laatste toets: {_e(learning["evals"])}<br>Autonomie: {_e(learning["autonomy"])}</p></section>')
+        lines = [f"<code>{_e(x['name'])}</code> <span class='sub'>{'trial until ' + _e(x['trial_until'][:10]) if x.get('trial_until') else 'fixed'}"
+                  f" · {x.get('used', 0)}× used</span>" for x in sk["active"]]
+        lines += [f"<code>{_e(x['name'])}</code> <span class='sub'>draft, waiting for you</span>" for x in sk["drafts"]]
+        windows = _e(learning["limits"]) if learning["limits"] else "no measurement yet"
+        learning_html = (f'<section><h2>Learning</h2><p><span class="big">{len(sk["active"])}</span> active skills · '
+                      f'{len(sk["drafts"])} draft(s) · {len(sk["archive"])} in the archive</p>'
+                      f'{_items(lines, "No self-made skills yet.")}'
+                      f'<p class="sub">Learning budget: {_e(learning["learn_budget"])}<br>Subscription: {windows}<br>'
+                      f'Latest eval: {_e(learning["evals"])}<br>Autonomy: {_e(learning["autonomy"])}</p></section>')
 
     return f"""<!DOCTYPE html>
-<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vör — beheer</title><style>{CSS}</style></head><body><main>
-<header><h1>Vör — beheer</h1><span class="sub">Bijgewerkt {updated} · vor {version}{update_header}</span></header>
-<div class="raster">
-<section><h2>Overzicht</h2><div class="groot">{m['total']}</div><p class="sub">actieve notities</p>
-<div style="overflow-x:auto"><table><tr><th>type</th>{header}<th class="n">totaal</th></tr>{rows}</table></div></section>
-<section><h2>Zekerheid</h2>{_bars(list(m['bands'].items()))}<h2 style="margin-top:14px">Groei per week</h2>{_bars(m['growth'])}</section>
-<section><h2>Aandacht</h2>
-<p><b class="{'let' if m['conflicts'] else ''}">{len(m['conflicts'])}</b> conflict(en) · <b>{len(m['counter_evidence'])}</b> met tegenbewijs · <b>{len(m['almost_archive'])}</b> bijna archief</p>
-{_items([f"[{_e(c['new']['id'])}] weerspreekt [{_e(c['old']['id'])}] {_e(c['old']['title'])}" for c in m['conflicts']], 'Geen conflicten.')}
-{_items([f"[{_e(i)}] {_e(t)} <span class='sub'>{z:.2f}</span>" for i, t, z in m['almost_archive']], 'Niets bijna in het archief.')}</section>
-<section><h2>Gebruik</h2><p><span class="groot">{m['usage_active_pct']}%</span> gebruikt in 30 dagen · {m['usage_never_pct']}% nooit gebruikt</p>
-<h2>Meest gebruikt (7 dagen)</h2>{_items([f"[{_e(i)}] {_e(t)} <span class='sub'>{n}×</span>" for i, t, n in m['top']])}</section>
-<section><h2>Vinden</h2><p><span class="groot">{hit_rate}</span> trefkans · {m['searches']} zoekopdrachten (30 dagen)</p>
-<h2>Kennisgaten</h2>{_items([_e(v) for v in m['knowledge_gaps']], 'Geen zoekopdrachten zonder resultaat.')}</section>
-<section><h2>Instroom (30 dagen)</h2>{_bars(list(m['outcomes'].items()))}
-<h2 style="margin-top:14px">Correcties</h2>{_bars(list(m['corrections'].items())) or '<p class="sub">Geen.</p>'}
-<h2 style="margin-top:14px">Archief</h2>{_bars(list(m['archive'].items())) or '<p class="sub">Geen bewegingen.</p>'}
-<p class="sub">Toetsvragen: nog niet ingesteld.</p></section>
-<section><h2>Verbruik (tool-aanroepen per dag)</h2>{_bars([(d[5:], n) for d, n in m['consumption_per_day']]) or '<p class="sub">Nog niets.</p>'}</section>
-{learning_html}<section><h2>Gezondheid</h2>{update_line}<p>Slaapfase: {sleep}</p><p class="sub">Back-up: via Proxmox, niet zichtbaar vanuit de LXC.</p>
-<h2>Export</h2>{_items(downloads, 'Nog geen export.')}</section>
-<section><h2>Activiteit</h2>{_items(activity)}</section>
-<section><h2>Configuratie</h2><table>{conf}</table></section>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vör — admin</title><style>{CSS}</style></head><body><main>
+<header><h1>Vör — admin</h1><span class="sub">Updated {updated} · vor {version}{update_header}</span></header>
+<div class="grid">
+<section><h2>Overview</h2><div class="big">{m['total']}</div><p class="sub">active notes</p>
+<div style="overflow-x:auto"><table><tr><th>type</th>{header}<th class="n">total</th></tr>{rows}</table></div></section>
+<section><h2>Certainty</h2>{_bars(list(m['bands'].items()))}<h2 style="margin-top:14px">Growth per week</h2>{_bars(m['growth'])}</section>
+<section><h2>Attention</h2>
+<p><b class="{'alert' if m['conflicts'] else ''}">{len(m['conflicts'])}</b> conflict(s) · <b>{len(m['counter_evidence'])}</b> with counter-evidence · <b>{len(m['almost_archive'])}</b> almost archive</p>
+{_items([f"[{_e(c['new']['id'])}] contradicts [{_e(c['old']['id'])}] {_e(c['old']['title'])}" for c in m['conflicts']], 'No conflicts.')}
+{_items([f"[{_e(i)}] {_e(t)} <span class='sub'>{z:.2f}</span>" for i, t, z in m['almost_archive']], 'Nothing almost in the archive.')}</section>
+<section><h2>Usage</h2><p><span class="big">{m['usage_active_pct']}%</span> used in 30 days · {m['usage_never_pct']}% never used</p>
+<h2>Most used (7 days)</h2>{_items([f"[{_e(i)}] {_e(t)} <span class='sub'>{n}×</span>" for i, t, n in m['top']])}</section>
+<section><h2>Finding</h2><p><span class="big">{hit_rate}</span> hit rate · {m['searches']} searches (30 days)</p>
+<h2>Knowledge gaps</h2>{_items([_e(v) for v in m['knowledge_gaps']], 'No searches without result.')}</section>
+<section><h2>Inflow (30 days)</h2>{_bars(list(m['outcomes'].items()))}
+<h2 style="margin-top:14px">Corrections</h2>{_bars(list(m['corrections'].items())) or '<p class="sub">None.</p>'}
+<h2 style="margin-top:14px">Archive</h2>{_bars(list(m['archive'].items())) or '<p class="sub">No movements.</p>'}
+<p class="sub">Eval questions: not set up yet.</p></section>
+<section><h2>Consumption (tool calls per day)</h2>{_bars([(d[5:], n) for d, n in m['consumption_per_day']]) or '<p class="sub">Nothing yet.</p>'}</section>
+{learning_html}<section><h2>Health</h2>{update_line}<p>Sleep phase: {sleep}</p><p class="sub">Backup: via Proxmox, not visible from the LXC.</p>
+<h2>Export</h2>{_items(downloads, 'No export yet.')}</section>
+<section><h2>Activity</h2>{_items(activity)}</section>
+<section><h2>Configuration</h2><table>{conf}</table></section>
 </div></main></body></html>
 """
 
@@ -259,7 +259,7 @@ def write_admin(g: Memory, target_dir: Path, *, extra_config: dict | None = None
         "scopes": ", ".join(g.inst["scopes"]),
         "start_values": ", ".join(f"{k} {v}" for k, v in g.inst["start_values"].items()),
         "half_lives": ", ".join(f"{k} {v}" for k, v in g.inst["half_lives"].items() if v),
-        "archive": f"< {g.inst['archive']['threshold']} en {g.inst['archive']['days_unused']} dagen ongebruikt",
+        "archive": f"< {g.inst['archive']['threshold']} and {g.inst['archive']['days_unused']} days unused",
         **(extra_config or {}),
     }
     target_dir.mkdir(parents=True, exist_ok=True)

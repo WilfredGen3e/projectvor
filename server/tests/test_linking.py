@@ -149,20 +149,20 @@ def config(tmp_path):
 
 
 def test_cli_link_flow(config, tmp_path, capsys):
-    basis = ["--config", str(config)]
-    assert cli.main([*basis, "profile", "link-direct", "me", "telegram:1", "--label", "me"]) == 0
-    assert cli.main([*basis, "profile", "link", "family"]) == 0
+    base = ["--config", str(config)]
+    assert cli.main([*base, "profile", "link-direct", "me", "telegram:1", "--label", "me"]) == 0
+    assert cli.main([*base, "profile", "link", "family"]) == 0
     k = Links(tmp_path / "state", ["family"])
     code = k.registration("telegram", -100, "groep Thuis")["code"]
     capsys.readouterr()
-    assert cli.main([*basis, "profile", "links"]) == 0
+    assert cli.main([*base, "profile", "links"]) == 0
     out = capsys.readouterr().out
     assert f"code {code}" in out and "ik: telegram:1" in out
-    assert cli.main([*basis, "profile", "agreement", "FOUT00"]) == 2
-    assert cli.main([*basis, "profile", "agreement", code]) == 0
+    assert cli.main([*base, "profile", "approve", "FOUT00"]) == 2
+    assert cli.main([*base, "profile", "approve", code]) == 0
     assert k.profile_of("telegram", -100) == "family"
-    assert cli.main([*basis, "profile", "unlink", "family"]) == 0
-    assert cli.main([*basis, "profile", "link", "exists-not"]) == 2
+    assert cli.main([*base, "profile", "unlink", "family"]) == 0
+    assert cli.main([*base, "profile", "link", "exists-not"]) == 2
 
 
 def test_check_shows_links_en_wachtende_chat(config, tmp_path):

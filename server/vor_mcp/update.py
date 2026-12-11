@@ -35,8 +35,8 @@ class UpdateError(RuntimeError):
 
 
 def state_map() -> Path:
-    basis = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
-    return basis / "vor"
+    base = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
+    return base / "vor"
 
 
 def status_path() -> Path:

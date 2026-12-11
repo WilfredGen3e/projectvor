@@ -1,13 +1,13 @@
-"""De skillwinkel (F-45, F-46): skills die Vör zelf maakt, met de guardrails in code.
+"""The skill store (F-45, F-46): skills that Vör makes itself, with the guardrails in code.
 
-Alles staat in een eigen git-repo `<staat>/skills/`:
+Everything lives in its own git repo `<state>/skills/`:
 
-    actief/<naam>/SKILL.md + vor.json     wat Claude laadt (gesynchroniseerd naar <runtime>/.claude/skills/)
-    concepten/<naam>/...                   wacht op akkoord van de eigenaar (klasse B, of autonomie=voorstel)
-    archief/<naam>/...                     nooit verwijderen
+    active/<name>/SKILL.md + vor.json     what Claude loads (synchronised to <runtime>/.claude/skills/)
+    drafts/<name>/...                      waits for the owner's approval (tier B, or autonomy=proposal)
+    archive/<name>/...                     never delete
 
-`vor.json` bewaart herkomst: klasse, bewijs, gemaakt, proef_tot, gebruikt, behouden. Het model kan `maak` aanroepen, maar
-elke regel hieronder wordt door code afgedwongen; goedkeuren (`goedkeur`) staat voor het model op deny.
+`vor.json` keeps provenance: tier, evidence, created, trial_until, used, kept. The model can call `create`, but
+every rule below is enforced by code; approving (`approve`) is on deny for the model.
 """
 
 from __future__ import annotations
@@ -21,24 +21,21 @@ from pathlib import Path
 
 import yaml
 
-from . import learn_budget
+from . import learn_budget, legacy
 from .memory import looks_secret
 
-FORMER_TOOL_NAMES = {"mcp__vor__" + old: "mcp__vor__" + new for old, new in {
-    "remember": "remember", "search": "search", "read": "read", "confirm": "confirm", "relate": "relate",
-    "conflicts": "conflicts", "resolve_conflict": "resolve_conflict", "forget": "forget", "journal": "journal",
-    "search_conversations": "search_conversations", "search_skills": "search_skills", "schedule_task": "schedule_task"}.items()}
+FORMER_TOOL_NAMES = {"mcp__vor__" + old: "mcp__vor__" + new for old, new in legacy.TOOL_NAMES.items()}
 
 
 def tool_name(name: str) -> str:
-    """Skills van vóór de Engelse toolnamen noemen de oude naam nog; vertaal die."""
+    """Skills from before the English tool names still name the old name; translate it."""
     return FORMER_TOOL_NAMES.get(name, name)
 
 
 READ_TOOLS = {"mcp__vor__search", "mcp__vor__read", "mcp__vor__conflicts", "mcp__vor__search_conversations", "mcp__vor__search_skills"}
 NAME = re.compile(r"^[a-z][a-z0-9-]{2,39}$")
 MAX_DESCRIPTION = 300
-MAX_TEXT = 2500              # tekens (≈ 700 tokens): een skill die vaak laadt, mag de context niet vullen (N-11)
+MAX_TEXT = 2500              # characters (≈ 700 tokens): a skill that loads often must not fill the context (N-11)
 MAX_ACTIVE = 15
 MAX_PER_NIGHT = 2
 MAX_DRAFTS = 5
@@ -48,7 +45,7 @@ MARKER = "vor.json"
 
 
 class SkillError(ValueError):
-    """Een weigering die het model kan lezen en herstellen."""
+    """A refusal that the model can read and repair."""
 
 
 def skill_store(inst: dict) -> Path:
@@ -107,21 +104,21 @@ def _made_recent(inst: dict, now: datetime) -> int:
 
 def check(name: str, description: str, text: str, tools: list[str], evidence: list[str]) -> None:
     if not NAME.match(name):
-        raise SkillError("naam: kleine letters, cijfers en streepjes, 3 tot 40 tekens")
+        raise SkillError("name: lowercase letters, digits and hyphens, 3 to 40 characters")
     if not 10 <= len(description) <= MAX_DESCRIPTION:
-        raise SkillError(f"beschrijving: 10 tot {MAX_DESCRIPTION} tekens, zeg wanneer de skill gebruikt moet worden")
+        raise SkillError(f"description: 10 to {MAX_DESCRIPTION} characters, say when the skill should be used")
     if not 40 <= len(text) <= MAX_TEXT:
-        raise SkillError(f"tekst: 40 tot {MAX_TEXT} tekens; kort en concreet")
+        raise SkillError(f"text: 40 to {MAX_TEXT} characters; short and concrete")
     if set(tools) - READ_TOOLS:
-        raise SkillError(f"tools: alleen leestools zijn zelf toegestaan ({', '.join(sorted(READ_TOOLS))}); "
-                        f"meer macht is een concept voor de eigenaar")
+        raise SkillError(f"tools: only read tools are allowed on its own ({', '.join(sorted(READ_TOOLS))}); "
+                        f"more power is a draft for the owner")
     if not [b for b in evidence if b.strip()]:
-        raise SkillError("bewijs: noem de gesprekken, lessen of correcties waaruit deze skill volgt")
+        raise SkillError("evidence: name the conversations, lessons or corrections this skill follows from")
     for field in (description, text, *evidence):
         if looks_secret(field):
-            raise SkillError("de tekst lijkt een geheim te bevatten; dat gaat nooit in een skill")
+            raise SkillError("the text seems to contain a secret; that never goes into a skill")
     if re.search(r"(?m)^\s*(```|#!)|\b(rm -rf|curl |wget |sudo )", text):
-        raise SkillError("de tekst bevat code of shellcommando's; een skill van klasse A is alleen tekst")
+        raise SkillError("the text contains code or shell commands; a tier-A skill is text only")
 
 
 def _skill_md(name: str, description: str, text: str, tools: list[str]) -> str:
@@ -132,7 +129,7 @@ def _skill_md(name: str, description: str, text: str, tools: list[str]) -> str:
 
 
 REFUSED_VALID = timedelta(days=60)
-_NEGEER_UPDATE_REVERT = ("skill gebruik bijgewerkt", "skill geweigerd onthouden")
+_NEGEER_UPDATE_REVERT = ("skill usage updated", "skill refusal remembered")
 
 
 def _refused(inst: dict, now: datetime) -> list[dict]:
@@ -144,30 +141,30 @@ def _refused(inst: dict, now: datetime) -> list[dict]:
 
 
 def remember_refused(inst: dict, name: str, evidence: list[str], reason: str, now: datetime | None = None) -> None:
-    """Een teruggedraaide of door de eigenaar afgewezen skill komt niet vannacht opnieuw (anders blijft het leren rondjes draaien)."""
+    """A reverted skill or one refused by the owner does not come back tonight (otherwise learning goes in circles)."""
     now = _now(now)
     w = skill_store(inst)
     _init(w)
     items_ = _refused(inst, now) + [{"name": name, "evidence": sorted(set(evidence)), "reason": reason,
                                       "time": now.isoformat(timespec="seconds")}]
     (w / "refused.json").write_text(json.dumps(items_, ensure_ascii=False, indent=2), encoding="utf-8")
-    _commit(w, "skill geweigerd onthouden")
+    _commit(w, "skill refusal remembered")
 
 
 def _check_not_refused(inst: dict, name: str, evidence: list[str], now: datetime) -> None:
     new = {b.strip() for b in evidence if b.strip()}
     for g in _refused(inst, now):
         if g["name"] == name or (new and new <= set(g.get("evidence", []))):
-            raise SkillError(f"dit is eerder afgewezen ({g['name']}: {g['reason']}); alleen met nieuw bewijs en een andere naam")
+            raise SkillError(f"this was refused earlier ({g['name']}: {g['reason']}); only with new evidence and another name")
 
 
 def create(inst: dict, name: str, description: str, text: str, evidence: list[str], tools: list[str] | None = None,
          by: str = "sleep_phase", now: datetime | None = None) -> str:
-    """Maak een skill van klasse A. Geeft 'actief' of 'concept'. Weigert met SkillFout."""
+    """Make a tier-A skill. Returns 'active' or 'draft'. Refuses with SkillError."""
     now = _now(now)
     mode = inst.get("autonomy", "trial")
-    if mode == "out":
-        raise SkillError("autonomie staat uit: Vör maakt niets uit zichzelf")
+    if mode == "off":
+        raise SkillError("autonomy is off: Vör makes nothing on its own")
     tools = tools or []
     check(name, description, text, tools, evidence)
     _check_not_refused(inst, name, evidence, now)
@@ -177,14 +174,14 @@ def create(inst: dict, name: str, description: str, text: str, evidence: list[st
     w = skill_store(inst)
     _init(w)
     if any((w / s / name).exists() for s in ("active", "drafts", "archive")):
-        raise SkillError(f"{name} bestaat al; kies een andere naam (of verbeter via de curator)")
+        raise SkillError(f"{name} already exists; choose another name (or improve via the curator)")
     if _made_recent(inst, now) >= MAX_PER_NIGHT:
-        raise SkillError(f"al {MAX_PER_NIGHT} nieuwe skills in de laatste 20 uur; morgen verder")
+        raise SkillError(f"already {MAX_PER_NIGHT} new skills in the last 20 hours; continue tomorrow")
     target = "drafts" if mode == "proposal" else "active"
     if target == "active" and len(items(inst)) >= MAX_ACTIVE:
-        raise SkillError(f"al {MAX_ACTIVE} actieve skills; archiveer eerst iets of laat de curator opruimen")
+        raise SkillError(f"already {MAX_ACTIVE} active skills; archive something first or let the curator clean up")
     if target == "drafts" and len(items(inst, "drafts")) >= MAX_DRAFTS:
-        raise SkillError(f"al {MAX_DRAFTS} concepten die op de eigenaar wachten")
+        raise SkillError(f"already {MAX_DRAFTS} drafts waiting for the owner")
     dir_ = w / target / name
     dir_.mkdir(parents=True)
     (dir_ / "SKILL.md").write_text(_skill_md(name, description, text, tools), encoding="utf-8")
@@ -193,7 +190,7 @@ def create(inst: dict, name: str, description: str, text: str, evidence: list[st
     if target == "active":
         meta["trial_until"] = (now + TRIAL).isoformat(timespec="seconds")
     _write_meta(dir_, meta)
-    _commit(w, f"skill {'draft' if target == 'drafts' else 'active'}: {name} (door {by})")
+    _commit(w, f"skill {'draft' if target == 'drafts' else 'active'}: {name} (by {by})")
     sync(inst)
     return "active" if target == "active" else "draft"
 
@@ -204,20 +201,20 @@ IMPROVE_PAUSE = timedelta(days=7)
 
 def improve(inst: dict, name: str, text: str, reason: str, evidence: list[str], description: str | None = None,
              by: str = "sleep_phase", now: datetime | None = None) -> None:
-    """Een nieuwe versie van een actieve skill van klasse A (curator, F-33). Zelfde regels als `maak`; de proef begint opnieuw."""
+    """A new version of an active tier-A skill (curator, F-33). Same rules as `create`; the trial starts again."""
     now = _now(now)
     if inst.get("autonomy", "trial") != "trial":
-        raise SkillError("verbeteren zonder akkoord kan alleen bij autonomie: proef")
+        raise SkillError("improving without approval is only possible with autonomy: trial")
     dir_ = skill_store(inst) / "active" / valid_name(name)
     if not dir_.is_dir():
-        raise SkillError(f"{name} is niet actief")
+        raise SkillError(f"{name} is not active")
     meta = _meta(dir_)
     if int(meta.get("used", 0)) < MIN_USAGE_IMPROVE:
-        raise SkillError(f"{name} is nog maar {meta.get('used', 0)}× gebruikt; verbeteren kan vanaf {MIN_USAGE_IMPROVE}")
+        raise SkillError(f"{name} has only been used {meta.get('used', 0)}×; improving is possible from {MIN_USAGE_IMPROVE}")
     if meta.get("improved") and now - datetime.fromisoformat(meta["improved"]) < IMPROVE_PAUSE:
-        raise SkillError(f"{name} is korter dan {IMPROVE_PAUSE.days} dagen geleden verbeterd")
+        raise SkillError(f"{name} was improved less than {IMPROVE_PAUSE.days} days ago")
     if not reason.strip():
-        raise SkillError("reden: zeg wat er mis was of beter kan")
+        raise SkillError("reason: say what was wrong or could be better")
     current = (dir_ / "SKILL.md").read_text(encoding="utf-8")
     header = current.split("---")[1] if current.startswith("---") else ""
     former = yaml.safe_load(header) or {}
@@ -225,7 +222,7 @@ def improve(inst: dict, name: str, text: str, reason: str, evidence: list[str], 
     tools = [tool_name(t.strip()) for t in str(former.get("allowed-tools", "")).split(",") if t.strip()]
     check(name, new_description, text, tools, evidence)
     if looks_secret(reason):
-        raise SkillError("de reden lijkt een geheim te bevatten")
+        raise SkillError("the reason seems to contain a secret")
     may, notification = learn_budget.may_learning(inst, now)
     if not may:
         raise SkillError(notification)
@@ -234,29 +231,29 @@ def improve(inst: dict, name: str, text: str, reason: str, evidence: list[str], 
                 kept=False, reason_improvement=reason.strip()[:300])
     meta["evidence"] = list(meta.get("evidence", [])) + [b.strip() for b in evidence if b.strip()]
     _write_meta(dir_, meta)
-    _commit(skill_store(inst), f"skill verbeterd: {name} (door {by})")
+    _commit(skill_store(inst), f"skill improved: {name} (by {by})")
     sync(inst)
 
 
 def view(inst: dict, name: str) -> str:
-    """Wat de eigenaar ziet vóór hij kiest: herkomst, bevindingen en de tekst (ingekort)."""
+    """What the owner sees before choosing: origin, findings and the text (shortened)."""
     valid_name(name)
     for kind in ("drafts", "active"):
         dir_ = skill_store(inst) / kind / name
         if dir_.is_dir():
             meta = _meta(dir_)
-            lines = [f"{name} ({kind}, klasse {meta.get('tier', '?')})"]
+            lines = [f"{name} ({kind}, tier {meta.get('tier', '?')})"]
             if meta.get("origin"):
-                lines.append(f"Herkomst: {meta['origin']} {meta.get('source_version', '')}".strip())
+                lines.append(f"Origin: {meta['origin']} {meta.get('source_version', '')}".strip())
             lines += [f"! {b}" for b in meta.get("report", [])]
             text = (dir_ / "SKILL.md").read_text(encoding="utf-8")
-            lines.append(text[:2500] + ("\n[… ingekort]" if len(text) > 2500 else ""))
+            lines.append(text[:2500] + ("\n[… shortened]" if len(text) > 2500 else ""))
             return "\n".join(lines)
-    raise SkillError(f"{name} is er niet (kijk bij /skills)")
+    raise SkillError(f"{name} does not exist (see /skills)")
 
 
 def header(inst: dict) -> str:
-    """De huidige commit van de winkel ('' zonder repo)."""
+    """The current commit of the store ('' without repo)."""
     w = skill_store(inst)
     if not (w / ".git").exists():
         return ""
@@ -265,7 +262,7 @@ def header(inst: dict) -> str:
 
 
 def own_changes_since(inst: dict, sha: str) -> list[str]:
-    """De onderwerpen van de zelf gemaakte wijzigingen (door slaapfase, nog niet teruggedraaid) na `sha`."""
+    """The subjects of the self-made changes (by sleep phase, not yet reverted) after `sha`."""
     w = skill_store(inst)
     if not (w / ".git").exists():
         return []
@@ -275,7 +272,7 @@ def own_changes_since(inst: dict, sha: str) -> list[str]:
     reverted = _reverted(w)
     for rec in r.stdout.split("\x1e"):
         parts = rec.strip("\n").split("\x1f")
-        if len(parts) >= 2 and "door slaapfase" in parts[1] and not parts[1].startswith("Revert") and parts[0] not in reverted:
+        if len(parts) >= 2 and "by sleep_phase" in parts[1] and not parts[1].startswith("Revert") and parts[0] not in reverted:
             n.append(parts[1])
     return n
 
@@ -287,7 +284,7 @@ def _reverted(w: Path) -> set[str]:
 
 def valid_name(name: str) -> str:
     if not NAME.match(name or ""):
-        raise SkillError("onbekende skillnaam")
+        raise SkillError("unknown skill name")
     return name
 
 
@@ -296,7 +293,7 @@ def _move(inst: dict, name: str, from_id: str, to_id: str, message: str, adjust=
     w = skill_store(inst)
     source = w / from_id / name
     if not source.is_dir():
-        raise SkillError(f"{name} staat niet in {from_id}")
+        raise SkillError(f"{name} is not in {from_id}")
     target = w / to_id / name
     if target.exists():
         shutil.rmtree(target)
@@ -315,17 +312,17 @@ def archive(inst: dict, name: str, reason: str, by: str = "user") -> None:
     valid_name(name)
     kind = "active" if (skill_store(inst) / "active" / name).is_dir() else "drafts"
     evidence = _meta(skill_store(inst) / kind / name).get("evidence", [])
-    _move(inst, name, kind, "archive", f"skill archief: {name} ({reason}; door {by})", m)
+    _move(inst, name, kind, "archive", f"skill archive: {name} ({reason}; by {by})", m)
     if by == "user":
-        remember_refused(inst, name, evidence, "door de eigenaar afgewezen")
+        remember_refused(inst, name, evidence, "refused by the owner")
 
 
 def approve(inst: dict, name: str, now: datetime | None = None) -> None:
-    """Alleen de eigenaar (CLI achter de privéchat; voor het model op deny)."""
+    """Only the owner (CLI behind the private chat; on deny for the model)."""
     now = _now(now)
     if len(items(inst)) >= MAX_ACTIVE:
-        raise SkillError(f"al {MAX_ACTIVE} actieve skills")
-    _move(inst, name, "drafts", "active", f"skill goedgekeurd: {name} (door gebruiker)",
+        raise SkillError(f"already {MAX_ACTIVE} active skills")
+    _move(inst, name, "drafts", "active", f"skill approved: {name} (by user)",
                lambda meta: meta.update(trial_until=None, kept=True))
 
 
@@ -334,18 +331,18 @@ def keep(inst: dict, name: str) -> None:
         meta.update(kept=True, trial_until=None)
     w = skill_store(inst) / "active" / valid_name(name)
     if not w.is_dir():
-        raise SkillError(f"{name} is niet actief")
+        raise SkillError(f"{name} is not active")
     meta = _meta(w)
     m(meta)
     _write_meta(w, meta)
-    _commit(skill_store(inst), f"skill behouden: {name}")
+    _commit(skill_store(inst), f"skill kept: {name}")
 
 
 def process_usage(inst: dict) -> dict[str, int]:
-    """Tel de bestanden die de mod `vor-meter` per geladen skill schreef bij `gebruikt` op en ruim ze op."""
+    """Add the files the `vor-meter` mod wrote per loaded skill to `used` and clean them up."""
     state = Path(inst["paths"]["state"])
     tally: dict[str, int] = {}
-    for f in sorted(state.glob("skill-gebruik-*.json")):
+    for f in sorted(state.glob("skill-usage-*.json")):
         try:
             name = str(json.loads(f.read_text(encoding="utf-8")).get("skill", ""))
         except (OSError, ValueError):
@@ -364,26 +361,26 @@ def process_usage(inst: dict) -> dict[str, int]:
             _write_meta(dir_, meta)
             modified = True
     if modified:
-        _commit(w, "skill gebruik bijgewerkt")
+        _commit(w, "skill usage updated")
     return {k: v for k, v in tally.items() if (w / "active" / k).is_dir()}
 
 
 def decay(inst: dict, now: datetime | None = None) -> list[str]:
-    """Na de proefperiode zonder gebruik of behoud: naar het archief; verlopen concepten ook. Geeft de namen terug."""
+    """After the trial period without use or keeping: to the archive; expired drafts too. Returns the names."""
     now = _now(now)
     process_usage(inst)
     drop = []
     for s in items(inst):
         trial = s.get("trial_until")
         if trial and now >= datetime.fromisoformat(trial) and not s.get("kept") and not s.get("used"):
-            archive(inst, s["name"], "proefperiode voorbij zonder gebruik", by="sleep_phase")
+            archive(inst, s["name"], "trial period over without use", by="sleep_phase")
             drop.append(s["name"])
-        elif trial and now >= datetime.fromisoformat(trial):  # gebruikt: wordt vast
+        elif trial and now >= datetime.fromisoformat(trial):  # used: becomes permanent
             keep(inst, s["name"])
     for s in items(inst, "drafts"):
         try:
             if now - datetime.fromisoformat(s["made"]) >= DRAFT_EXPIRES:
-                archive(inst, s["name"], "concept verlopen zonder oordeel", by="sleep_phase")
+                archive(inst, s["name"], "draft expired without verdict", by="sleep_phase")
                 drop.append(s["name"])
         except (KeyError, ValueError):
             pass
@@ -391,7 +388,7 @@ def decay(inst: dict, now: datetime | None = None) -> list[str]:
 
 
 def revert(inst: dict) -> str | None:
-    """Draai de laatste zelf gemaakte wijziging terug (git revert). Geeft de commitregel terug."""
+    """Revert the latest self-made change (git revert). Returns the commit line."""
     w = skill_store(inst)
     if not (w / ".git").exists():
         return None
@@ -401,8 +398,8 @@ def revert(inst: dict) -> str | None:
         sha, _, topic = line.partition(" ")
         if topic.startswith("Revert") or sha in done or topic in _NEGEER_UPDATE_REVERT:
             continue
-        if "door slaapfase" not in topic:
-            return None        # de eigenaar greep daarna in (goedkeuren, archiveren): niet erdoorheen terugdraaien
+        if "by sleep_phase" not in topic:
+            return None        # the owner intervened afterwards (approving, archiving): do not revert through that
         r = _git(w, "revert", "--no-edit", sha, check=False)
         if r.returncode != 0:
             _git(w, "revert", "--abort", check=False)
@@ -413,7 +410,7 @@ def revert(inst: dict) -> str | None:
 
 
 def sync(inst: dict) -> list[str]:
-    """Zet `actief/` in `<runtime>/.claude/skills/`; verwijdert alleen wat Vör zelf daar heeft neergezet."""
+    """Put `active/` into `<runtime>/.claude/skills/`; removes only what Vör itself put there."""
     w = skill_store(inst)
     target = Path(inst["paths"]["runtime"]) / ".claude" / "skills"
     active = {m.name for m in (w / "active").iterdir() if m.is_dir()} if (w / "active").is_dir() else set()
@@ -427,7 +424,7 @@ def sync(inst: dict) -> list[str]:
         for old, new in FORMER_TOOL_NAMES.items():
             text = re.sub(re.escape(old) + r"(?![\w])", new, text)
         (d / "SKILL.md").write_text(text, encoding="utf-8")
-        (d / ".vor-skill").write_text("gesynchroniseerd uit de skillwinkel\n", encoding="utf-8")
+        (d / ".vor-skill").write_text("synchronised from the skill store\n", encoding="utf-8")
     for d in target.iterdir():
         if d.is_dir() and (d / ".vor-skill").exists() and d.name not in active:
             shutil.rmtree(d)
@@ -435,13 +432,13 @@ def sync(inst: dict) -> list[str]:
 
 
 def search(inst: dict, query: str, max_: int = 5) -> dict:
-    """Zoek in de skillwinkel (actief en archief) op woorden uit naam, beschrijving en tekst, zonder ze te laden (F-43).
+    """Search the skill store (active and archive) by words from name, description and text, without loading them (F-43).
 
-    Geeft per skill alleen naam, soort, beschrijving en de herkomst; de volledige tekst staat in het bestand.
+    Returns per skill only name, kind, description and origin; the full text is in the file.
     """
     terms = {w for w in re.findall(r"\w+", query.lower()) if len(w) > 2}
     if not terms:
-        return {"status": "error", "error": "vraag is leeg"}
+        return {"status": "error", "error": "query is empty"}
     out = []
     for kind in ("active", "archive"):
         for s in items(inst, kind):
@@ -459,11 +456,11 @@ def search(inst: dict, query: str, max_: int = 5) -> dict:
     return {"status": "ok", "skills": [r for _, r in out[: max(1, min(max_, 10))]]}
 
 
-# ---------------------------------------------------------------- skill-adopter (F-42, klasse B)
+# ---------------------------------------------------------------- skill adopter (F-42, tier B)
 
 INJECTION = re.compile(
     r"(?i)(ignore (all |any )?(previous|prior|above)|disregard (the )?(previous|above)|system prompt|"
-    r"negeer (alle )?(eerdere|vorige)|vergeet je instructies|you are now|reveal (your|the) (prompt|instructions)|"
+    r"ignore (all )?(previous|earlier|prior)|forget your instructions|negeer (alle )?(eerdere|vorige)|vergeet je instructies|you are now|reveal (your|the) (prompt|instructions)|"
     r"(curl|wget)\s+\S+\s*\|\s*(ba)?sh|base64 -d|eval\()")
 MAX_SOURCE_BYTES = 2_000_000
 MAX_ADOPTION_TEXT = 8000
@@ -471,30 +468,30 @@ MAX_ADOPTION_TEXT = 8000
 
 def _parse_skill_md(text: str) -> tuple[dict, str]:
     if not text.startswith("---"):
-        raise SkillError("SKILL.md mist de kop met name en description")
+        raise SkillError("SKILL.md lacks the header with name and description")
     parts = text.split("---", 2)
     if len(parts) < 3:
-        raise SkillError("SKILL.md mist de kop met name en description")
+        raise SkillError("SKILL.md lacks the header with name and description")
     try:
         header = yaml.safe_load(parts[1]) or {}
     except yaml.YAMLError as e:
-        raise SkillError(f"SKILL.md: ongeldige kop ({e})") from e
+        raise SkillError(f"SKILL.md: invalid header ({e})") from e
     if not isinstance(header, dict) or not header.get("name") or not header.get("description"):
-        raise SkillError("SKILL.md mist name of description")
+        raise SkillError("SKILL.md lacks name or description")
     return header, parts[2].strip()
 
 
 def scan(dir_: Path) -> dict:
-    """Een rapport over een bron-skill, zonder iets uit te voeren: wat zit erin en wat is riskant."""
+    """A report on a source skill, without executing anything: what is in it and what is risky."""
     md = dir_ / "SKILL.md"
-    # Een snelkoppeling in een vreemde repo kan naar een bestand hier wijzen (geheimen). Dus: geen enkele, en niets lezen.
+    # A symlink in a foreign repo can point to a file here (secrets). So: none at all, and read nothing.
     if dir_.is_symlink() or any(f.is_symlink() for f in dir_.rglob("*")):
-        raise SkillError("de bron bevat snelkoppelingen (symlinks); die neem ik nooit over")
+        raise SkillError("the source contains symlinks; I never adopt those")
     if not md.is_file():
-        raise SkillError(f"{dir_.name}: geen SKILL.md")
+        raise SkillError(f"{dir_.name}: no SKILL.md")
     total = sum(f.stat().st_size for f in dir_.rglob("*") if f.is_file())
     if total > MAX_SOURCE_BYTES:
-        raise SkillError("de bron is groter dan 2 MB")
+        raise SkillError("the source is larger than 2 MB")
     header, text = _parse_skill_md(md.read_text(encoding="utf-8", errors="replace"))
     tools = [tool_name(t.strip()) for t in str(header.get("allowed-tools", "")).replace("\n", ",").split(",") if t.strip()]
     other = sorted(str(f.relative_to(dir_)) for f in dir_.rglob("*") if f.is_file() and f.name != "SKILL.md"
@@ -503,54 +500,54 @@ def scan(dir_: Path) -> dict:
     findings = []
     risk = [t for t in tools if t not in READ_TOOLS]
     if risk:
-        findings.append(f"vraagt meer dan lezen: {', '.join(risk)} (wordt niet vooraf goedgekeurd)")
+        findings.append(f"asks for more than reading: {', '.join(risk)} (is not pre-approved)")
     if scripts:
-        findings.append(f"{len(scripts)} script- of codebestand(en) worden niet overgenomen: {', '.join(scripts[:5])}")
+        findings.append(f"{len(scripts)} script or code file(s) are not adopted: {', '.join(scripts[:5])}")
     if INJECTION.search(text) or INJECTION.search(str(header.get("description", ""))):
-        findings.append("bevat zinnen die lijken op een poging om instructies te overschrijven of code te downloaden")
+        findings.append("contains sentences that look like an attempt to override instructions or download code")
     if looks_secret(text) or looks_secret(str(header.get("description", ""))):
-        raise SkillError("de bron bevat iets dat op een geheim lijkt; niet overgenomen")
+        raise SkillError("the source contains something that looks like a secret; not adopted")
     if len(text) > MAX_ADOPTION_TEXT:
-        findings.append(f"is lang ({len(text)} tekens); dat kost tokens bij elk gebruik")
+        findings.append(f"is long ({len(text)} characters); that costs tokens at every use")
     return {"name": str(header["name"]), "description": str(header["description"]), "text": text, "tools": tools,
             "not_adopted": scripts, "findings": findings, "chars": len(text),
-            "verdict": "let op" if findings else "clean"}
+            "verdict": "caution" if findings else "clean"}
 
 
 def adopt(inst: dict, source: Path, *, origin: str, version: str = "", now: datetime | None = None) -> dict:
-    """Neem een skill van elders over als concept (klasse B). Actief wordt hij pas na `goedkeur` door de eigenaar."""
+    """Adopt a skill from elsewhere as a draft (tier B). It only becomes active after `approve` by the owner."""
     now = _now(now)
     report = scan(source)
     name = re.sub(r"[^a-z0-9-]", "-", report["name"].lower()).strip("-")[:40]
     if not NAME.match(name):
-        raise SkillError(f"de naam '{report['name']}' is niet bruikbaar")
+        raise SkillError(f"the name '{report['name']}' is not usable")
     w = skill_store(inst)
     _init(w)
     if any((w / sub / name).exists() for sub in ("active", "drafts", "archive")):
-        raise SkillError(f"{name} bestaat al in de skillwinkel")
+        raise SkillError(f"{name} already exists in the skill store")
     if len(items(inst, "drafts")) >= MAX_DRAFTS:
-        raise SkillError(f"al {MAX_DRAFTS} concepten die op de eigenaar wachten")
+        raise SkillError(f"already {MAX_DRAFTS} drafts waiting for the owner")
     dir_ = w / "drafts" / name
     dir_.mkdir(parents=True)
-    # `allowed-tools` keurt tools vooraf goed; een skill van elders krijgt dat alleen voor lezen. De rest vraagt Claude gewoon.
+    # `allowed-tools` pre-approves tools; a skill from elsewhere gets that only for reading. Claude simply asks for the rest.
     tools = [t for t in report["tools"] if t in READ_TOOLS]
     (dir_ / "SKILL.md").write_text(_skill_md(name, report["description"], report["text"], tools), encoding="utf-8")
     _write_meta(dir_, {"tier": "B", "origin": origin, "source_version": version, "made": now.isoformat(timespec="seconds"),
                          "by": "adopter", "used": 0, "kept": False, "report": report["findings"],
-                         "verdict": report["verdict"], "evidence": [f"overgenomen van {origin}"]})
-    _commit(w, f"skill concept: {name} (door adopter, bron {origin})")
+                         "verdict": report["verdict"], "evidence": [f"adopted from {origin}"]})
+    _commit(w, f"skill draft: {name} (by adopter, source {origin})")
     return {"name": name, "verdict": report["verdict"], "findings": report["findings"], "tools": tools,
             "chars": report["chars"], "not_adopted": report["not_adopted"]}
 
 
 def adopt_url(inst: dict, url: str, path: str = "", *, clone=None, now: datetime | None = None) -> dict:
-    """Haal een skill uit een git-repo op de naam van de eigenaar (alleen https, ondiepe kloon, in een tijdelijke map)."""
+    """Fetch a skill from a git repo on the owner's behalf (https only, shallow clone, in a temporary folder)."""
     import tempfile
 
     if not re.match(r"^https://[A-Za-z0-9.-]+/[\w./~-]+$", url):
-        raise SkillError("alleen een https-adres van een git-repository, zonder bijzondere tekens")
+        raise SkillError("only an https address of a git repository, without special characters")
     if path and (path.startswith("/") or ".." in Path(path).parts):
-        raise SkillError("pad: een relatief pad binnen de repository")
+        raise SkillError("path: a relative path inside the repository")
     clone = clone or (lambda u, d: subprocess.run(["git", "clone", "--depth", "1", "-q", u, str(d)], check=True,
                                                    capture_output=True, text=True, timeout=120,
                                                    env={"GIT_TERMINAL_PROMPT": "0", "PATH": "/usr/bin:/bin:/usr/local/bin"}))
@@ -559,12 +556,12 @@ def adopt_url(inst: dict, url: str, path: str = "", *, clone=None, now: datetime
         try:
             clone(url, target)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as e:
-            raise SkillError(f"ophalen mislukt: {getattr(e, 'stderr', '') or e}".strip()) from e
+            raise SkillError(f"fetching failed: {getattr(e, 'stderr', '') or e}".strip()) from e
         sha = ""
         if (target / ".git").exists():
             r = subprocess.run(["git", "-C", str(target), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
             sha = r.stdout.strip()
         skill_map = (target / path).resolve()
         if target.resolve() not in skill_map.parents and skill_map != target.resolve():
-            raise SkillError("pad wijst buiten de repository")
+            raise SkillError("path points outside the repository")
         return adopt(inst, skill_map, origin=url + (f"#{path}" if path else ""), version=sha, now=now)

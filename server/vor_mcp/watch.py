@@ -65,14 +65,14 @@ def limit_signals(measurement: dict | None, budget: dict, now: datetime | None =
 
 
 def service_signals(active) -> list[Signal]:
-    """`actief(unit)` geeft 'active', 'failed', ... of None zonder systemd."""
+    """`active(unit)` returns 'active', 'failed', ... or None without systemd."""
     out = []
     bridge = active("vor-bridge.service")
     if bridge in ("inactive", "failed") and active("vor-bridge.service", exists=True):
-        out.append(Signal("storing:brug", f"De Telegram-brug draait niet ({bridge}). Ik kan geen berichten ontvangen; "
-                                           "herstel: sudo systemctl restart vor-bridge", outage=True))
+        out.append(Signal("outage:bridge", f"The Telegram bridge is not running ({bridge}). I cannot receive messages; "
+                                           "fix: sudo systemctl restart vor-bridge", outage=True))
     if active("vor-sleep-phase.service") == "failed":
-        out.append(Signal("storing:slaapfase", "De laatste slaapfase is mislukt. Kijk met: journalctl -u vor-sleep-phase",
+        out.append(Signal("outage:sleep_phase", "The latest sleep phase failed. Look with: journalctl -u vor-sleep-phase",
                            outage=True))
     return out
 
@@ -193,6 +193,6 @@ def may_background(inst: dict, now: datetime | None = None) -> tuple[bool, str]:
         v = measurement["windows"].get(kind)
         bound = stop.get(key)
         if v is not None and bound is not None and v["percent"] >= bound:
-            return False, (f"{LIMIT_NAME[kind]} op {v['percent']:g}% (limit {bound:g}%)"
+            return False, (f"{LIMIT_NAME[kind]} at {v['percent']:g}% (limit {bound:g}%)"
                            f"{_reset(v['reset'], inst.get('timezone', 'Europe/Amsterdam'))}")
     return True, limit.summary(measurement)

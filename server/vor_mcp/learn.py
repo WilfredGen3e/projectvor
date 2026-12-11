@@ -1,12 +1,12 @@
-"""De leerlus (F-45, F-46): de nachtelijke stap waarin Vör zelf een skill van klasse A maakt, met alle remmen in code.
+"""The learning loop (F-45, F-46): the nightly step in which Vör makes a tier-A skill itself, with all brakes in code.
 
-Volgorde (alles behalve de leraar zelf is gewone code):
-  0. autonomie uit? budget (N-12) of leerbudget op? dan niets.
-  1. skills die de proef niet halen, gaan naar het archief.
-  2. basislijn: de laatste volledig beoordeelde toets (niet ouder dan 3 dagen), anders een nieuwe run.
-  3. leerbudget start, de leraar draait, leerbudget stop.
-  4. is er een skill bij gekomen: toets opnieuw. Slechter dan de basislijn? Dan draait code de wijziging terug.
-  5. een korte melding voor de ochtend (wachtrij, door de waakhond verstuurd zodra de stille uren voorbij zijn).
+Order (everything except the teacher itself is plain code):
+  0. autonomy off? budget (N-12) or learning budget used up? then nothing.
+  1. skills that do not pass the trial go to the archive.
+  2. baseline: the latest fully judged eval (not older than 3 days), otherwise a new run.
+  3. learning budget starts, the teacher runs, learning budget stops.
+  4. if a skill was added: eval again. Worse than the baseline? Then code reverts the change.
+  5. a short notification for the morning (queue, sent by the watchdog once quiet hours are over).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ BASELINE_MAX_OLD = timedelta(days=3)
 JUDGE_MODEL = "haiku"
 
 
-# ---------------------------------------------------------------- meldingen voor de ochtend
+# ---------------------------------------------------------------- notifications for the morning
 
 
 def _queue(state) -> Path:
@@ -51,11 +51,11 @@ def handled(state, key: str) -> None:
         _queue(state).write_text(json.dumps(row, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-# ---------------------------------------------------------------- automatisch oordeel (Haiku, zonder tools)
+# ---------------------------------------------------------------- automatic verdict (Haiku, without tools)
 
 
 def claude_judge(prompt: str, *, claude: str | None = None, workdir: Path, timeout: int = 120) -> str:
-    """Een losse vraag aan Haiku, zonder tools en zonder Vörs eigen instructies. Geeft de tekst of ''."""
+    """A single question to Haiku, without tools and without Vör's own instructions. Returns the text or ''."""
     if not claude:
         from .check import claude_path
 
@@ -72,15 +72,15 @@ def claude_judge(prompt: str, *, claude: str | None = None, workdir: Path, timeo
 
 
 def automatic_verdict(rows: list[dict], judge) -> None:
-    """Zet `oordeel` (True/False/None) per rij; een onduidelijk antwoord blijft None en telt niet mee."""
+    """Set `verdict` (True/False/None) per row; an unclear answer stays None and does not count."""
     for r in rows:
         if r.get("error") or not r.get("answer"):
             r["verdict"] = False if r.get("error") else None
             continue
         answer = judge(
-            "Je beoordeelt een antwoord. Zegt het antwoord inhoudelijk hetzelfde als het verwachte antwoord "
-            "(extra woorden mogen, een andere of ontbrekende kernfeit niet)? Antwoord met alleen JA of NEE.\n\n"
-            f"Vraag: {r['query']}\nVerwacht: {r['expected']}\nAntwoord: {r['answer']}").strip().upper()
+            "You judge an answer. Does the answer say substantively the same as the expected answer "
+            "(extra words are fine, a different or missing core fact is not)? Answer with only YES or NO.\n\n"
+            f"Question: {r['query']}\nExpected: {r['expected']}\nAnswer: {r['answer']}").strip().upper()
         r["verdict"] = True if answer.startswith("YES") else False if answer.startswith("NO") else None
         r["judged_by"] = JUDGE_MODEL
 
@@ -90,11 +90,11 @@ def good(run: dict) -> tuple[int, int]:
     return sum(1 for r in b if r["verdict"]), len(b)
 
 
-# ---------------------------------------------------------------- de lus
+# ---------------------------------------------------------------- the loop
 
 
 def baseline(inst: dict, now: datetime) -> dict | None:
-    """De nieuwste beoordeelde draai-run van maximaal drie dagen oud."""
+    """The newest judged run of at most three days old."""
     for run in reversed(evals.runs(inst)):
         if run.get("mode") != "run":
             continue
@@ -108,7 +108,7 @@ def baseline(inst: dict, now: datetime) -> dict | None:
 
 
 def learn_loop(inst: dict, *, run_eval, judge, teacher, curator=None, now: datetime | None = None, out=None) -> str:
-    """Eén nacht. `draai_toets()` geeft rijen (zonder oordeel), `leraar()` doet de agent-aanroep. Geeft een regel terug."""
+    """One night. `eval_run()` returns rows (without verdict), `teacher()` makes the agent call. Returns a line."""
     now = now or datetime.now(timezone.utc)
     out = out or sys.stdout
     state = inst["paths"]["state"]
@@ -117,20 +117,20 @@ def learn_loop(inst: dict, *, run_eval, judge, teacher, curator=None, now: datet
         print(text, file=out)
         return text
 
-    if inst.get("autonomy", "trial") == "out":
-        return say("leren: autonomie staat uit")
+    if inst.get("autonomy", "trial") == "off":
+        return say("learning: autonomy is off")
     for name in skills.decay(inst, now):
-        announce(state, f"Skill {name} is na de proefperiode naar het archief gegaan (niet gebruikt).", now)
+        announce(state, f"Skill {name} went to the archive after the trial period (not used).", now)
     from . import specialists
 
     for name in specialists.decay(inst, now):
-        announce(state, f"Het voorstel voor specialist {name} is verlopen (14 dagen zonder oordeel) en staat in het archief.", now)
+        announce(state, f"The proposal for specialist {name} has expired (14 days without verdict) and is in the archive.", now)
     may, reason = watch.may_background(inst, now)
     if not may:
-        return say(f"leren overgeslagen: {reason}")
+        return say(f"learning skipped: {reason}")
     may, reason = learn_budget.may_learning(inst, now)
     if not may:
-        return say(f"leren overgeslagen: {reason}")
+        return say(f"learning skipped: {reason}")
 
     before_ = baseline(inst, now)
     if before_ is None:
@@ -149,13 +149,13 @@ def learn_loop(inst: dict, *, run_eval, judge, teacher, curator=None, now: datet
         learn_budget.stop(state, datetime.now(timezone.utc))
     changes = skills.own_changes_since(inst, sha_before)
     if not changes:
-        return say("leren: niets nieuws geleerd")
+        return say("learning: nothing new learned")
     names = sorted({re.sub(r"^skill [a-z]+: (\S+).*$", r"\1", w) for w in changes})
     what = ", ".join(names)
 
-    if all(w.startswith("skill concept:") for w in changes):   # alleen concepten: niets actiefs om te toetsen
-        announce(state, f"Concept-skill klaar voor jouw oordeel: {what}. Stuur /goedkeur {names[0]} of /archiveer {names[0]}.", now)
-        return say(f"leren: concept {what}")
+    if all(w.startswith("skill draft:") for w in changes):   # only drafts: nothing active to evaluate
+        announce(state, f"Draft skill ready for your verdict: {what}. Send /approve {names[0]} or /archive {names[0]}.", now)
+        return say(f"learning: draft {what}")
 
     after_rows = run_eval()
     automatic_verdict(after_rows, judge)
@@ -163,36 +163,36 @@ def learn_loop(inst: dict, *, run_eval, judge, teacher, curator=None, now: datet
     g_before, n_before = good(before_)
     g_after, n_after = good({"questions": after_rows})
     if n_after and g_after < g_before:
-        # bewaar het bewijs vóór het terugdraaien: daarna bestaan nieuwe skills niet meer
+        # keep the evidence before reverting: afterwards new skills no longer exist
         evidence = {s["name"]: s.get("evidence", []) for s in skills.items(inst) if s["name"] in names}
         for _ in changes:
             skills.revert(inst)
         for name in names:
-            skills.remember_refused(inst, name, evidence.get(name, []), "de toets werd slechter", now)
-        announce(state, f"Ik wijzigde {what}, maar de toets werd slechter ({g_before}/{n_before} → {g_after}/{n_after}). "
-                    "Ik heb het teruggedraaid.", now)
-        return say(f"leren: {what} teruggedraaid ({g_before}/{n_before} → {g_after}/{n_after})")
-    kind = "Verbeterde skill" if any(w.startswith("skill verbeterd:") for w in changes) else "Nieuwe skill"
-    announce(state, f"{kind} op proef: {what} (toets {g_before}/{n_before} → {g_after}/{n_after}). Stuur /terug om de laatste wijziging terug te draaien.", now)
-    return say(f"leren: {what} actief op proef (toets {g_before}/{n_before} → {g_after}/{n_after})")
+            skills.remember_refused(inst, name, evidence.get(name, []), "the eval got worse", now)
+        announce(state, f"I changed {what}, but the eval got worse ({g_before}/{n_before} → {g_after}/{n_after}). "
+                    "I reverted it.", now)
+        return say(f"learning: {what} reverted ({g_before}/{n_before} → {g_after}/{n_after})")
+    kind = "Improved skill" if any(w.startswith("skill improved:") for w in changes) else "New skill"
+    announce(state, f"{kind} on trial: {what} (eval {g_before}/{n_before} → {g_after}/{n_after}). Send /undo to revert the latest change.", now)
+    return say(f"learning: {what} active on trial (eval {g_before}/{n_before} → {g_after}/{n_after})")
 
 
 def card_round(inst: dict, memory, *, cardmaker, now: datetime | None = None, out=None) -> str:
-    """Houd de profielkaart bij (F-32): alleen bij genoeg nieuwe kennis en binnen de budgetten. Geeft een regel terug."""
+    """Maintain the profile card (F-32): only with enough new knowledge and within the budgets. Returns a line."""
     from . import card
 
     now = now or datetime.now(timezone.utc)
     out = out or sys.stdout
     state = inst["paths"]["state"]
-    if inst.get("autonomy", "trial") == "out":
-        return "kaart: autonomie staat uit"
+    if inst.get("autonomy", "trial") == "off":
+        return "card: autonomy is off"
     yes, reason = card.needed(memory, now)
     if not yes:
-        print(f"kaart: niet nodig ({reason})", file=out)
-        return "niet nodig"
+        print(f"card: not needed ({reason})", file=out)
+        return "not needed"
     for port in (watch.may_background(inst, now), learn_budget.may_learning(inst, now)):
         if not port[0]:
-            print(f"kaart overgeslagen: {port[1]}", file=out)
+            print(f"card skipped: {port[1]}", file=out)
             return "skipped"
     before_, _ = card.read(memory.brain)
     learn_budget.start(state, "cardmaker", "learning", now)
@@ -202,15 +202,15 @@ def card_round(inst: dict, memory, *, cardmaker, now: datetime | None = None, ou
         learn_budget.stop(state, datetime.now(timezone.utc))
     after, _ = card.read(memory.brain)
     if after and after != before_:
-        announce(state, f"Ik heb je profielkaart bijgewerkt ({len(after)} tekens). Bekijk hem met /kaart; /kaart wis haalt hem weg.", now)
-        print("kaart: bijgewerkt", file=out)
+        announce(state, f"I updated your profile card ({len(after)} characters). View it with /card; /card erase removes it.", now)
+        print("card: updated", file=out)
         return "updated"
-    print("kaart: ongewijzigd", file=out)
+    print("card: unchanged", file=out)
     return "unchanged"
 
 
 def candidates_improve(inst: dict, now: datetime) -> list[str]:
-    """Skills die vaak genoeg zijn gebruikt om te verbeteren en niet net zijn verbeterd (F-33)."""
+    """Skills used often enough to improve and not just improved (F-33)."""
     out = []
     for s in skills.items(inst):
         if s.get("tier") != "A" or int(s.get("used", 0)) < skills.MIN_USAGE_IMPROVE:
@@ -222,7 +222,7 @@ def candidates_improve(inst: dict, now: datetime) -> list[str]:
 
 
 def run_real(inst: dict) -> str:
-    """De lus met de echte onderdelen: Claude voor de toets, de oordelaar en de leraar."""
+    """The loop with the real parts: Claude for the eval, the judge and the teacher."""
     from .bridge import ClaudeRunner
     from .check import claude_path
 
@@ -246,7 +246,7 @@ def run_real(inst: dict) -> str:
         subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
                         "mcp__vor__search", "mcp__vor__read", "mcp__vor__conflicts",
                         "Bash(vor skill create:*)", "Bash(vor skill list)", "Bash(vor search:*)", "Bash(vor read:*)",
-                        "--", "Laat de subagent leraar kijken of er uit de lessen en correcties een skill volgt."],
+                        "--", "Let the subagent teacher check whether a skill follows from the lessons and corrections."],
                        cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
 
     def curator():
@@ -259,7 +259,7 @@ def run_real(inst: dict) -> str:
                         "mcp__vor__search", "mcp__vor__read", "mcp__vor__search_conversations",
                         "Bash(vor skill improve:*)", "Bash(vor skill list)", "Bash(vor skill show:*)",
                         "Bash(vor search:*)", "Bash(vor read:*)",
-                        "--", "Laat de subagent curator kijken of een vaak gebruikte skill beter kan."],
+                        "--", "Let the subagent curator check whether an often-used skill can be better."],
                        cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
 
     def cardmaker():
@@ -271,7 +271,7 @@ def run_real(inst: dict) -> str:
         subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
                         "mcp__vor__search", "mcp__vor__read", "Bash(vor card show)", "Bash(vor card write)",
                         "Bash(vor search:*)", "Bash(vor read:*)",
-                        "--", "Laat de subagent kaartmaker de profielkaart bijwerken."],
+                        "--", "Let the subagent cardmaker update the profile card."],
                        cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
 
     result = learn_loop(inst, run_eval=eval_run, judge=judge, teacher=teacher, curator=curator)
@@ -286,7 +286,7 @@ def run_real(inst: dict) -> str:
 
 
 def overview(inst: dict) -> dict:
-    """Wat de beheerpagina over het leren toont (alleen lezen, gewone code)."""
+    """What the admin page shows about learning (read only, plain code)."""
     state = inst["paths"]["state"]
     measurement = limit.read(state)
     runs = [r for r in evals.runs(inst) if r.get("mode") == "run"]
@@ -295,6 +295,6 @@ def overview(inst: dict) -> dict:
         "skills": {kind: skills.items(inst, kind) for kind in ("active", "drafts", "archive")},
         "learn_budget": learn_budget.may_learning(inst)[1],
         "limits": limit.summary(measurement) if measurement and not limit.is_old(measurement) else "",
-        "evals": f"{g}/{n} goed ({runs[-1]['time'][:10]})" if runs else "nog niet gedraaid",
+        "evals": f"{g}/{n} right ({runs[-1]['time'][:10]})" if runs else "not run yet",
         "autonomy": inst.get("autonomy", "trial"),
     }

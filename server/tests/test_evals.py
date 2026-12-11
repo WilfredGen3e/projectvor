@@ -68,7 +68,7 @@ def test_questions_stellen_in_verse_session_without_expected_answer(inst):
             return Result(text="Met melk.", session="s1")
 
     write_questions(inst, "- vraag: Hoe drink ik koffie?\n  verwacht: geheim-antwoord\n")
-    rows = evals.set_questions(inst, evals.read_questions(inst), Nep(), basis_env={})
+    rows = evals.set_questions(inst, evals.read_questions(inst), Nep(), base_env={})
     assert calls[0]["session"] is None
     assert "secret-answer" not in calls[0]["prompt"] and "Hoe drink ik koffie?" in calls[0]["prompt"]
     assert rows[0]["answer"] == "Met melk." and rows[0]["verdict"] is None
@@ -126,7 +126,7 @@ def test_consumption_becomes_vastgelegd_en_gemiddeld(inst):
             return Result(text="x", meta=consumption(data))
 
     write_questions(inst, "- vraag: a\n  verwacht: b\n- vraag: c\n  verwacht: d\n")
-    rows = evals.set_questions(inst, evals.read_questions(inst), Nep(), basis_env={})
+    rows = evals.set_questions(inst, evals.read_questions(inst), Nep(), base_env={})
     evals.store(inst, "run", rows, "abc", label="hook uit")
     run = evals.runs(inst)[0]
     assert run["label"] == "hook uit" and evals.consumption_total(run)["turns"] == 3

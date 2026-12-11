@@ -224,7 +224,7 @@ def test_versturen_dat_failed_becomes_gelogd(tg):
 
 def test_start_koppelt_de_own_chat_out_de_environment_once(tmp_path, scaffold):
     bridge, k, runner_, clock, inst, logs = scaffold
-    bridge.basis_env["TELEGRAM_CHAT_ID"] = "4242"
+    bridge.base_env["TELEGRAM_CHAT_ID"] = "4242"
     api = NepApi()
     t = TelegramBridge(api, bridge, log=logs.append)
     assert t.start()["username"] == BOT and t.bot_id == BOT_ID

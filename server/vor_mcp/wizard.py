@@ -1,8 +1,8 @@
-"""`vor setup`: de wizard. Eerst Claude, dan de instellingen, dan apply en check.
+"""`vor setup`: the wizard. First Claude, then the settings, then apply and check.
 
-Uitgangspunten (PRD §8): eerst testen of Claude werkt; snel of uitgebreid; een bestaande installatie wordt
-behouden, nagelopen of (met back-up) opnieuw opgezet, nooit stil gewist; geheimen worden onzichtbaar
-ingevoerd; `--non-interactive` voor scripts.
+Principles (PRD §8): first test whether Claude works; quick or extended; an existing installation is
+kept, reviewed or (with a backup) set up again, never silently erased; secrets are entered
+invisibly; `--non-interactive` for scripts.
 """
 
 from __future__ import annotations
@@ -22,17 +22,17 @@ from . import check as check_mod
 from . import settings
 
 ABOUT = """
-  Vör  /vœːr/  ("veur", als in deur)
-  zn. v. — Oudnoors Vǫr, "de zorgvuldige"
+  Vör  /vœːr/  ("vur", like the French "veur")
+  n. f. — Old Norse Vǫr, "the careful one"
 
-  1. In de Noorse mythologie: godin van wijsheid. Volgens de
-     Proza-Edda zo wijs en onderzoekend dat niets voor haar
-     verborgen blijft.
-  2. Een persoonlijke assistent met een eigen geheugen, die
-     onthoudt wat jij vertelt, verbanden legt en elke nacht
-     een beetje wijzer wordt.
+  1. In Norse mythology: goddess of wisdom. According to the
+     Prose Edda so wise and inquisitive that nothing stays
+     hidden from her.
+  2. A personal assistant with its own memory, which
+     remembers what you tell it, makes connections and gets
+     a little wiser every night.
 
-  Ook geschreven: Vor (bestandsnamen, hostnaam).
+  Also written: Vor (file names, hostname).
 """
 
 
@@ -41,7 +41,7 @@ class Aborted(Exception):
 
 
 class Asker:
-    """Alle interactie op één plek, zodat de wizard te testen is."""
+    """All interaction in one place, so the wizard can be tested."""
 
     def __init__(
         self,
@@ -63,25 +63,25 @@ class Asker:
             answer = self._read(f"{query}{hint}: ") or default
             if answer or not required:
                 return answer
-            self.say("  Dit veld is verplicht.")
+            self.say("  This field is required.")
 
     def yn(self, query: str, default: bool) -> bool:
         while True:
-            answer = self._read(f"{query} [{'J/n' if default else 'j/N'}]: ").lower()
+            answer = self._read(f"{query} [{'Y/n' if default else 'y/N'}]: ").lower()
             if not answer:
                 return default
-            if answer in ("j", "yes", "y", "yes"):
+            if answer in ("y", "yes", "j", "ja"):
                 return True
-            if answer in ("n", "no", "no"):
+            if answer in ("n", "no", "nee"):
                 return False
-            self.say("  Antwoord met j of n.")
+            self.say("  Answer with y or n.")
 
     def choice(self, query: str, options: list[str], default: str) -> str:
         self.say(query)
         for i, option in enumerate(options, 1):
-            self.say(f"  {i}. {option}{'  (huidig)' if option == default else ''}")
+            self.say(f"  {i}. {option}{'  (current)' if option == default else ''}")
         while True:
-            answer = self._read(f"Keuze [{options.index(default) + 1 if default in options else 1}]: ")
+            answer = self._read(f"Choice [{options.index(default) + 1 if default in options else 1}]: ")
             if not answer:
                 return default if default in options else options[0]
             if answer.isdigit() and 1 <= int(answer) <= len(options):
@@ -89,8 +89,8 @@ class Asker:
             self.say(f"  Kies 1 t/m {len(options)}.")
 
     def secret(self, query: str, present: bool) -> str | None:
-        """Onzichtbare invoer. Leeg = bestaande waarde houden (None)."""
-        hint = " (leeg laten = huidige houden)" if present else ""
+        """Invisible input. Empty = keep the existing value (None)."""
+        hint = " (leave empty = keep current)" if present else ""
         try:
             answer = self._secret(f"{query}{hint}: ").strip()
         except EOFError as e:
@@ -102,83 +102,83 @@ class Asker:
             answer = self.text(query, default)
             if re.match(r"^([01]\d|2[0-3]):[0-5]\d$", answer):
                 return answer
-            self.say("  Gebruik UU:MM, bijvoorbeeld 07:00.")
+            self.say("  Use HH:MM, for example 07:00.")
 
 
 # ---------------------------------------------------------------- Claude
 
 
 def step_claude(v: Asker) -> bool:
-    """Controleer of Claude Code werkt met het abonnement. Geeft True als het werkt."""
+    """Check whether Claude Code works with the subscription. Returns True if it works."""
     v.say("\n1. Claude")
     claude = check_mod.claude_path()
     if not claude:
-        v.say("  Claude Code is niet gevonden. Installeer het als deze gebruiker:")
+        v.say("  Claude Code was not found. Install it as this user:")
         v.say("    npm install --prefix ~/.local -g @anthropic-ai/claude-code")
         return False
-    v.say("  Testvraag sturen (kan een halve minuut duren)…")
+    v.say("  Sending a test question (can take half a minute)…")
     succeeded, notification = check_mod.test_claude_login(claude)
     if succeeded:
-        v.say("  ✓ Claude werkt.")
+        v.say("  ✓ Claude works.")
         return True
-    v.say(f"  ✗ Claude antwoordt niet: {notification}")
-    if v.yn("  Nu inloggen met je abonnement? (Claude start; log in en sluit af met /exit)", True):
+    v.say(f"  ✗ Claude does not answer: {notification}")
+    if v.yn("  Log in with your subscription now? (Claude starts; log in and quit with /exit)", True):
         subprocess.run([claude])
         succeeded, notification = check_mod.test_claude_login(claude)
-        v.say("  ✓ Claude werkt." if succeeded else f"  ✗ Nog steeds niet: {notification}")
+        v.say("  ✓ Claude works." if succeeded else f"  ✗ Still not: {notification}")
     return succeeded
 
 
-# ---------------------------------------------------------------- vragen
+# ---------------------------------------------------------------- questions
 
 
 def questions(v: Asker, current: dict, *, extended: bool) -> dict:
     inst = copy.deepcopy(current)
-    v.say("\n2. Over jou")
-    inst["name"] = v.text("  Hoe mag Vör je noemen?", current["name"], required=True)
-    inst["language"] = v.text("  In welke taal praat Vör met je?", current["language"], required=True)
+    v.say("\n2. About you")
+    inst["name"] = v.text("  What may Vör call you?", current["name"], required=True)
+    inst["language"] = v.text("  In which language does Vör talk to you?", current["language"], required=True)
     while True:
-        inst["timezone"] = v.text("  Tijdzone (voor de slaapfase en meldingen)", current["timezone"], required=True)
+        inst["timezone"] = v.text("  Timezone (for the sleep phase and notifications)", current["timezone"], required=True)
         if not any(f.startswith("timezone") for f in settings.check(inst)):
             break
-        v.say("  Die tijdzone ken ik niet; probeer bijv. Europe/Amsterdam.")
+        v.say("  I do not know that timezone; try e.g. Europe/Amsterdam.")
 
     if extended:
-        inst["units"] = v.text("  Eenheden en notatie", current["units"], required=True)
+        inst["units"] = v.text("  Units and notation", current["units"], required=True)
         inst["about_user"] = v.text(
-            "  Eén zin over jezelf, zodat Vör het juiste niveau kiest (optioneel)", current["about_user"]
+            "  One sentence about yourself, so Vör picks the right level (optional)", current["about_user"]
         )
-        v.say("\n3. Persoonlijkheid")
-        inst["show"] = v.choice("  Toon:", settings.SHOW_OPTIONS, current["show"])
+        v.say("\n3. Personality")
+        inst["tone"] = v.choice("  Toon:", settings.TONE_OPTIONS, current["show"])
         inst["pushback"] = v.choice(
-            "  Wanneer mag Vör je tegenspreken?", settings.PUSHBACK_OPTIONS, current["pushback"]
+            "  When may Vör push back on you?", settings.PUSHBACK_OPTIONS, current["pushback"]
         )
         w = current["workflow"]
         inst["workflow"] = {
-            "step_by_step": v.yn("  Uitleg stap voor stap (één stap, dan wachten op \"gedaan\")?", w["step_by_step"]),
-            "honest_about_uncertainty": v.yn("  Eerlijk zeggen als hij iets niet zeker weet?", w["honest_about_uncertainty"]),
-            "make_connections": v.yn("  Uit zichzelf verbanden leggen met eerdere gesprekken?", w["make_connections"]),
-            "evening_layout": v.yn("  Grote dingen opknippen in stukken van één avond?", w["evening_layout"]),
+            "step_by_step": v.yn("  Explanations step by step (one step, then wait for \"done\")?", w["step_by_step"]),
+            "honest_about_uncertainty": v.yn("  Say honestly when it is not sure about something?", w["honest_about_uncertainty"]),
+            "make_connections": v.yn("  Make connections with earlier conversations on its own?", w["make_connections"]),
+            "evening_layout": v.yn("  Split big things into pieces of one evening?", w["evening_layout"]),
         }
-        v.say("\n4. Geheugen")
+        v.say("\n4. Memory")
         while True:
-            text = v.text("  Kaders (onderwerpsgebieden), gescheiden door komma's", ", ".join(current["scopes"]))
+            text = v.text("  Scopes (subject areas), separated by commas", ", ".join(current["scopes"]))
             scopes = [k.strip().lower().replace(" ", "_") for k in text.split(",") if k.strip()]
             error = [k for k in scopes if not re.match(r"^[a-z][a-z0-9_]{0,39}$", k)]
             if scopes and not error:
                 inst["scopes"] = scopes
                 break
-            v.say("  Gebruik korte namen met letters, cijfers en _, bijvoorbeeld: gezin, homelab")
+            v.say("  Use short names with letters, digits and _, for example: family, homelab")
         inst["profiles"] = query_profiles(v, inst)
 
     v.say("\n5. Telegram" if extended else "\n3. Telegram")
     pro = copy.deepcopy(current["proactive"])
-    pro["telegram"] = v.yn("  Wil je Vör via Telegram berichten laten sturen?", pro["telegram"])
+    pro["telegram"] = v.yn("  Do you want Vör to send messages via Telegram?", pro["telegram"])
     if extended and pro["telegram"]:
-        pro["briefing"] = v.time("  Tijd van de ochtendbriefing", pro["briefing"])
-        pro["quiet_hours"] = [v.time("  Stilte vanaf", pro["quiet_hours"][0]), v.time("  Stilte tot", pro["quiet_hours"][1])]
+        pro["briefing"] = v.time("  Time of the morning briefing", pro["briefing"])
+        pro["quiet_hours"] = [v.time("  Quiet from", pro["quiet_hours"][0]), v.time("  Quiet until", pro["quiet_hours"][1])]
         while True:
-            m = v.text("  Maximaal aantal berichten per dag", str(pro["max_messages_per_day"]))
+            m = v.text("  Maximum number of messages per day", str(pro["max_messages_per_day"]))
             if m.isdigit() and 0 <= int(m) <= 20:
                 pro["max_messages_per_day"] = int(m)
                 break
@@ -186,48 +186,48 @@ def questions(v: Asker, current: dict, *, extended: bool) -> dict:
     inst["proactive"] = pro
 
     if extended:
-        v.say("\n6. Paden")
-        for key, query in (("brain", "Geheugen (brain)"), ("runtime", "Werkmap van Vör"), ("env", "Secrets")):
+        v.say("\n6. Paths")
+        for key, query in (("brain", "Memory (brain)"), ("runtime", "Vör's workdir"), ("env", "Secrets")):
             while True:
                 path = v.text(f"  {query}", current["paths"][key])
                 if path.startswith("/"):
                     inst["paths"][key] = path
                     break
-                v.say("  Gebruik een absoluut pad.")
+                v.say("  Use an absolute path.")
     return inst
 
 
 def query_profiles(v: Asker, inst: dict) -> dict:
-    """Extra profielen naast jezelf, bijvoorbeeld voor het gezin. Elk ziet alleen de kaders die je kiest."""
+    """Extra profiles besides yourself, for example for the family. Each sees only the scopes you choose."""
     profiles = copy.deepcopy(inst.get("profiles") or {})
     if profiles:
-        v.say("  Bestaande profielen: " + ", ".join(f"{k} ({', '.join(p['scopes'])})" for k, p in profiles.items()))
-    while v.yn("  Wil je een extra profiel toevoegen (bijvoorbeeld voor het gezin)? Dat ziet alleen de kaders die je kiest",
+        v.say("  Existing profiles: " + ", ".join(f"{k} ({', '.join(p['scopes'])})" for k, p in profiles.items()))
+    while v.yn("  Do you want to add an extra profile (for example for the family)? It sees only the scopes you choose",
                False):
         while True:
-            key = v.text("  Korte naam van het profiel (bijv. gezin)", "").strip().lower()
+            key = v.text("  Short name of the profile (e.g. family)", "").strip().lower()
             if not re.match(r"^[a-z][a-z0-9_]{0,29}$", key) or key == "me":
-                v.say("  Gebruik een korte naam met kleine letters, cijfers en _ (niet 'ik').")
+                v.say("  Use a short name with lowercase letters, digits and _ (not 'me').")
             elif key in profiles:
-                v.say("  Die naam bestaat al.")
+                v.say("  That name already exists.")
             else:
                 break
-        name = v.text("  Hoe spreekt Vör dit profiel aan?", key.capitalize(), required=True)
+        name = v.text("  How does Vör address this profile?", key.capitalize(), required=True)
         while True:
-            text = v.text(f"  Welke kaders mag dit profiel zien? Kies uit: {', '.join(inst['scopes'])}", "")
+            text = v.text(f"  Which scopes may this profile see? Choose from: {', '.join(inst['scopes'])}", "")
             chosen = [k.strip() for k in text.split(",") if k.strip()]
             if chosen and all(k in inst["scopes"] for k in chosen):
                 break
-            v.say("  Kies minstens één kader uit de lijst.")
+            v.say("  Choose at least one scope from the list.")
         profiles[key] = {"name": name, "scopes": chosen}
-        v.say("  Een chat koppel je daarna met `vor profile link` (komt in de volgende stap).")
+        v.say("  You link a chat afterwards with `vor profile link` (comes in the next step).")
     return profiles
 
 
 def query_secrets(v: Asker, inst: dict, existing: dict[str, str]) -> dict[str, str]:
     if not inst["proactive"]["telegram"]:
         return {}
-    v.say("  Maak een bot via @BotFather in Telegram en kopieer het token. Je chat-ID krijg je via @userinfobot.")
+    v.say("  Make a bot via @BotFather in Telegram and copy the token. You get your chat ID via @userinfobot.")
     out: dict[str, str] = {}
     for key, query in (("TELEGRAM_BOT_TOKEN", "  Bot-token"), ("TELEGRAM_CHAT_ID", "  Chat-ID")):
         value = v.secret(query, bool(existing.get(key)))
@@ -241,31 +241,31 @@ def summary(inst: dict) -> list[str]:
     lines = [
         f"  Naam:        {inst['name']}",
         f"  Taal:        {inst['language']}",
-        f"  Tijdzone:    {inst['timezone']}",
-        f"  Toon:        {inst['show']} (tegenspraak: {inst['pushback']})",
-        f"  Kaders:      {', '.join(inst['scopes'])}",
-        *([f"  Profielen:   " + "; ".join(f"{k} ({', '.join(p['scopes'])})" for k, p in inst["profiles"].items())]
+        f"  Timezone:    {inst['timezone']}",
+        f"  Tone:        {inst["tone"]} (pushback: {inst['pushback']})",
+        f"  Scopes:      {', '.join(inst['scopes'])}",
+        *([f"  Profiles:    " + "; ".join(f"{k} ({', '.join(p['scopes'])})" for k, p in inst["profiles"].items())]
           if inst["profiles"] else []),
         f"  Telegram:    {'on' if pro['telegram'] else 'out'}",
     ]
     if pro["telegram"]:
         lines.append(
-            f"  Briefing:    {pro['briefing']}, stilte {pro['quiet_hours'][0]}–{pro['quiet_hours'][1]},"
-            f" max. {pro['max_messages_per_day']} per dag"
+            f"  Briefing:    {pro['briefing']}, quiet {pro['quiet_hours'][0]}–{pro['quiet_hours'][1]},"
+            f" max. {pro['max_messages_per_day']} per day"
         )
     lines += [
         f"  Brain:       {inst['paths']['brain']}",
-        f"  Werkmap:     {inst['paths']['runtime']}",
-        f"  Geheimen:    {inst['paths']['env']}",
+        f"  Workdir:     {inst['paths']['runtime']}",
+        f"  Secrets:     {inst['paths']['env']}",
     ]
     return lines
 
 
-# ---------------------------------------------------------------- schrijven
+# ---------------------------------------------------------------- writing
 
 
 def write_secrets(path: Path, new: dict[str, str]) -> None:
-    """Voeg geheimen samen met het bestaande bestand; rechten 600. Waarden worden nooit afgedrukt."""
+    """Merge secrets with the existing file; permissions 600. Values are never printed."""
     if not new and path.exists():
         return
     lines: list[str] = []
@@ -279,7 +279,7 @@ def write_secrets(path: Path, new: dict[str, str]) -> None:
             else:
                 lines.append(line)
     else:
-        lines.append("# Geheimen van Vör. Rechten 600, nooit in git. Beheerd door `vor setup`.")
+        lines.append("# Vör's secrets. Permissions 600, never in git. Managed by `vor setup`.")
     for key, value in new.items():
         if key not in seen:
             lines.append(f"{key}={value}")
@@ -295,17 +295,17 @@ def write_secrets(path: Path, new: dict[str, str]) -> None:
 
 
 def create_brain(brain: Path, repo: Path) -> bool:
-    """Maak een lege brain uit brain-template, met git. Geeft False als hij al bestond."""
+    """Make an empty brain from brain-template, with git. Returns False if it already existed."""
     if (brain / ".vor").is_dir():
         return False
     if brain.exists() and any(brain.iterdir()):
-        raise ValueError(f"{brain} bestaat al en is niet leeg; kies een andere map of maak hem leeg")
+        raise ValueError(f"{brain} already exists and is not empty; choose another folder or empty it")
     shutil.copytree(repo / "brain-template", brain, dirs_exist_ok=True)
     brain.chmod(0o700)
     git = ["git", "-C", str(brain), "-c", "user.name=Vör", "-c", "user.email=vor@localhost"]
     subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
     subprocess.run([*git, "add", "-A"], check=True)
-    subprocess.run([*git, "commit", "-q", "-m", "vor: lege brain"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "vor: empty brain"], check=True)
     return True
 
 
@@ -317,25 +317,25 @@ def _back_up(path: Path) -> Path:
 
 def finish(v: Asker, inst: dict, config_path: Path, secrets: dict[str, str], repo: Path) -> int:
     settings.save(inst, config_path)
-    v.say(f"  ✓ {config_path} opgeslagen")
+    v.say(f"  ✓ {config_path} saved")
 
     env = Path(inst["paths"]["env"])
     if secrets or (inst["proactive"]["telegram"] and not env.exists()):
         try:
             write_secrets(env, secrets)
-            v.say(f"  ✓ geheimen opgeslagen in {env} (rechten 600)")
+            v.say(f"  ✓ secrets saved in {env} (permissions 600)")
         except PermissionError:
-            v.say(f"  ✗ geen schrijfrechten op {env}. Vraag een beheerder:")
-            v.say(f"      sudo install -o $USER -m 600 /dev/null {env}  en draai `vor setup` opnieuw")
+            v.say(f"  ✗ no write permission on {env}. Ask an administrator:")
+            v.say(f"      sudo install -o $USER -m 600 /dev/null {env}  and run `vor setup` again")
 
     brain = Path(inst["paths"]["brain"])
     try:
         if create_brain(brain, repo):
-            v.say(f"  ✓ lege brain gemaakt in {brain}")
+            v.say(f"  ✓ empty brain made in {brain}")
     except (PermissionError, ValueError, subprocess.CalledProcessError) as e:
-        v.say(f"  ✗ brain niet gemaakt: {e}")
+        v.say(f"  ✗ brain not made: {e}")
 
-    v.say("\nBestanden genereren (vor apply):")
+    v.say("\nGenerating files (vor apply):")
     try:
         res = apply_mod.run_out(apply_mod.create_plan(inst, repo))
         apply_mod.show(res)
@@ -343,20 +343,20 @@ def finish(v: Asker, inst: dict, config_path: Path, secrets: dict[str, str], rep
         v.say(f"  ✗ {e}")
         return 1
 
-    v.say("\nControle (vor check):")
+    v.say("\nCheck (vor check):")
     code = check_mod.show(check_mod.checks(config_path, repo=repo))
 
     runtime = inst["paths"]["runtime"]
-    v.say("\nVolgende stap:")
-    v.say(f"  Eén keer:     cd {runtime} && claude")
-    v.say("                log in, vertrouw de map en keur de MCP-server 'vor' goed; daarna /exit")
-    v.say("  Diensten:     vor units   (installeert de systemd-units en zet de timers aan)")
+    v.say("\nNext step:")
+    v.say(f"  Once:         cd {runtime} && claude")
+    v.say("                log in, trust the folder and approve the MCP server 'vor'; then /exit")
+    v.say("  Services:     vor units   (installs the systemd units and enables the timers)")
     if inst["proactive"]["telegram"]:
         v.say("  Telegram:     sudo systemctl enable --now vor-bridge.service")
     return code
 
 
-# ---------------------------------------------------------------- hoofdroutines
+# ---------------------------------------------------------------- main routines
 
 
 def interactive(config_path: Path, *, repo: Path | None = None, without_claude: bool = False, v: Asker | None = None) -> int:
@@ -365,7 +365,7 @@ def interactive(config_path: Path, *, repo: Path | None = None, without_claude: 
     try:
         v.say(ABOUT)
         if not without_claude and not step_claude(v):
-            if not v.yn("  Toch verdergaan met instellen?", True):
+            if not v.yn("  Continue with setup anyway?", True):
                 return 1
 
         current = settings.supplement({})
@@ -375,11 +375,11 @@ def interactive(config_path: Path, *, repo: Path | None = None, without_claude: 
                 invalid = False
             except settings.InvalidSettings as e:
                 invalid = True
-                v.say(f"\n{config_path} bevat fouten: {'; '.join(e.errors)}")
-            options = ["nalopen en bijwerken", "opnieuw beginnen (met back-up)"]
+                v.say(f"\n{config_path} contains errors: {'; '.join(e.errors)}")
+            options = ["review and update", "start over (with backup)"]
             if not invalid:
-                options.insert(0, "behouden (alleen apply en check)")
-            choice = v.choice(f"\nEr is al een installatie ({config_path}). Wat wil je?", options, options[0])
+                options.insert(0, "keep (only apply and check)")
+            choice = v.choice(f"\nThere is already an installation ({config_path}). What do you want?", options, options[0])
             if choice.startswith("kept"):
                 return finish(v, current, config_path, {}, repo)
             if choice.startswith("again"):
@@ -389,22 +389,22 @@ def interactive(config_path: Path, *, repo: Path | None = None, without_claude: 
                 current = settings.supplement({})
 
         extended = v.choice(
-            "\nHoe wil je instellen?",
-            ["snel (naam, taal, Telegram; de rest standaard)", "uitgebreid (alles langslopen)"],
-            "snel (naam, taal, Telegram; de rest standaard)",
+            "\nHow do you want to set up?",
+            ["quick (name, language, Telegram; the rest default)", "extended (go through everything)"],
+            "quick (name, language, Telegram; the rest default)",
         ).startswith("extended")
         inst = questions(v, current, extended=extended)
         secrets = query_secrets(v, inst, check_mod.env_reading(Path(inst["paths"]["env"])))
 
-        v.say("\nSamenvatting:")
+        v.say("\nSummary:")
         for line in summary(inst):
             v.say(line)
-        if not v.yn("\nOpslaan en toepassen?", True):
-            v.say("Niets opgeslagen.")
+        if not v.yn("\nSave and apply?", True):
+            v.say("Nothing saved.")
             return 1
         return finish(v, inst, config_path, secrets, repo)
     except (Aborted, KeyboardInterrupt):
-        v.say("\nAfgebroken; niets opgeslagen.")
+        v.say("\nAborted; nothing saved.")
         return 130
 
 
@@ -416,19 +416,19 @@ def not_interactive(
     test_claude: bool = False,
     v: Asker | None = None,
 ) -> int:
-    """Voor scripts. Waarden vullen de bestaande vor.yaml (of de standaarden) aan.
+    """For scripts. Values complete the existing vor.yaml (or the defaults).
 
-    Geheimen komen uit de omgevingsvariabelen TELEGRAM_BOT_TOKEN en TELEGRAM_CHAT_ID.
+    Secrets come from the environment variables TELEGRAM_BOT_TOKEN en TELEGRAM_CHAT_ID.
     """
     v = v or Asker()
     repo = repo or apply_mod.repo_map()
     if test_claude:
         claude = check_mod.claude_path()
         if not claude or not check_mod.test_claude_login(claude)[0]:
-            v.say("✗ Claude werkt niet; start `claude` als deze gebruiker en log in.")
+            v.say("✗ Claude does not work; start `claude` as this user and log in.")
             return 1
-    basis = settings.load(config_path) if config_path.exists() else settings.supplement({})
-    inst = settings._merge(basis, values)
+    base = settings.load(config_path) if config_path.exists() else settings.supplement({})
+    inst = settings._merge(base, values)
     errors = settings.check(inst)
     if errors:
         for f in errors:

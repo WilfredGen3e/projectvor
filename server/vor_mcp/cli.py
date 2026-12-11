@@ -66,7 +66,7 @@ def cmd_setup(args: argparse.Namespace) -> int:
     if not args.non_interactive:
         return wizard.interactive(path, repo=_repo(args), without_claude=args.without_claude)
     values: dict = {}
-    for field in ("name", "language", "timezone", "show", "pushback"):
+    for field in ("name", "language", "timezone", "tone", "pushback"):
         if getattr(args, field):
             values[field] = getattr(args, field)
     if args.scopes:
@@ -95,7 +95,7 @@ def cmd_profile(args: argparse.Namespace) -> int:
         return 0
     if args.action == "add":
         profiles[args.key] = {"name": args.name, "scopes": [k.strip() for k in args.scopes.split(",") if k.strip()]}
-        for field in ("show", "language", "about"):
+        for field in ("tone", "language", "about"):
             if getattr(args, field):
                 profiles[args.key][field] = getattr(args, field)
     else:
@@ -831,10 +831,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--name", dest="name")
     s.add_argument("--language", dest="language")
     s.add_argument("--timezone", dest="timezone", help="e.g. Europe/Amsterdam")
-    s.add_argument("--tone", dest="show", choices=settings.SHOW_OPTIONS)
+    s.add_argument("--tone", dest="tone", choices=settings.TONE_OPTIONS)
     s.add_argument("--pushback", dest="pushback", choices=settings.PUSHBACK_OPTIONS)
     s.add_argument("--scopes", help="comma-separated, e.g. family,homelab")
-    s.add_argument("--telegram", choices=["on", "out"])
+    s.add_argument("--telegram", choices=["on", "off"])
     s.add_argument("--brain-path", dest="brain_path")
     s.add_argument("--runtime-path", dest="runtime_path")
     s.add_argument("--env-path", dest="env_path")
@@ -863,7 +863,7 @@ def main(argv: list[str] | None = None) -> int:
     pt.add_argument("key", help="short name, e.g. family")
     pt.add_argument("--name", dest="name", required=True, help="how Vör addresses this profile")
     pt.add_argument("--scopes", required=True, help="comma-separated, from your scopes")
-    pt.add_argument("--tone", dest="show")
+    pt.add_argument("--tone", dest="tone")
     pt.add_argument("--language", dest="language")
     pt.add_argument("--about", dest="about")
     pt.set_defaults(func=cmd_profile)

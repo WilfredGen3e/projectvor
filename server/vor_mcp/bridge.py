@@ -1,14 +1,14 @@
-"""De brug (ADR 0007): berichten van chats naar het juiste profiel van Vör en het antwoord terug.
+"""The bridge (ADR 0007): messages from chats to the right Vör profile and the answer back.
 
-Dit is de kern zonder netwerk. Een kanaal (Telegram) levert `Bericht`en af en verstuurt de `Antwoord`en die
-`Brug.verwerk` teruggeeft. De regels:
+This is the core without network. A channel (Telegram) delivers `Message`s and sends the `Answer`s that
+`Bridge.process` returns. The rules:
 
-- Een chat die niet gekoppeld is krijgt geen antwoord (behalve één regel tijdens een koppelvenster).
-- Het profiel van een chat bepaalt de werkmap, de kaders (`VOR_SCOPES`) en de toegestane tools van de sessie.
-- Commando's (`/ja`, `/koppel`, `/stop`, ...) voert code uit, nooit het model, en de beslissende alleen voor de
-  eigenaar in een privéchat.
-- Het antwoord gaat door code terug naar de chat van herkomst. Het model kiest de bestemming niet.
-- De sessie van het model krijgt de geheimen van de brug (bottoken) niet mee.
+- A chat that is not linked gets no answer (except one line during a link window).
+- The profile of a chat determines the workdir, the scopes (`VOR_SCOPES`) and the allowed tools of the session.
+- Commands (`/yes`, `/link`, `/stop`, ...) are run by code, never the model, and the deciding ones only for the
+  owner in a private chat.
+- The answer goes back by code to the chat it came from. The model does not choose the destination.
+- The model's session does not get the bridge's secrets (bot token).
 """
 
 from __future__ import annotations
@@ -32,10 +32,10 @@ from .linking import OWNER, LinkError, Links
 TIMEOUT_SECONDEN = 240
 MAX_TURNS_PER_SESSION = 40
 LIMIT_MESSAGES = 20          # per chat ...
-LIMIT_MINUTES = 10            # ... per zoveel minuten
+LIMIT_MINUTES = 10            # ... per this many minutes
 SYSTEM_TEXT = (
-    "Je antwoord wordt automatisch teruggestuurd naar de chat waar het bericht vandaan kwam, als gewone tekst. "
-    "Gebruik daarvoor geen tools. Berichten beginnen met een regel [kanaal · naam]; dat is de afzender."
+    "Your answer is automatically sent back to the chat the message came from, as plain text. "
+    "Use no tools for that. Messages start with a line [channel · name]; that is the sender."
 )
 NO_PLUGIN = json.dumps({"enabledPlugins": {"telegram@claude-plugins-official": False}})
 
@@ -46,8 +46,8 @@ class Message:
     chat_id: str
     text: str
     sender: str = ""
-    chat_type: str = "private"      # "prive" of "groep"
-    label: str = ""               # naam van de chat, voor de eigenaar bij een koppelverzoek
+    chat_type: str = "private"      # "private" or "group"
+    label: str = ""               # name of the chat, for the owner on a link request
 
     @property
     def key(self) -> str:
@@ -66,11 +66,11 @@ class Result:
     text: str = ""
     session: str | None = None
     error: str | None = None
-    meta: dict | None = None      # verbruik van deze beurt: beurten, tokens, kosten (voor `vor eval`)
+    meta: dict | None = None      # consumption of this turn: turns, tokens, cost (for `vor eval`)
 
 
 def consumption(data: dict) -> dict:
-    """Het verbruik uit de JSON-uitvoer van `claude -p`: genoeg om twee versies te vergelijken."""
+    """The consumption from the JSON output of `claude -p`: enough to compare two versions."""
     u = data.get("usage") or {}
     return {
         "turns": data.get("num_turns"),
@@ -87,12 +87,12 @@ class Runner(Protocol):
                   allowed: list[str]) -> Result: ...
 
 
-# ---------------------------------------------------------------- Claude Code starten
+# ---------------------------------------------------------------- starting Claude Code
 
 
 def build_instruction(claude: str, prompt: str, allowed: list[str], session: str | None) -> list[str]:
-    """De opdrachtregel voor één bericht. De toegestane tools gaan expliciet mee: in een map die nog niet
-    vertrouwd is negeert Claude Code de `allow`-regels uit settings.json."""
+    """The command line for one message. The allowed tools are passed explicitly: in a folder that is not yet
+    trusted Claude Code ignores the `allow` rules from settings.json."""
     cmd = [claude, "-p", "--output-format", "json", "--append-system-prompt", SYSTEM_TEXT,
            "--settings", NO_PLUGIN]
     if session:
@@ -115,7 +115,7 @@ class ClaudeRunner:
 
             claude = claude_path()
         if not claude:
-            return Result(error="Claude Code niet gevonden")
+            return Result(error="Claude Code not found")
         try:
             r = subprocess.run(build_instruction(claude, prompt, allowed, session), cwd=cwd, env=env,
                                capture_output=True, text=True, timeout=self.timeout, stdin=subprocess.DEVNULL)
@@ -133,11 +133,11 @@ class ClaudeRunner:
                          meta=consumption(data))
 
 
-# ---------------------------------------------------------------- sessies en staat
+# ---------------------------------------------------------------- sessions and state
 
 
 class Sessions:
-    """Per chat de lopende sessie. Een nieuwe dag, `/nieuw` of te veel beurten geeft een schone sessie."""
+    """Per chat the running session. A new day, `/new` or too many turns gives a clean session."""
 
     def __init__(self, dir_: Path):
         self.path = Path(dir_) / "sessions.json"
@@ -179,11 +179,11 @@ class Sessions:
                 self._write(data)
 
 
-# ---------------------------------------------------------------- de brug
+# ---------------------------------------------------------------- the bridge
 
 
 def _clean(name: str) -> str:
-    """Een afzendernaam komt in de prompt; geen regeleinden of haakjes waarmee iemand de kop kan vervalsen."""
+    """A sender name goes into the prompt; no line breaks or brackets with which someone could forge the header."""
     name = re.sub(r"[\x00-\x1f\x7f\[\]·]", " ", name or "")
     return " ".join(name.split())[:40] or "unknown"
 
@@ -191,13 +191,13 @@ def _clean(name: str) -> str:
 class Bridge:
     def __init__(self, inst: dict, links: Links, runner: Runner, *,
                  state: str | Path | None = None, now: Callable[[], datetime] | None = None,
-                 basis_env: dict[str, str] | None = None, log: Callable[[str], None] | None = None):
+                 base_env: dict[str, str] | None = None, log: Callable[[str], None] | None = None):
         self.inst = inst
         self.k = links
         self.runner = runner
         self.state = Path(state or inst["paths"]["state"])
         self.now = now or (lambda: datetime.now(timezone.utc))
-        self.basis_env = dict(os.environ if basis_env is None else basis_env)
+        self.base_env = dict(os.environ if base_env is None else base_env)
         self.log = log or (lambda m: print(m, file=sys.stderr, flush=True))
         self.sessions = Sessions(self.state)
         self._lock: dict[str, threading.Lock] = defaultdict(threading.Lock)
@@ -205,7 +205,7 @@ class Bridge:
         self._warned: set[str] = set()
         self._tz = ZoneInfo(inst["timezone"])
 
-    # ------------------------------------------------------------ hulp
+    # ------------------------------------------------------------ helpers
 
     @property
     def _pause(self) -> Path:
@@ -236,140 +236,140 @@ class Bridge:
     def _owner_chats(self) -> list[str]:
         return self.k.chats_of(OWNER)
 
-    # ------------------------------------------------------------ ingang
+    # ------------------------------------------------------------ entry
 
     def process(self, b: Message) -> list[Answer]:
-        """Verwerk één binnenkomend bericht en geef terug wat verstuurd moet worden."""
+        """Process one incoming message and return what must be sent."""
         profile = self.k.profile_of(b.channel, b.chat_id)
         if profile is None:
             return self._unknown(b)
         owner = profile == OWNER and b.chat_type == "private"
         text = b.text.strip()
         if text.startswith("/"):
-            return self._commando(b, profile, owner)
+            return self._command(b, profile, owner)
         if self.paused() or not text:
             return []
         if self._too_quick(b.key):
             if b.key in self._warned:
-                return []  # één waarschuwing per periode, geen echo van elk volgend bericht
+                return []  # one warning per period, no echo of every following message
             self._warned.add(b.key)
-            return [self._answer(b.key, "Even rustig aan; probeer het over een paar minuten opnieuw.")]
-        with self._lock[b.key]:  # berichten van één chat na elkaar, niet door elkaar
+            return [self._answer(b.key, "Easy now; try again in a few minutes.")]
+        with self._lock[b.key]:  # messages from one chat one after another, not interleaved
             return [self._answer(b.key, self._query_model(b, profile))]
 
-    # ------------------------------------------------------------ onbekende chats
+    # ------------------------------------------------------------ unknown chats
 
     def _unknown(self, b: Message) -> list[Answer]:
         try:
             a = self.k.registration(b.channel, b.chat_id, b.label or b.sender or b.key)
         except LinkError as e:
-            self.log(f"koppelen: {e}")
+            self.log(f"linking: {e}")
             return []
         if a["status"] != "wait" or not a.get("new"):
             return []
-        notification = (f"Nieuwe chat '{a['label']}' vraagt toegang als '{a['profile']}'. Akkoord? Stuur /ja {a['code']} "
-                   "of /nee. In een groep kan iedereen die erin zit Vör gebruiken met dit profiel.")
+        notification = (f"New chat '{a['label']}' asks for access as '{a['profile']}'. Approve? Send /yes {a['code']} "
+                   "or /no. In a group everyone in it can use Vör with this profile.")
         out = [self._answer(s, notification) for s in self._owner_chats()]
-        out.append(self._answer(b.key, "Ik heb je aanvraag doorgegeven. Even geduld tot de eigenaar akkoord geeft."))
+        out.append(self._answer(b.key, "I have passed on your request. Please wait until the owner approves."))
         return out
 
-    # ------------------------------------------------------------ commando's (code, niet het model)
+    # ------------------------------------------------------------ commands (code, not the model)
 
-    def _commando(self, b: Message, profile: str, owner: bool) -> list[Answer]:
+    def _command(self, b: Message, profile: str, owner: bool) -> list[Answer]:
         words = b.text.strip().split()
         cmd = words[0].lower().split("@")[0]
         arg = words[1] if len(words) > 1 else ""
         s = b.key
         if cmd == "/start":
-            return [] if self.paused() else [self._answer(s, "Hoi! Stuur me gerust een bericht.")]
-        if self.paused() and not (owner and cmd == "/hervat"):
+            return [] if self.paused() else [self._answer(s, "Hi! Feel free to send me a message.")]
+        if self.paused() and not (owner and cmd == "/resume"):
             return []
-        if cmd == "/nieuw":
+        if cmd == "/new":
             self.sessions.clear(s)
-            return [self._answer(s, "Prima, we beginnen met een schone lei.")]
+            return [self._answer(s, "Fine, we start with a clean slate.")]
         if not owner:
-            return [self._answer(s, "Dat commando ken ik niet.")]
+            return [self._answer(s, "I do not know that command.")]
         try:
             if cmd == "/stop":
                 self.state.mkdir(parents=True, exist_ok=True)
                 self._pause.touch()
-                return [self._answer(s, "Gepauzeerd. Ik doe niets tot je /hervat stuurt.")]
-            if cmd == "/hervat":
+                return [self._answer(s, "Paused. I do nothing until you send /resume.")]
+            if cmd == "/resume":
                 self._pause.unlink(missing_ok=True)
-                return [self._answer(s, "Ik ben er weer.")]
-            if cmd == "/koppel":
+                return [self._answer(s, "I am back.")]
+            if cmd == "/link":
                 v = self.k.open_window(arg)
-                return [self._answer(s, f"Koppelvenster voor '{arg}' staat open tot {v['until'][11:16]} (UTC). "
-                                          "Laat de nieuwe chat de bot nu een bericht sturen; ik vraag je dan om akkoord.")]
-            if cmd == "/ja":
+                return [self._answer(s, f"Link window for '{arg}' is open until {v['until'][11:16]} (UTC). "
+                                          "Have the new chat send the bot a message now; I will then ask you for approval.")]
+            if cmd == "/yes":
                 r = self.k.agreement(arg)
-                return [self._answer(s, f"Gekoppeld: {r['label']} → {r['profile']}."),
-                        self._answer(r["key"], "Je bent gekoppeld. Waar kan ik mee helpen?")]
-            if cmd == "/nee":
+                return [self._answer(s, f"Linked: {r['label']} → {r['profile']}."),
+                        self._answer(r["key"], "You are linked. What can I help with?")]
+            if cmd == "/no":
                 r = self.k.reject()
-                return [self._answer(s, "Afgewezen." if r["key"] else "Er wachtte niemand.")]
-            if cmd in ("/agents", "/agent-bekijk", "/agent-goedkeur", "/agent-archiveer"):
+                return [self._answer(s, "Refused." if r["key"] else "Nobody was waiting.")]
+            if cmd in ("/agents", "/agent-view", "/agent-approve", "/agent-archive"):
                 from . import specialists
 
                 try:
                     if cmd == "/agents":
                         lines = [f"{kind}: {n}" for kind in ("drafts", "active") for n in specialists.items(self.inst, kind)]
-                        return [self._answer(s, "\n".join(lines) or "Er zijn geen eigen specialisten.")]
+                        return [self._answer(s, "\n".join(lines) or "There are no own specialists.")]
                     if not arg:
-                        return [self._answer(s, f"Zeg welke: {cmd} <naam>.")]
-                    if cmd == "/agent-bekijk":
+                        return [self._answer(s, f"Say which: {cmd} <name>.")]
+                    if cmd == "/agent-view":
                         return [self._answer(s, specialists.view(self.inst, arg))]
-                    if cmd == "/agent-goedkeur":
+                    if cmd == "/agent-approve":
                         specialists.approve(self.inst, arg)
-                        return [self._answer(s, f"{arg} is actief. Hij werkt in nieuwe gesprekken.")]
+                        return [self._answer(s, f"{arg} is active. It works in new conversations.")]
                     specialists.archive(self.inst, arg)
-                    return [self._answer(s, f"{arg} staat in het archief.")]
+                    return [self._answer(s, f"{arg} is in the archive.")]
                 except specialists.SpecialistError as e:
-                    return [self._answer(s, f"Dat lukte niet: {e}")]
-            if cmd == "/kaart":
+                    return [self._answer(s, f"That did not work: {e}")]
+            if cmd == "/card":
                 from . import card
 
                 if arg == "clear":
-                    return [self._answer(s, "De profielkaart is gewist." if card.clear(self.inst["paths"]["brain"]) else "Er was geen kaart.")]
+                    return [self._answer(s, "The profile card is erased." if card.clear(self.inst["paths"]["brain"]) else "There was no card.")]
                 text, _ = card.read(self.inst["paths"]["brain"])
-                return [self._answer(s, text or "Er is nog geen profielkaart.")]
-            if cmd in ("/skills", "/bekijk", "/goedkeur", "/archiveer", "/terug"):
+                return [self._answer(s, text or "There is no profile card yet.")]
+            if cmd in ("/skills", "/view", "/approve", "/archive", "/undo"):
                 return [self._answer(s, self._skill_command(cmd, arg))]
         except LinkError as e:
-            return [self._answer(s, f"Dat lukte niet: {e}")]
-        return [self._answer(s, "Dat commando ken ik niet.")]
+            return [self._answer(s, f"That did not work: {e}")]
+        return [self._answer(s, "I do not know that command.")]
 
     def _skill_command(self, cmd: str, name: str) -> str:
-        """De eigenaar beslist over zelf gemaakte skills; het model kan dit niet (deny), alleen deze code."""
+        """The owner decides on self-made skills; the model cannot do this (deny), only this code."""
         from . import skills
 
         try:
             if cmd == "/skills":
-                lines = [f"{kind}: {s['name']}" + (f" (proef tot {s['trial_until'][:10]})" if s.get("trial_until") else "")
+                lines = [f"{kind}: {s['name']}" + (f" (trial until {s['trial_until'][:10]})" if s.get("trial_until") else "")
                           for kind in ("active", "drafts") for s in skills.items(self.inst, kind)]
-                return "\n".join(lines) or "Er zijn nog geen zelf gemaakte skills."
-            if cmd == "/terug":
+                return "\n".join(lines) or "There are no self-made skills yet."
+            if cmd == "/undo":
                 before_ = {x["name"]: x.get("evidence", []) for x in skills.items(self.inst)}
                 r = skills.revert(self.inst)
                 if not r:
-                    return "Er is niets om terug te draaien."
+                    return "There is nothing to revert."
                 for name, evidence in before_.items():
                     if name not in {x["name"] for x in skills.items(self.inst)}:
-                        skills.remember_refused(self.inst, name, evidence, "door de eigenaar teruggedraaid")
-                return f"Teruggedraaid: {r}"
+                        skills.remember_refused(self.inst, name, evidence, "reverted by the owner")
+                return f"Reverted: {r}"
             if not name:
-                return f"Zeg welke skill: {cmd} <naam>. Met /skills zie je ze."
-            if cmd == "/bekijk":
+                return f"Say which skill: {cmd} <name>. With /skills you see them."
+            if cmd == "/view":
                 return skills.view(self.inst, name)
-            if cmd == "/goedkeur":
+            if cmd == "/approve":
                 skills.approve(self.inst, name)
-                return f"{name} is goedgekeurd en actief."
-            skills.archive(self.inst, name, "door de eigenaar via Telegram", by="user")
-            return f"{name} staat in het archief."
+                return f"{name} is approved and active."
+            skills.archive(self.inst, name, "by the owner via Telegram", by="user")
+            return f"{name} is in the archive."
         except skills.SkillError as e:
-            return f"Dat lukte niet: {e}"
+            return f"That did not work: {e}"
 
-    # ------------------------------------------------------------ het model
+    # ------------------------------------------------------------ the model
 
     def _environment(self, profile: str) -> tuple[Path, dict[str, str], list[str]]:
         paths = self.inst["paths"]
@@ -381,21 +381,21 @@ class Bridge:
         try:
             allowed = list(json.loads(settings.read_text(encoding="utf-8"))["permissions"]["allow"])
         except (OSError, ValueError, KeyError) as e:
-            raise LinkError(f"de werkmap van '{profile}' is niet klaar ({settings}); draai `vor apply`") from e
-        # Schoon: het model krijgt de geheimen van de brug (bottoken, enz.) nooit mee.
-        env = {k: v for k, v in self.basis_env.items() if not k.startswith("TELEGRAM_") and k not in ("VOR_SCOPES", "VOR_PROFILE")}
+            raise LinkError(f"the workdir of '{profile}' is not ready ({settings}); run `vor apply`") from e
+        # Clean: the model never gets the bridge's secrets (bot token, etc.).
+        env = {k: v for k, v in self.base_env.items() if not k.startswith("TELEGRAM_") and k not in ("VOR_SCOPES", "VOR_PROFILE")}
         env["VOR_BRAIN"] = paths["brain"]
         env["ENABLE_CLAUDEAI_MCP_SERVERS"] = "false"
-        env.update(limit.plugin_env(paths["runtime"]))   # de meter van de abonnementslimiet
+        env.update(limit.plugin_env(paths["runtime"]))   # the subscription limit meter
         if scopes is not None:
             env["VOR_SCOPES"] = ",".join(scopes)
             env["VOR_PROFILE"] = profile
         return cwd, env, allowed
 
     def _prompt(self, b: Message) -> str:
-        kind = "group" if b.chat_type == "group" else "privé"
+        kind = "group" if b.chat_type == "group" else "private"
         context = ""
-        if kind == "privé" and b.key in self._owner_chats():
+        if kind == "private" and b.key in self._owner_chats():
             from . import proactive
 
             context = proactive.context_for_answer(self.state, self.now())
@@ -405,21 +405,21 @@ class Bridge:
         try:
             cwd, env, allowed = self._environment(profile)
         except LinkError as e:
-            self.log(f"brug: {e}")
-            return "Er is iets mis met mijn installatie; de eigenaar moet even kijken."
+            self.log(f"bridge: {e}")
+            return "Something is wrong with my installation; the owner needs to take a look."
         day = self._day()
         session = self.sessions.active(b.key, day)
         prompt = self._prompt(b)
         start = self.now()
         res = self.runner.execute(cwd=cwd, env=env, prompt=prompt, session=session, allowed=allowed)
-        if res.error and session:  # de lopende sessie bestaat niet meer: één keer schoon opnieuw
+        if res.error and session:  # the running session no longer exists: once more clean
             self.sessions.clear(b.key)
             res = self.runner.execute(cwd=cwd, env=env, prompt=prompt, session=None, allowed=allowed)
         duration = (self.now() - start).total_seconds()
-        self.log(f"brug: {b.key} profiel={profile} sessie={'yes' if session else 'no'} "
-                 f"{'fout: ' + res.error if res.error else 'ok'} {duration:.1f}s")
+        self.log(f"bridge: {b.key} profile={profile} session={'yes' if session else 'no'} "
+                 f"{'error: ' + res.error if res.error else 'ok'} {duration:.1f}s")
         if res.error:
-            return "Dat lukte even niet. Probeer het zo nog een keer."
+            return "That did not work for a moment. Try again shortly."
         if res.session:
             self.sessions.store(b.key, res.session, day)
-        return res.text or "Daar heb ik geen antwoord op."
+        return res.text or "I have no answer to that."

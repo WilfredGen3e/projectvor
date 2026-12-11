@@ -191,7 +191,7 @@ def test_setup_not_interactive(tmp_path, paths, monkeypatch, capsys):
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
     config = tmp_path / "vor.yaml"
     code = cli.main(["--config", str(config), "setup", "--non-interactive", "--repo", str(REPO),
-                     "--naam", "Alex", "--telegram", "on", "--kaders", "family,homelab",
+                     "--name", "Alex", "--telegram", "on", "--scopes", "family,homelab",
                      "--brain-pad", paths["brain"], "--runtime-pad", paths["runtime"], "--env-pad", paths["env"]])
     output = capsys.readouterr().out
     assert "XyZtoken" not in output  # geheimen nooit afdrukken
@@ -293,7 +293,7 @@ def test_wizard_asks_again_update_onbekende_timezone(tmp_path, paths, monkeypatc
 def test_setup_not_interactive_with_timezone(tmp_path, paths, monkeypatch):
     monkeypatch.setattr(settings, "DEFAULT", {**settings.DEFAULT, "paths": paths})
     config = tmp_path / "vor.yaml"
-    code = cli.main(["--config", str(config), "setup", "--non-interactive", "--naam", "Alex",
+    code = cli.main(["--config", str(config), "setup", "--non-interactive", "--name", "Alex",
                      "--tijdzone", "Europe/Brussels", "--repo", str(REPO)])
     assert code == 0
     assert settings.load(config)["timezone"] == "Europe/Brussels"
@@ -387,15 +387,15 @@ def test_apply_reports_profile_dir_without_profile(with_family):
 def test_cli_profile_add_items_remove(tmp_path, inst, capsys):
     config = tmp_path / "vor.yaml"
     settings.save(inst, config)
-    basis = ["--config", str(config)]
-    assert cli.main([*basis, "profile", "add", "family", "--naam", "Family", "--kaders", "family"]) == 0
-    assert cli.main([*basis, "profile", "items"]) == 0
+    base = ["--config", str(config)]
+    assert cli.main([*base, "profile", "add", "family", "--name", "Family", "--scopes", "family"]) == 0
+    assert cli.main([*base, "profile", "items"]) == 0
     out = capsys.readouterr().out
     assert "gezin: Gezin (kaders: gezin)" in out and "ik:" in out
-    assert cli.main([*basis, "profile", "add", "bad", "--naam", "X", "--kaders", "exists_not"]) == 2
-    assert cli.main([*basis, "profile", "remove", "family"]) == 0
+    assert cli.main([*base, "profile", "add", "bad", "--name", "X", "--scopes", "exists_not"]) == 2
+    assert cli.main([*base, "profile", "remove", "family"]) == 0
     assert settings.load(config)["profiles"] == {}
-    assert cli.main([*basis, "profile", "remove", "family"]) == 2
+    assert cli.main([*base, "profile", "remove", "family"]) == 2
 
 
 def test_wizard_profile_question_controleert_scopes_en_name(paths):
