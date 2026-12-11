@@ -825,6 +825,7 @@ def cmd_chat(args: argparse.Namespace) -> int:
         try:
             from . import terminal
 
+            terminal.intro()
             print(terminal.banner(inst, colour=terminal.use_colour()))
         except Exception:  # noqa: BLE001 - the welcome screen must never block the chat
             pass

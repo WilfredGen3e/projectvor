@@ -7,26 +7,24 @@ breaks the chat. Colours are ANSI; without a terminal (or with NO_COLOR) there a
 from __future__ import annotations
 
 import json
+import math
 import os
+import random
 import sqlite3
+import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import limit
 
-EYE = [
-    "      ▄▄▄▄▄▄▄▄      ",
-    "   ▄▀▀        ▀▀▄   ",
-    "  █    ▄▄██▄▄    █  ",
-    " ▐    ██████████  ▌ ",
-    "  █    ▀▀██▀▀    █  ",
-    "   ▀▄▄        ▄▄▀   ",
-    "      ▀▀▀▀▀▀▀▀      ",
-]
+BRAIN_WIDTH, BRAIN_HEIGHT = 30, 11
+FINAL_ANGLE = 0.6
 SPINNER_VERBS = ["Remembering", "Weighing certainty", "Making connections", "Searching the brain", "Sleeping on it",
                  "Reading between the notes", "Consulting the archive", "Doubting carefully"]
 
-_BLUE, _LIGHT, _DIM, _RESET, _BOLD = "\033[38;5;63m", "\033[38;5;147m", "\033[2m", "\033[0m", "\033[1m"
+_BLUE, _LIGHT, _DIM, _RESET, _BOLD = "\033[38;5;33m", "\033[38;5;117m", "\033[2m", "\033[0m", "\033[1m"
+_DEPTH = [17, 18, 19, 25, 26, 32, 33, 39, 45, 51, 87]   # dark blue (far) to bright cyan (near)
 _GREEN, _AMBER, _RED = "\033[38;5;78m", "\033[38;5;214m", "\033[38;5;203m"
 
 
@@ -37,6 +35,69 @@ def use_colour(stream=None) -> bool:
 
 def paint(text: str, colour: str, on: bool) -> str:
     return f"{colour}{text}{_RESET}" if on else text
+
+
+def _brain_points() -> list[tuple[float, float, float, str]]:
+    """A brain made of digits: two hemispheres with a fissure and folds, the same on every run."""
+    rng = random.Random(7)
+    points = []
+    while len(points) < 1500:
+        theta, phi = rng.uniform(0, 2 * math.pi), math.acos(rng.uniform(-1, 1))
+        fold = 1 + 0.09 * math.sin(7 * theta + 2 * phi) * math.sin(5 * phi) + 0.04 * math.sin(13 * theta)
+        x, y, z = math.sin(phi) * math.cos(theta), math.cos(phi), math.sin(phi) * math.sin(theta)
+        if abs(x) < 0.07 and y > -0.2:        # the fissure between the hemispheres
+            continue
+        sag = 1 - 0.18 * max(0.0, -y)          # flatter underneath
+        points.append((1.05 * x * fold, 0.78 * y * fold * sag, 0.85 * z * fold, rng.choice("0123456789ABCDEF")))
+    return points
+
+
+_POINTS = _brain_points()
+
+
+def brain_frame(angle: float, colour: bool = True) -> list[str]:
+    """The brain turned by `angle` (radians) around its vertical axis, BRAIN_HEIGHT lines of BRAIN_WIDTH characters."""
+    w, h = BRAIN_WIDTH, BRAIN_HEIGHT
+    ca, sa, tilt = math.cos(angle), math.sin(angle), 0.18
+    cells: dict[tuple[int, int], tuple[float, str]] = {}
+    for x, y, z, ch in _POINTS:
+        rx, rz = x * ca + z * sa, -x * sa + z * ca
+        ry, rz = y * math.cos(tilt) - rz * math.sin(tilt), y * math.sin(tilt) + rz * math.cos(tilt)
+        col, row = int(w / 2 + rx * (w / 2 - 1)), int(h / 2 + 0.3 - ry * (h / 2 - 0.4) * 1.12)
+        if 0 <= col < w and 0 <= row < h and ((col, row) not in cells or cells[(col, row)][0] > rz):
+            cells[(col, row)] = (rz, ch)
+    lines = []
+    for row in range(h):
+        out = []
+        for col in range(w):
+            if (col, row) not in cells:
+                out.append(" ")
+                continue
+            depth, ch = cells[(col, row)]
+            shade = _DEPTH[max(0, min(len(_DEPTH) - 1, int((0.9 - depth) / 1.8 * len(_DEPTH))))]
+            out.append(f"\033[38;5;{shade}m{ch}" if colour else ch)
+        lines.append("".join(out) + (_RESET if colour else ""))
+    return lines
+
+
+def intro(stream=None, frames: int = 34, delay: float = 0.06, sleep=time.sleep) -> None:
+    """A short turn of the brain at the top of the screen; it ends on the angle that the welcome screen keeps."""
+    stream = stream or sys.stdout
+    if not use_colour(stream) or os.environ.get("VOR_NO_INTRO"):
+        return
+    try:
+        stream.write("\033[?25l\n")
+        for i in range(frames):
+            angle = FINAL_ANGLE + 2 * math.pi * (1 - i / (frames - 1)) ** 2   # slows down and settles
+            if i:
+                stream.write(f"\033[{BRAIN_HEIGHT}A")
+            stream.write("\n".join(f"  {line}" for line in brain_frame(angle)) + "\n")
+            stream.flush()
+            sleep(delay)
+        stream.write(f"\033[{BRAIN_HEIGHT}A\033[J")   # the welcome screen draws the brain again, in its place
+    finally:
+        stream.write("\033[?25h")
+        stream.flush()
 
 
 def _brain_numbers(brain: str | Path) -> dict:
@@ -159,9 +220,9 @@ def banner(inst: dict, now: datetime | None = None, colour: bool = True) -> str:
         rows.append(f"🔔 next: {t['text'][:40]} ({t['next_run'][:16].replace('T', ' ')})")
     rows.append(f"🌙 last night round: {_ago(d['sleep'], now)}")
     title = "V Ö R" + (f"  ·  {d['name']}" if d["name"] else "")
-    art = [paint(line, _BLUE, colour) for line in EYE]
-    right = [paint(title, _BOLD + _LIGHT, colour), paint("a second brain that gets to know you", _DIM, colour), "", *rows]
+    art = brain_frame(FINAL_ANGLE, colour)
+    right = ["", "", paint(title, _BOLD + _LIGHT, colour), paint("a second brain that gets to know you", _DIM, colour), "", *rows]
     height = max(len(art), len(right))
-    art += [" " * len(EYE[0])] * (height - len(art))
+    art += [" " * BRAIN_WIDTH] * (height - len(art))
     right += [""] * (height - len(right))
-    return "\n" + "\n".join(f" {a}   {r}" for a, r in zip(art, right)) + "\n"
+    return "\n".join(f"  {a}   {r}" for a, r in zip(art, right)) + "\n"

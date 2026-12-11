@@ -54,7 +54,7 @@ def test_the_status_line_turns_red_near_the_budget(inst):
 def test_banner_shows_the_eye_the_name_and_the_facts(inst):
     text = terminal.banner(inst, NOW, colour=False)
     assert "V Ö R  ·  Alex" in text and "3 notes" in text and "1 open conflict" in text
-    assert "48% of your subscription" in text and "▄▄▄▄" in text and "\033" not in text
+    assert "48% of your subscription" in text and "\033" not in text and any(c.isdigit() for c in text.splitlines()[3])
 
 
 def test_without_a_brain_or_measurement_it_does_not_break(tmp_path):
@@ -88,3 +88,39 @@ def test_apply_gives_the_owner_a_status_line_and_spinner_texts_but_not_a_profile
     assert owner["spinnerVerbs"]["verbs"] == terminal.SPINNER_VERBS
     profile = json.loads(apply_mod._settings(repo, w, scopes=["family"], profile="family"))
     assert "statusLine" not in profile
+
+
+def test_the_brain_is_made_of_digits_has_a_fixed_size_and_turns():
+    a, b = terminal.brain_frame(0.6, colour=False), terminal.brain_frame(2.0, colour=False)
+    assert len(a) == terminal.BRAIN_HEIGHT and all(len(line) == terminal.BRAIN_WIDTH for line in a)
+    assert set("".join(a)) <= set("0123456789ABCDEF ") and a != b and a == terminal.brain_frame(0.6, colour=False)
+    assert "\033[38;5;" in "".join(terminal.brain_frame(0.6, colour=True))
+
+
+def test_the_intro_plays_frames_and_always_restores_the_cursor():
+    class Tty(__import__("io").StringIO):
+        def isatty(self):
+            return True
+
+    out, naps = Tty(), []
+    terminal.intro(out, frames=5, delay=0.01, sleep=naps.append)
+    text = out.getvalue()
+    assert len(naps) == 5 and text.startswith("\033[?25l") and text.endswith("\033[?25h")
+    assert text.count("\033[11A") == 5      # 4 frames move back up, plus the final clear
+
+
+def test_the_intro_stays_silent_without_a_terminal_or_when_switched_off(monkeypatch):
+    import io
+
+    out = io.StringIO()
+    terminal.intro(out, frames=3, sleep=lambda s: None)
+    assert out.getvalue() == ""
+
+    class Tty(io.StringIO):
+        def isatty(self):
+            return True
+
+    monkeypatch.setenv("VOR_NO_INTRO", "1")
+    out = Tty()
+    terminal.intro(out, frames=3, sleep=lambda s: None)
+    assert out.getvalue() == ""
