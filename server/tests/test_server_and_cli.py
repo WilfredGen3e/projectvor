@@ -18,7 +18,7 @@ def test_persona_build(tmp_path):
     code = cli.main(["persona", "build", "--agents", str(REPO / "agent" / "agents"), "--out", str(out)])
     assert code == 0
     made = sorted(p.name for p in out.glob("*.md"))
-    assert made == ["archivist.md", "builder.md", "cardmaker.md", "curator.md", "researcher.md", "teacher.md"]
+    assert made == ["archivist.md", "builder.md", "cardmaker.md", "curator.md", "researcher.md", "scout.md", "teacher.md"]
     text = (out / "researcher.md").read_text(encoding="utf-8")
     assert text.startswith("---\nname: researcher")
     assert "Do not edit by hand" in text

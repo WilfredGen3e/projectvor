@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import sys
@@ -551,6 +552,25 @@ def cmd_watch(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_subagent(args: argparse.Namespace) -> int:
+    """Hook for the `Agent` tool of Claude Code: JSON on stdin; exit 2 with a message on stderr refuses the call."""
+    from . import subagents, watch
+
+    try:
+        event = json.load(sys.stdin)
+        inst = settings.load(_config_path(args))
+        if args.action == "gate":
+            allowed, message = subagents.gate(inst, event, lambda: watch.may_background(inst))
+            if not allowed:
+                print(message, file=sys.stderr)
+                return 2
+        else:
+            subagents.done(inst, event)
+    except Exception:  # noqa: BLE001 - a hook must never break a conversation: on an error the call goes ahead
+        return 0
+    return 0
+
+
 def cmd_task_run(args: argparse.Namespace) -> int:
     """Carry out the scheduled runs that are due (its own unit: a Claude session takes minutes and memory)."""
     from . import task_run, tasks, watch
@@ -986,6 +1006,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="may background work start now? exit 0 yes, 1 no (for vor-night)")
     wk.set_defaults(func=cmd_watch)
     sub.add_parser("statusline", help="status line for the terminal chat").set_defaults(func=cmd_statusline)
+    sa = sub.add_parser("subagent", help="hook for subagents: gate (before) and done (after)")
+    sa.add_argument("action", choices=["gate", "done"])
+    sa.set_defaults(func=cmd_subagent)
     sub.add_parser("task-run", help="carry out scheduled runs that are due (Claude, read-only)").set_defaults(func=cmd_task_run)
     sub.add_parser("briefing", help="morning briefing via Telegram (only if there is something)").set_defaults(func=cmd_briefing)
     sub.add_parser("evening-question", help="the evening question via Telegram").set_defaults(func=cmd_evening_question)
