@@ -5,6 +5,7 @@ Short lessons from building Vör. Newest on top. Per lesson: what happened, and 
 
 ## 2026-12-11
 
+- **A subagent keeps running after its tool call returned.** Counting from `PreToolUse` to `PostToolUse` of the `Agent` tool freed the place at once (0 seconds) so the limit of three was never reached. Track the real life of a subagent with `SubagentStart` and `SubagentStop` (they carry `agent_id`). Test a hook against a real session on the target machine, not only with fake events.
 - **A rename must also reach `pyproject.toml`.** The console script `vor-hook` still pointed at the old module name, so the knowledge-per-query hook crashed after the update; a hook fails silently by design, so only a manual run showed it. After renaming modules: run every entry point once, and keep a test that imports each script target.
 - **A codemod that translates identifiers also translates strings that are data.** Mechanical Dutch→English renaming turned
   `"toon"` into `"show"`, `startswith("behoud")` into `"kept"`, a data key `invoer` into `"entry"`, and made Dutch words that are also

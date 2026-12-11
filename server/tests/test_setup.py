@@ -134,7 +134,7 @@ def test_apply_makes_runtime_and_is_idempotent(inst, paths):
     for name in expected:
         assert (runtime / name).exists(), name
     assert (runtime / "workspace").is_dir()
-    assert len(res.new) == 23  # 20 + the scout and the 2 subagent hooks
+    assert len(res.new) == 24  # 20 + the scout and the 3 subagent hooks
 
     soul = (runtime / "SOUL.md").read_text(encoding="utf-8")
     assert "Alex" in soul and "{{" not in soul

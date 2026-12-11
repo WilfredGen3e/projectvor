@@ -33,13 +33,25 @@ def test_three_subagents_may_run_and_the_fourth_is_refused_with_a_reason(inst):
     assert allowed is False and "3 subagents" in message and "yourself" in message
 
 
-def test_a_finished_subagent_frees_a_place_and_is_booked(inst, tmp_path):
+def start(n, kind="scout"):
+    return {"agent_id": f"agent-{n}", "agent_type": kind}
+
+
+def test_a_reservation_becomes_a_running_subagent_and_a_finished_one_frees_its_place(inst, tmp_path):
     for n in (1, 2, 3):
         subagents.gate(inst, event(n), ALLOWED, NOW)
-    subagents.done(inst, event(2), NOW + timedelta(seconds=42))
-    assert subagents.gate(inst, event(4), ALLOWED, NOW + timedelta(seconds=43))[0] is True
+        subagents.start(inst, start(n), NOW + timedelta(seconds=1))
+    assert subagents.gate(inst, event(4), ALLOWED, NOW + timedelta(seconds=2))[0] is False    # three are really running
+    subagents.done(inst, start(2), NOW + timedelta(seconds=43))
+    assert subagents.gate(inst, event(4), ALLOWED, NOW + timedelta(seconds=44))[0] is True
     booked = json.loads((tmp_path / "subagent-runs.jsonl").read_text())
     assert booked["type"] == "scout" and booked["seconds"] == 42
+
+
+def test_a_reservation_that_never_started_expires(inst):
+    for n in (1, 2, 3):
+        subagents.gate(inst, event(n), ALLOWED, NOW)
+    assert subagents.gate(inst, event(4), ALLOWED, NOW + subagents.PENDING_AFTER + timedelta(seconds=1))[0] is True
 
 
 def test_nothing_starts_above_the_budget(inst):
@@ -51,12 +63,14 @@ def test_nothing_starts_above_the_budget(inst):
 def test_a_crashed_session_does_not_block_for_ever(inst):
     for n in (1, 2, 3):
         subagents.gate(inst, event(n), ALLOWED, NOW)
+    for n in (1, 2, 3):
+        subagents.start(inst, start(n), NOW)
     later = NOW + subagents.STALE_AFTER + timedelta(minutes=1)
     assert subagents.gate(inst, event(9), ALLOWED, later)[0] is True
 
 
 def test_done_without_a_gate_changes_nothing(inst, tmp_path):
-    subagents.done(inst, event(7), NOW)
+    subagents.done(inst, start(7), NOW)
     assert not (tmp_path / "subagent-runs.jsonl").exists()
 
 
@@ -90,8 +104,9 @@ def test_the_scout_is_a_cheap_read_only_subagent_and_the_hooks_are_installed():
     scout = apply_mod.personas(REPO / "agent" / "agents")["scout.md"]
     assert "model: haiku" in scout and "mcp__vor__remember" not in scout and "WebSearch" in scout
     settings = json.loads((REPO / "agent" / "settings.json").read_text())
-    for event_name, script in (("PreToolUse", "subagent_gate.sh"), ("PostToolUse", "subagent_done.sh")):
-        assert settings["hooks"][event_name][0]["matcher"] == "Agent"
+    assert settings["hooks"]["PreToolUse"][0]["matcher"] == "Agent"
+    for event_name, script in (("PreToolUse", "subagent_gate.sh"), ("SubagentStart", "subagent_start.sh"),
+                               ("SubagentStop", "subagent_done.sh")):
         assert script in settings["hooks"][event_name][0]["hooks"][0]["command"]
         assert (REPO / "agent" / "hooks" / script).stat().st_mode & 0o111
     assert subprocess.run(["bash", "-n", str(REPO / "agent" / "hooks" / "subagent_gate.sh")]).returncode == 0
