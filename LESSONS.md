@@ -5,6 +5,7 @@ Short lessons from building Vör. Newest on top. Per lesson: what happened, and 
 
 ## 2026-12-11
 
+- **A rename must also reach `pyproject.toml`.** The console script `vor-hook` still pointed at the old module name, so the knowledge-per-query hook crashed after the update; a hook fails silently by design, so only a manual run showed it. After renaming modules: run every entry point once, and keep a test that imports each script target.
 - **A codemod that translates identifiers also translates strings that are data.** Mechanical Dutch→English renaming turned
   `"toon"` into `"show"`, `startswith("behoud")` into `"kept"`, a data key `invoer` into `"entry"`, and made Dutch words that are also
   English words invisible. Tests caught most of it, but only because the fixtures were translated too. After a codemod: run a Dutch-word

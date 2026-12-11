@@ -14,7 +14,7 @@ dev = ["pytest>=8"]
 [project.scripts]
 vor-mcp = "vor_mcp.server:main"
 vor = "vor_mcp.cli:main"
-vor-hook = "vor_mcp.vraagkennis:hook"
+vor-hook = "vor_mcp.query_knowledge:hook"
 
 [build-system]
 requires = ["setuptools>=68"]
