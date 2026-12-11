@@ -203,8 +203,8 @@ def test_vor_nacht_roept_archivaris_alleen_aan_bij_werk(tmp_path):
     log = tmp_path / "aanroepen.log"
     (nep / "vor").write_text(
         f"#!/usr/bin/env bash\necho \"vor $*\" >> {log}\n"
-        "if [[ $1 == slaapfase ]]; then echo \"$VOR_NEP_WERK\"; fi\n"
-        "if [[ $1 == waak && ${VOR_NEP_MAG:-ja} == nee ]]; then echo 'zevendaags 75%'; exit 1; fi\n"
+        "if [[ $1 == sleep ]]; then echo \"$VOR_NEP_WERK\"; fi\n"
+        "if [[ $1 == watch && ${VOR_NEP_MAG:-ja} == nee ]]; then echo 'zevendaags 75%'; exit 1; fi\n"
     )
     (nep / "claude").write_text(f"#!/usr/bin/env bash\necho \"claude $1 $2 $3\" >> {log}\n")
     for f in nep.iterdir():
@@ -218,15 +218,15 @@ def test_vor_nacht_roept_archivaris_alleen_aan_bij_werk(tmp_path):
     r = subprocess.run([REPO / "scripts" / "vor-nacht"], env={**omgeving, "VOR_NEP_WERK": geen_werk})
     assert r.returncode == 0
     assert log.read_text().splitlines() == [
-        "vor slaapfase --json", "vor leer", "vor update --controleer", "vor export", "vor beheer"]
+        "vor sleep --json", "vor learn", "vor update --check", "vor export", "vor admin"]
 
     log.unlink()
     werk = json.dumps({"werk": {"inbox": 2, "dubbelen": 0}, "werklijst": {"inbox": [{"bestand": "a.md"}]}})
     r = subprocess.run([REPO / "scripts" / "vor-nacht"], env={**omgeving, "VOR_NEP_WERK": werk})
     assert r.returncode == 0
     assert log.read_text().splitlines() == [
-        "vor slaapfase --json", "vor waak --mag-achtergrond", "vor leerbudget start --taak archivaris --soort onderhoud",
-        "claude -p --model haiku", "vor leerbudget stop", "vor leer", "vor update --controleer", "vor export", "vor beheer"]
+        "vor sleep --json", "vor watch --allow-background", "vor learn-budget start --task archivaris --kind onderhoud",
+        "claude -p --model haiku", "vor learn-budget stop", "vor learn", "vor update --check", "vor export", "vor admin"]
 
     # Boven de budgetgrens slaat de nacht de archivaris over; de rest (export, beheerpagina) gaat gewoon door.
     log.unlink()
@@ -234,7 +234,7 @@ def test_vor_nacht_roept_archivaris_alleen_aan_bij_werk(tmp_path):
                        capture_output=True, text=True)
     assert r.returncode == 0 and "archivaris overgeslagen: zevendaags 75%" in r.stdout
     assert log.read_text().splitlines() == [
-        "vor slaapfase --json", "vor waak --mag-achtergrond", "vor leer", "vor update --controleer", "vor export", "vor beheer"]
+        "vor sleep --json", "vor watch --allow-background", "vor learn", "vor update --check", "vor export", "vor admin"]
 
 
 def test_beheerpagina_toont_update(g, tmp_path, monkeypatch):

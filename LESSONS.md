@@ -4,6 +4,12 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-11
 
+- **Sla geen test over omdat hij lokaal faalt; zorg dat hij lokaal kan draaien.** Een test die op macOS stukging (GNU `timeout`
+  ontbreekt) liet ik weg, en juist die testte de hernoemde commando's: CI werd rood op `main`. Draai de hele suite voor je
+  mergt, desnoods met een shim voor het ontbrekende programma, en kijk na het mergen of CI op `main` groen is.
+- **Het slot-register van een proces wordt na een `fork` geërfd, het slot zelf niet.** Het kindproces dacht het slot al te hebben
+  en wachtte niet. Het register hoort bij een proces-ID en begint in een kind opnieuw.
+
 - **Een tool hernoemen raakt ook wat het model leest.** Werkregels, persona's, hooks en prompts in Python noemen tools in
   backticks; dat model roept anders een tool aan die niet meer bestaat. Zoek na het hernoemen ook de bare namen in tekst, en laat
   een test de lijst van geregistreerde tools tegen de permissies en de werkregels leggen.
