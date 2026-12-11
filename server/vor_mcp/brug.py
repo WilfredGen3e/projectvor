@@ -66,7 +66,7 @@ class Resultaat:
     tekst: str = ""
     sessie: str | None = None
     fout: str | None = None
-    meta: dict | None = None      # verbruik van deze beurt: beurten, tokens, kosten (voor `vor toets`)
+    meta: dict | None = None      # verbruik van deze beurt: beurten, tokens, kosten (voor `vor eval`)
 
 
 def verbruik(data: dict) -> dict:

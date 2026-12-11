@@ -195,7 +195,7 @@ def maak_html(m: dict, *, exportlijst: list[Path], config: dict, leren: dict | N
     bijgewerkt = datetime.now().astimezone().strftime("%d-%m-%Y %H:%M")
     up = m.get("update")
     if not up:
-        updateregel = '<p class="sub">Update: nog niet gecontroleerd (<code>vor update --controleer</code>).</p>'
+        updateregel = '<p class="sub">Update: nog niet gecontroleerd (<code>vor update --check</code>).</p>'
         updatekop = ""
     elif up.get("fout"):
         updateregel = f'<p class="let">Update-controle mislukt: {_e(up["fout"])}</p>'

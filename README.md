@@ -45,7 +45,7 @@ sha256sum -c get-vor.sh.sha256 && less get-vor.sh && sudo bash get-vor.sh
 
 ## Praten vanaf je eigen computer
 
-Op de Vör-machine zelf: `vor praat` (`vor praat -c` gaat verder met het vorige gesprek). Vanaf een andere computer in
+Op de Vör-machine zelf: `vor chat` (`vor chat -c` gaat verder met het vorige gesprek). Vanaf een andere computer in
 hetzelfde netwerk, met één keer instellen, daarna gewoon `vor`:
 
 - Mac of Linux: zet [`client/vor.sh`](client/vor.sh) als `vor` in een map op je pad en zorg dat `ssh vor` werkt.
@@ -62,13 +62,18 @@ Een Proxmox-LXC helemaal vanaf nul: [`docs/installatie-lxc.md`](docs/installatie
 | Commando | Wat het doet |
 | --- | --- |
 | `vor setup` | Wizard; kan altijd opnieuw (behouden, nalopen of opnieuw beginnen) |
-| `vor apply` | Maakt de werkmap van Vör opnieuw uit `vor.yaml` (`--droog`, `--diff`) |
-| `vor check` | Controleert de installatie (`--diep` test ook de Claude-login) |
-| `vor update` | Bijwerken vanuit GitHub (`--controleer` alleen kijken, `--terug` vorige versie) |
-| `vor over` | Wat is Vör? |
-| `vor zoek`, `vor lees` | In het geheugen zoeken en lezen |
-| `vor slaapfase`, `vor export`, `vor beheer` | Nachtelijk onderhoud, export en beheerpagina (draait vanzelf via `vor-nacht`) |
-| `vor inbox`, `vor dubbelen`, `vor conflicten`, `vor samenvoegen`, `vor herbouw` | Onderhoud met de hand |
+| `vor apply` | Maakt de werkmap van Vör opnieuw uit `vor.yaml` (`--dry-run`, `--diff`) |
+| `vor check` | Controleert de installatie (`--deep` test ook de Claude-login) |
+| `vor update` | Bijwerken vanuit GitHub (`--check` alleen kijken, `--terug` vorige versie) |
+| `vor brain log`, `vor brain revert <commit>` | De geschiedenis van de brain bekijken of een commit terugdraaien |
+| `vor about` | Wat is Vör? |
+| `vor search`, `vor read` | In het geheugen zoeken en lezen |
+| `vor sleep`, `vor export`, `vor admin` | Nachtelijk onderhoud, export en beheerpagina (draait vanzelf via `vor-nacht`) |
+| `vor inbox`, `vor duplicates`, `vor conflicts`, `vor merge`, `vor rebuild` | Onderhoud met de hand |
+
+De commando's, acties en vlaggen zijn Engels (`vor chat`, `vor sleep`, `vor skill list`, `--dry-run`). De oude Nederlandse
+namen (`vor praat`, `vor slaapfase`, `--droog`) werken als alias; `vor --help` toont ze achter de nieuwe naam. Hoe Vör tegen je
+praat, volgt de `taal` in `vor.yaml`.
 
 Alles wat je instelt staat in één bestand: `vor.yaml` (zie [`vor.yaml.example`](vor.yaml.example)). Vör
 draait vanuit een gegenereerde werkmap buiten de repo ([ADR 0005](docs/adr/0005-runtime-map-buiten-de-repo.md)).

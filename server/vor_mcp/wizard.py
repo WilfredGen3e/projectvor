@@ -220,7 +220,7 @@ def vraag_profielen(v: Vrager, inst: dict) -> dict:
                 break
             v.zeg("  Kies minstens één kader uit de lijst.")
         profielen[sleutel] = {"naam": naam, "kaders": gekozen}
-        v.zeg("  Een chat koppel je daarna met `vor profiel koppel` (komt in de volgende stap).")
+        v.zeg("  Een chat koppel je daarna met `vor profile link` (komt in de volgende stap).")
     return profielen
 
 

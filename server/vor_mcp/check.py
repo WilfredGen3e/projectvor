@@ -180,18 +180,18 @@ def _koppel_controles(inst: dict) -> list[Controle]:
     if onbekend:
         uit.append(Controle("koppelingen", WAARSCHUWING,
                             f"chats hangen aan profiel(en) die niet meer in vor.yaml staan: {', '.join(onbekend)}",
-                            "vor profiel loskoppel <profiel>"))
+                            "vor profile unlink <profiel>"))
     if inst["proactief"]["telegram"]:
         if not per_profiel.get(EIGENAAR):
             uit.append(Controle("koppelingen", WAARSCHUWING, "jouw eigen chat is nog niet gekoppeld aan `ik`",
-                                "vor profiel koppel-direct ik telegram:<jouw-chat-id>"))
+                                "vor profile link-direct ik telegram:<jouw-chat-id>"))
         else:
             tekst = ", ".join(f"{p}: {n}" for p, n in sorted(per_profiel.items()))
             uit.append(Controle("koppelingen", OK, tekst))
     if data["wachtend"]:
         uit.append(Controle("koppelen", WAARSCHUWING,
                             f"een chat wacht op akkoord voor '{data['wachtend']['profiel']}'",
-                            f"vor profiel akkoord {data['wachtend']['code']}  (of: vor profiel afwijzen)"))
+                            f"vor profile approve {data['wachtend']['code']}  (of: vor profile reject)"))
     return uit
 
 

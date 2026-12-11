@@ -97,7 +97,7 @@ def revert_begin(brain: Path, sha: str) -> str:
     if len(ouders.split()) != 1:
         raise GitFout(f"commit {sha} is geen gewone commit (de eerste of een merge) en kan niet worden teruggedraaid")
     if not _schoon(brain):
-        raise GitFout("de brain heeft wijzigingen die nog niet zijn gecommit; draai eerst `vor herbouw` of commit ze")
+        raise GitFout("de brain heeft wijzigingen die nog niet zijn gecommit; draai eerst `vor rebuild` of commit ze")
     uit = subprocess.run([*git, "revert", "--no-commit", sha], capture_output=True, text=True)
     if uit.returncode != 0:
         revert_afbreken(brain)

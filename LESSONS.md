@@ -4,6 +4,13 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-11
 
+- **Een hernoeming van commando's raakt meer dan de parser.** Permissieregels (`Bash(vor zoek:*)`), systemd-units, `vor-nacht`,
+  de persona's, de clientscripts en de CI roepen ze aan op tekst. Pas ze in één keer aan met één vertaaltabel, laat de oude
+  namen als alias werken, en werk eerst de LXC bij (`vor update`) vóór je de clientscripts op een laptop gebruikt. Bij
+  `add_argument` met twee vlaggen bepaalt de eerste lange vlag `dest`; zet `dest=` expliciet zodat de handlers niet veranderen.
+- **Test op gelijktijdige lezers mag niet eisen dat alles gecommit is.** Lezers loggen `zoek` zonder te committen, dus
+  `git status` kan terecht een gewijzigd logboek tonen.
+
 - **Een `flock` op een nieuw bestandshandvat blokkeert ook je eigen proces.** Toen lezers (`zoek`) het schrijfslot gingen
   nemen voor het herbouwen van de index, hing `onthoud` zichzelf vast: het houdt het slot en roept intern `zoek` aan. Het slot
   is nu herbruikbaar binnen één thread (teller per slotbestand). Test het slot dus altijd met geneste aanroepen, en laat een

@@ -169,7 +169,7 @@ def test_check_toont_koppelingen_en_wachtende_chat(config, tmp_path):
     inst = instellingen.laad(config)
     inst["proactief"]["telegram"] = True
     zonder = {c.naam + c.status: c for c in check_mod._koppel_controles(inst)}
-    assert any("koppel-direct" in c.oplossing for c in zonder.values())
+    assert any("link-direct" in c.oplossing for c in zonder.values())
     k = Koppelingen(tmp_path / "staat", ["gezin"])
     k.koppel_direct("ik", "telegram", 1)
     k.open_venster("gezin")

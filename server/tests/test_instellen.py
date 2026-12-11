@@ -357,7 +357,7 @@ def test_profiel_settings_en_mcp_zijn_beperkt(met_gezin):
     assert settings["env"]["VOR_PROFIEL"] == mcp["mcpServers"]["vor"]["env"]["VOR_PROFIEL"] == "gezin"
     assert settings["enabledPlugins"] == {"telegram@claude-plugins-official": False}
     deny = settings["permissions"]["deny"]
-    assert "Bash(vor profiel:*)" in deny and "Bash(vor apply:*)" in deny  # koppelen beslist nooit het model
+    assert "Bash(vor profile:*)" in deny and "Bash(vor apply:*)" in deny  # koppelen beslist nooit het model
     assert any(r.startswith("Read(/") and "staat" in r for r in deny)       # koppelingen
     assert any(r.startswith("Read(/") and r.rstrip("*/)").endswith(Path(met_gezin["paden"]["env"]).parent.name)
                for r in deny)                                                # geheimen

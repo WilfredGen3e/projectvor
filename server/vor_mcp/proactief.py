@@ -2,7 +2,7 @@
 
 - `vor briefing`: één korte melding met wat aandacht vraagt (conflicten, inbox, skills op proef, limieten, storingen).
   Staat er niets, dan komt er niets: geen bericht om het bericht.
-- `vor avondvraag`: één vraag aan de eigenaar. Het antwoord komt via de brug; die geeft het model de vraag als context
+- `vor evening-question`: één vraag aan de eigenaar. Het antwoord komt via de brug; die geeft het model de vraag als context
   mee (binnen 4 uur), zodat het antwoord in het dagboek belandt. Het model hoeft niets te raden.
 """
 

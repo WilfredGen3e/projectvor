@@ -239,10 +239,15 @@ Verzameld om in één of twee avonden langs te lopen. Niets hiervan blokkeert he
   (`git-fout`). Nieuw: `vor brain log` en `vor brain revert <commit> [--dry-run]` (logboek en ID-teller blijven staan).
   Test met drie schrijvende en twee lezende processen tegelijk.
 
+- 2026-12-11 — Engelse CLI (stap 1 van 2): commando's, acties en vlaggen Engels (`vor chat`, `vor sleep`, `vor search`,
+  `vor skill list`, `--dry-run`, ...); Nederlandse namen blijven alias. Permissieregels, units, `vor-nacht`, persona's,
+  clientscripts, CI en docs aangepast. Systemd-unitnamen (`vor-slaapfase.timer`) blijven voorlopig Nederlands.
+
 ## Volgende stap
 
-- Engelse CLI-commando's en MCP-toolnamen (besluit van de eigenaar 2026-12-11): eerst een plan met oude namen als alias.
-  Gesprekstaal blijft die van de gebruiker (`taal` in `vor.yaml`).
+- Stap 2: Engelse MCP-toolnamen (`remember`, `search`, `read`, ...) in een eigen PR, met persona's en permissies.
+  Daarna eventueel de notitievelden in de brain (vraagt een migratie).
+- Na het mergen van stap 1: op de LXC `vor update`, daarna `vor check`; de laptopclients gebruiken `vor chat` pas dan.
 
 ## Nog niet gedaan uit PRD §8
 

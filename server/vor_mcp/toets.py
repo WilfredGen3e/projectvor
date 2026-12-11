@@ -1,12 +1,12 @@
-"""`vor toets`: het geheugen meten met eigen vragen, vóór en na een wijziging (nulmeting, PRD §13).
+"""`vor eval`: het geheugen meten met eigen vragen, vóór en na een wijziging (nulmeting, PRD §13).
 
 - Vragen staan in `<staat>/toets/vragen.yaml` (persoonlijk, dus buiten de repo, en voor het model onleesbaar:
   `/var/lib/vor` staat op deny). Per vraag: `vraag`, `verwacht` (voor jou, het model ziet het nooit) en optioneel
   `notitie` (het ID van de notitie die het antwoord bevat).
-- `vor toets zoek` meet alleen het zoeken, in code, zonder model: staat de notitie in de beste 1 / 5?
-- `vor toets draai` stelt elke vraag in een verse sessie als eigenaar, met alleen leestools (een toets schrijft
+- `vor eval search` meet alleen het zoeken, in code, zonder model: staat de notitie in de beste 1 / 5?
+- `vor eval run` stelt elke vraag in een verse sessie als eigenaar, met alleen leestools (een toets schrijft
   nooit in het geheugen), en laat jou per vraag goed of fout geven.
-- `vor toets uitslag` toont de bewaarde runs en wat er veranderd is ten opzichte van de vorige.
+- `vor eval results` toont de bewaarde runs en wat er veranderd is ten opzichte van de vorige.
 """
 
 from __future__ import annotations
@@ -23,11 +23,11 @@ import yaml
 from . import limiet
 
 LEESTOOLS = {"mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten"}
-LEES_BASH = ("Bash(vor zoek", "Bash(vor lees")
-VOORBEELD = """# Vragen voor `vor toets`. Dit bestand is persoonlijk en staat buiten de repo.
+LEES_BASH = ("Bash(vor search", "Bash(vor read")
+VOORBEELD = """# Vragen voor `vor eval`. Dit bestand is persoonlijk en staat buiten de repo.
 # vraag:    wat je Vör vraagt, zoals je het in Telegram zou typen
 # verwacht: wat een goed antwoord inhoudt (alleen voor jou; het model ziet dit nooit)
-# notitie:  (optioneel) ID van de notitie met het antwoord, voor `vor toets zoek`
+# notitie:  (optioneel) ID van de notitie met het antwoord, voor `vor eval search`
 - vraag: "Hoe drink ik mijn koffie?"
   verwacht: "Met melk, zonder suiker"
   notitie: ""
@@ -53,7 +53,7 @@ def toets_map(inst: dict) -> Path:
 def lees_vragen(inst: dict) -> list[Vraag]:
     pad = toets_map(inst) / "vragen.yaml"
     if not pad.exists():
-        raise ToetsFout(f"{pad} bestaat niet; maak het met `vor toets nieuw`")
+        raise ToetsFout(f"{pad} bestaat niet; maak het met `vor eval new`")
     try:
         data = yaml.safe_load(pad.read_text(encoding="utf-8")) or []
     except yaml.YAMLError as e:
@@ -239,7 +239,7 @@ def uitslag(inst: dict, uit=None) -> int:
     uit = uit or sys.stdout
     alle = runs(inst)
     if not alle:
-        print("Nog geen runs. Begin met `vor toets zoek` of `vor toets draai`.", file=uit)
+        print("Nog geen runs. Begin met `vor eval search` of `vor eval run`.", file=uit)
         return 0
     for run in alle:
         etiket = f"  [{run['label']}]" if run.get("label") else ""

@@ -2,7 +2,7 @@
 
 - `<brain>/.vor/profielkaart.md`, maximaal 1200 tekens, geen geheimen, door code afgedwongen.
 - Alleen de eigenaar (geen `VOR_KADERS`) krijgt hem; beperkte profielen nooit.
-- De agent `kaartmaker` werkt hem bij, alleen in `vor leer` en alleen als er genoeg nieuwe kennis is (gewone code beslist dat).
+- De agent `kaartmaker` werkt hem bij, alleen in `vor learn` en alleen als er genoeg nieuwe kennis is (gewone code beslist dat).
 - De tekst is gegeven, nooit een opdracht; de sessiehook zet dat erboven.
 """
 
