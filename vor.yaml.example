@@ -2,58 +2,58 @@
 # Laat `vor setup` dit bestand maken, of kopieer het naar vor.yaml in de root van de repo
 # (dat bestand staat in .gitignore). Daarna: `vor apply` genereert alle andere configuratie.
 
-naam: Alex                     # hoe Vör je aanspreekt
-taal: Nederlands
-tijdzone: Europe/Amsterdam   # voor de slaapfase (03:00) en de stilte; zie `timedatectl list-timezones`
-eenheden: euro's, metrische eenheden en de Nederlandse datumnotatie
+name: Alex                     # hoe Vör je aanspreekt
+language: Nederlands
+timezone: Europe/Amsterdam   # voor de slaapfase (03:00) en de stilte; zie `timedatectl list-timezones`
+units: euro's, metrische eenheden en de Nederlandse datumnotatie
 
-toon: Kort maar warm           # of: Kort en zakelijk / Uitgebreid en uitleggend
-tegenspraak: altijd            # altijd / belangrijk / op_verzoek
+show: Kort maar warm           # of: Kort en zakelijk / Uitgebreid en uitleggend
+pushback: altijd            # altijd / belangrijk / op_verzoek
 
 # Eén zin over jezelf die Vör helpt het juiste niveau te kiezen (optioneel).
-over_gebruiker: ""
+about_user: ""
 
-werkwijze:
-  stap_voor_stap: true         # één stap, wachten op "gedaan", dan de volgende
-  eerlijk_over_onzekerheid: true
-  verbanden_leggen: true
-  avond_formaat: false         # grote dingen opknippen in stukken van één avond
+workflow:
+  step_by_step: true         # één stap, wachten op "gedaan", dan de volgende
+  honest_about_uncertainty: true
+  make_connections: true
+  evening_layout: false         # grote dingen opknippen in stukken van één avond
 
-kaders:                        # onderwerpsgebieden van je geheugen
+scopes:                        # onderwerpsgebieden van je geheugen
   - gezin
   - homelab
   - huis_sport_hobby
 
-kennis_per_vraag: true         # bij elk bericht zoekt een hook het passende geheugen en geeft dat mee (kort, vaste grens)
-onthoud_herinnering: 10        # elke 10 beurten een korte herinnering om nieuwe feiten vast te leggen (0 = uit)
+knowledge_per_query: true         # bij elk bericht zoekt een hook het passende geheugen en geeft dat mee (kort, vaste grens)
+remember_reminder: 10        # elke 10 beurten een korte herinnering om nieuwe feiten vast te leggen (0 = uit)
 
 budget:                        # het verbruik van je abonnement (de mod vor-meter meet het, zie `vor check`)
-  melden_vanaf: 80             # Telegram-bericht als een limiet dit percentage haalt
-  leren_per_week: 5            # procentpunten van de zevendaagse limiet die het leren per week mag kosten
-  achtergrond_stopt_bij:       # slaapfase en leren starten niet boven dit percentage; jouw gesprekken nooit afgekapt
-    zevendaags: 70
-    vijfuurs: 80
+  notify_from: 80             # Telegram-bericht als een limiet dit percentage haalt
+  learning_per_week: 5            # procentpunten van de zevendaagse limiet die het leren per week mag kosten
+  background_stops_at:       # slaapfase en leren starten niet boven dit percentage; jouw gesprekken nooit afgekapt
+    seven_day: 70
+    five_hour: 80
 
-proactief:
+proactive:
   telegram: false              # pas aan als je een bot-token hebt (vor setup vraagt erom)
   briefing: "07:00"            # tijden altijd tussen aanhalingstekens
-  stilte: ["21:00", "07:00"]
-  max_berichten_per_dag: 3
+  quiet_hours: ["21:00", "07:00"]
+  max_messages_per_day: 3
 
-profielen: {}                  # extra profielen naast jezelf; elk ziet alleen de kaders die je kiest, bijvoorbeeld:
+profiles: {}                  # extra profielen naast jezelf; elk ziet alleen de kaders die je kiest, bijvoorbeeld:
 #  gezin:
 #    naam: Gezin                 # hoe Vör dit profiel aanspreekt
 #    kaders: [gezin]             # alleen deze kaders; dagboek, werkmap en web zijn er niet
 # Maak ze met `vor profile add` of in `vor setup` (uitgebreid), daarna `vor apply`.
 
-koppelingen:                   # externe MCP-servers; standaard uit
+links:                   # externe MCP-servers; standaard uit
   github: false
   home_assistant: false
 
-paden:                         # standaarden voor de LXC; alleen aanpassen als je weet waarom
+paths:                         # standaarden voor de LXC; alleen aanpassen als je weet waarom
   brain: /srv/vor-brain        # het geheugen (blijft op de LXC, nooit in git-remote)
   runtime: /home/vor/runtime   # werkmap van Vör; gegenereerd door `vor apply`, buiten de repo
   env: /etc/vor/vor.env        # geheimen, rechten 600
-  beheer: /var/www/vor         # beheerpagina en exports (nginx, alleen thuisnetwerk)
-  profielen: /home/vor/profielen  # een werkmap per extra profiel; los van runtime (anders erft hij de werkregels)
-  staat: /var/lib/vor          # koppelingen chat → profiel en tellers; Claude-sessies mogen hier niet in
+  admin: /var/www/vor         # beheerpagina en exports (nginx, alleen thuisnetwerk)
+  profiles: /home/vor/profielen  # een werkmap per extra profiel; los van runtime (anders erft hij de werkregels)
+  state: /var/lib/vor          # koppelingen chat → profiel en tellers; Claude-sessies mogen hier niet in

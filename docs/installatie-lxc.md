@@ -66,7 +66,7 @@ else git clone https://github.com/WilfredGen3e/projectvor.git /root/projectvor; 
 cd /root/projectvor
 ```
 
-**Controle:** `ls deploy/lxc-setup.sh deploy/lxc-binnen.sh` bestaat.
+**Controle:** `ls deploy/lxc-setup.sh deploy/lxc-within.sh` bestaat.
 
 ## Stap 2 — LXC aanmaken
 
@@ -83,8 +83,8 @@ Noteer het IP-adres: `pct exec "$VMID" -- hostname -I`.
 ## Stap 3 — Basis in de container
 
 ```bash
-pct push "$VMID" deploy/lxc-binnen.sh /root/lxc-binnen.sh
-pct exec "$VMID" -- bash /root/lxc-binnen.sh
+pct push "$VMID" deploy/lxc-within.sh /root/lxc-within.sh
+pct exec "$VMID" -- bash /root/lxc-within.sh
 ```
 
 Installeert git, Python, Node.js, tmux, sqlite, nginx; maakt de gebruiker `vor` (zonder sudo) en de mappen
@@ -106,7 +106,7 @@ pct exec "$VMID" -- su - vor -c '
 pct exec "$VMID" -- su - vor -c "cd ~/vor && ./install.sh --non-interactive --naam '$NAAM'"
 ```
 
-`install.sh` maakt de Python-omgeving, zet `vor`, `vor-mcp`, `vor-hook`, `vor-melding` en `vor-nacht` in `~/.local/bin`
+`install.sh` maakt de Python-omgeving, zet `vor`, `vor-mcp`, `vor-hook`, `vor-notification` en `vor-night` in `~/.local/bin`
 en draait de wizard zonder vragen: brain in `/srv/vor-brain`, werkmap in `/home/vor/runtime`, Telegram uit.
 
 **Controle:** `pct exec "$VMID" -- su - vor -c 'vor check'`. Verwacht: vor.yaml, runtime en brain `✓`;
@@ -170,7 +170,7 @@ Daarna:
 
 ```bash
 pct exec "$VMID" -- bash -c 'chown root:www-data /etc/nginx/vor.htpasswd && chmod 640 /etc/nginx/vor.htpasswd && nginx -t && systemctl reload nginx'
-pct exec "$VMID" -- su - vor -c 'vor-nacht'
+pct exec "$VMID" -- su - vor -c 'vor-night'
 ```
 
 **Controle:** `pct exec "$VMID" -- curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/` geeft `401`
@@ -188,11 +188,11 @@ vor units    # installeert de systemd-units en zet nieuwe timers aan
 Dat zijn: de slaapfase (03:00, met de leerlus), de waakhond (elk kwartier), de ochtendbriefing en de avondvraag
 (tijden uit `vor.yaml`).
 
-Telegram loopt via `vor-brug.service` (ADR 0007): maak een bot bij @BotFather, zet `TELEGRAM_BOT_TOKEN` en
+Telegram loopt via `vor-bridge.service` (ADR 0007): maak een bot bij @BotFather, zet `TELEGRAM_BOT_TOKEN` en
 `TELEGRAM_CHAT_ID` in `/etc/vor/vor.env` en zet de service aan:
 
 ```bash
-sudo systemctl enable --now vor-brug.service
+sudo systemctl enable --now vor-bridge.service
 ```
 
 Extra chats koppel je met `vor profile link <profiel>` (zie `vor profile --help`). Had je nog de oude

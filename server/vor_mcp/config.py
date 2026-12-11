@@ -1,4 +1,4 @@
-"""Configuratie: pad naar de brain-repo en de instellingen uit .vor/config.yaml."""
+"""Configuration: path to the brain repo and the settings from .vor/config.yaml."""
 
 from __future__ import annotations
 
@@ -8,69 +8,69 @@ from pathlib import Path
 
 import yaml
 
-STANDAARD = {
-    "startwaarden": {
-        "gebruiker_expliciet": 0.90,
-        "gebruiker_terloops": 0.50,
-        "extern": 0.40,
-        "afgeleid": 0.30,
+DEFAULT = {
+    "start_values": {
+        "user_explicit": 0.90,
+        "user_casual": 0.50,
+        "external": 0.40,
+        "derived": 0.30,
     },
-    "versterkingsfactor": 0.3,
-    "expliciet_minimum": 0.95,
-    # Halveringstijd in dagen; None = geen verval.
-    "halveringstijden": {
-        "kennis": 365,
-        "voorkeur": 540,
-        "les": 240,
-        "inzicht": 120,
-        "beslissing": None,
-        "persoon": None,
+    "reinforcement_factor": 0.3,
+    "explicit_minimum": 0.95,
+    # Half-life in days; None = no decay.
+    "half_lives": {
+        "knowledge": 365,
+        "preference": 540,
+        "lesson": 240,
+        "insight": 120,
+        "decision": None,
+        "person": None,
         "project": None,
-        "bron": None,
-        "dagboek": None,
+        "source": None,
+        "journal": None,
     },
-    "archief": {"drempel": 0.20, "dagen_onbruik": 180},
-    # Tegenspraak tegen sterke kennis eerst als tegenbewijs tellen (spec §8, Kuhn).
-    "sterk_drempel": 0.80,
-    "tegenbewijs_drempel": 2,
-    # Vanaf deze gelijkenis (trigram-Jaccard, 0-1) vraagt onthoud eerst om een oordeel.
-    "gelijkenis_drempel": 0.30,
-    # Vanaf deze gelijkenis legt de slaapfase twee notities als mogelijk dubbel voor.
-    "dubbel_drempel": 0.60,
-    "relatiesoorten": [
-        "hoort_bij", "over", "ondersteunt", "weerspreekt", "volgt_uit", "vult_aan",
-        "vervangt", "besloten_op_basis_van", "bron",
+    "archive": {"threshold": 0.20, "days_unused": 180},
+    # Counter-evidence against strong knowledge counts as evidence first (spec §8, Kuhn).
+    "strong_threshold": 0.80,
+    "counter_evidence_threshold": 2,
+    # From this similarity (trigram Jaccard, 0-1) remember first asks for a verdict.
+    "similarity_threshold": 0.30,
+    # From this similarity the sleep phase puts two notes forward as possible duplicates.
+    "duplicate_threshold": 0.60,
+    "relation_kinds": [
+        "belongs_to", "about", "supports", "contradicts", "follows_from", "complements",
+        "replaces", "decided_based_on", "source",
     ],
-    # Maximale grootte van INDEX.md in bytes (startcontext klein houden, spec §10).
+    # Maximum size of INDEX.md in bytes (keep the start context small, spec §10).
     "index_max_bytes": 6000,
-    "kaders": ["gezin", "homelab", "huis_sport_hobby"],
-    "onderwerpen": [],
+    "scopes": ["family", "homelab", "home_sport_hobby"],
+    "topics": [],
 }
 
 
 @dataclass
 class Config:
     brain: Path
-    instellingen: dict = field(default_factory=lambda: dict(STANDAARD))
+    settings: dict = field(default_factory=lambda: dict(DEFAULT))
 
     @property
     def vor_map(self) -> Path:
         return self.brain / ".vor"
 
 
-def laad(brain: str | Path | None = None) -> Config:
-    """Laad de configuratie. Het brain-pad komt uit het argument of VOR_BRAIN."""
-    pad = Path(brain or os.environ.get("VOR_BRAIN", "/srv/vor-brain"))
-    instellingen = {k: (dict(v) if isinstance(v, dict) else v) for k, v in STANDAARD.items()}
-    # Eerst de geheugeninstellingen, dan wat `vor apply` uit vor.yaml afleidt (kaders, proactief).
-    for naam in ("config.yaml", "gegenereerd.yaml"):
-        bestand = pad / ".vor" / naam
-        if not bestand.exists():
+def load(brain: str | Path | None = None) -> Config:
+    """Load the configuration. The brain path comes from the argument or VOR_BRAIN."""
+    path = Path(brain or os.environ.get("VOR_BRAIN", "/srv/vor-brain"))
+    settings = {k: (dict(v) if isinstance(v, dict) else v) for k, v in DEFAULT.items()}
+    # First the memory settings, then what `vor apply` derives from vor.yaml (scopes, proactive).
+    for name in ("config.yaml", "generated.yaml"):
+        file = path / ".vor" / name
+        if not file.exists():
             continue
-        eigen = yaml.safe_load(bestand.read_text(encoding="utf-8")) or {}
-        for sleutel, waarde in eigen.items():
-            if isinstance(waarde, dict) and isinstance(instellingen.get(sleutel), dict):
-                instellingen[sleutel].update(waarde)
+        own = yaml.safe_load(file.read_text(encoding="utf-8")) or {}
+        for key, value in own.items():
+            if isinstance(value, dict) and isinstance(settings.get(key), dict):
+                settings[key].update(value)
             else:
-                instellingen[sleutel] = waarde
-    return Config(brain=pad, instellingen=instellingen)
+                settings[key] = value
+    return Config(brain=path, settings=settings)

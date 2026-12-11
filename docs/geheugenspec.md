@@ -46,14 +46,14 @@ projecten/      # J-
 dagboek/        # D-  één per dag
 bronnen/        # S-  waar kennis vandaan komt
 archief/        # vervaagd of vervangen, zelfde ID
-.vor/           # config.yaml, teller.json, index.db (gitignored), log/JJJJ-MM.jsonl
+.vor/           # config.yaml, counter.json, index.db (gitignored), log/JJJJ-MM.jsonl
 ```
 
 ## 4. ID's
 
 Letter plus zes cijfers (`K-000123`); dagboek op datum (`D-2026-12-09`). Nooit hergebruikt of gewijzigd.
 Bestandsnaam = ID + slug (`K-000123-proxmox-vm-disks-nfs.md`). Links verwijzen altijd naar het ID. Nummers
-alleen uitgegeven door `vor-mcp` via `.vor/teller.json`. Bij samenvoegen blijft het oudste ID; het andere
+alleen uitgegeven door `vor-mcp` via `.vor/counter.json`. Bij samenvoegen blijft het oudste ID; het andere
 krijgt `status: samengevoegd` en `vervangen_door`.
 
 | Voorvoegsel | Type | Vervalt? |
@@ -180,7 +180,7 @@ dagen sinds `laatst_bevestigd` en *h* de halveringstijd.
 | Les | 240 dagen |
 | Inzicht | 120 dagen |
 
-Slaapfase, elke nacht 03:00 (`scripts/vor-nacht`). Stap 1, 3, 4 en 6 rekent `vor sleep` zonder model; de
+Slaapfase, elke nacht 03:00 (`scripts/vor-night`). Stap 1, 3, 4 en 6 rekent `vor sleep` zonder model; de
 archivaris (Haiku) doet alleen inbox en dubbelen, en wordt alleen gestart als daar werk voor is:
 
 1. Inbox verwerken.
@@ -262,7 +262,7 @@ de nulmeting bijgesteld.
 
 ## Kaderfilter per sessie (ADR 0007)
 
-`VOR_KADERS="gezin,homelab"` beperkt een sessie van `vor-mcp` en de `vor`-opdrachtregel tot die kaders. Een
+`VOR_SCOPES="gezin,homelab"` beperkt een sessie van `vor-mcp` en de `vor`-opdrachtregel tot die kaders. Een
 notitie buiten het filter bestaat voor die sessie niet: `zoek`, `lees` (ook relaties), `onthoud` (kandidaten, `doel`,
 `volgt_uit`), `bevestig`, `relateer`, `los_conflict`, `vergeet`, `conflicten` en de index negeren haar, met dezelfde melding als
 bij een onbekend ID. Dagboek en bronnen kennen geen kader en zijn alleen voor de eigenaar. Niet gezet betekent alles;

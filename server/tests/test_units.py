@@ -5,117 +5,117 @@ from types import SimpleNamespace
 from vor_mcp import units
 
 
-def maak(tmp_path):
-    repo, runtime, doel = tmp_path / "repo", tmp_path / "runtime", tmp_path / "etc"
+def create(tmp_path):
+    repo, runtime, target = tmp_path / "repo", tmp_path / "runtime", tmp_path / "etc"
     (repo / "deploy" / "systemd").mkdir(parents=True)
     (runtime / "systemd").mkdir(parents=True)
-    doel.mkdir()
-    (repo / "deploy" / "systemd" / "vor-brug.service").write_text("brug v2\n")
+    target.mkdir()
+    (repo / "deploy" / "systemd" / "vor-bridge.service").write_text("brug v2\n")
     (repo / "deploy" / "systemd" / "vor-agent.service").write_text("agent\n")
     (repo / "deploy" / "systemd" / "andere.service").write_text("niet van ons\n")
-    (runtime / "systemd" / "vor-slaapfase.timer").write_text("timer\n")
-    (doel / "vor-agent.service").write_text("agent\n")  # gelijk
-    (doel / "vor-slaapfase.timer").write_text("oude timer\n")  # afwijkend
-    return repo, runtime, doel
+    (runtime / "systemd" / "vor-sleep-phase.timer").write_text("timer\n")
+    (target / "vor-agent.service").write_text("agent\n")  # gelijk
+    (target / "vor-sleep-phase.timer").write_text("oude timer\n")  # afwijkend
+    return repo, runtime, target
 
 
 class NepRun:
-    def __init__(self, sudo=True, actief=()):
-        self.sudo, self.actief, self.aanroepen = sudo, set(actief), []
+    def __init__(self, sudo=True, active=()):
+        self.sudo, self.active, self.calls = sudo, set(active), []
 
     def __call__(self, cmd, **kw):
-        self.aanroepen.append(cmd)
+        self.calls.append(cmd)
         if cmd[:3] == ["sudo", "-n", "true"]:
             return SimpleNamespace(returncode=0 if self.sudo else 1, stdout="", stderr="")
         if cmd[0] == "systemctl" and cmd[1] == "is-active":
-            return SimpleNamespace(returncode=0, stdout="active\n" if cmd[2] in self.actief else "inactive\n", stderr="")
+            return SimpleNamespace(returncode=0, stdout="active\n" if cmd[2] in self.active else "inactive\n", stderr="")
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
 
 def test_alleen_afwijkende_vor_units(tmp_path):
-    repo, runtime, doel = maak(tmp_path)
-    assert sorted(units.afwijkend(repo, runtime, doel)) == ["vor-brug.service", "vor-slaapfase.timer"]
+    repo, runtime, target = create(tmp_path)
+    assert sorted(units.deviating(repo, runtime, target)) == ["vor-bridge.service", "vor-sleep-phase.timer"]
 
 
-def test_installeert_en_herstart_alleen_wat_draait(tmp_path, monkeypatch):
+def test_installeert_en_restart_alleen_what_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
-    repo, runtime, doel = maak(tmp_path)
-    run = NepRun(actief={"vor-brug.service"})
-    res = units.synchroniseer(repo, runtime, doel=doel, run=run)
-    assert res.fout is None and res.handmatig == []
-    assert res.gewijzigd == ["vor-brug.service", "vor-slaapfase.timer"]
-    assert res.herstart == ["vor-brug.service"]
-    assert ["sudo", "-n", "systemctl", "daemon-reload"] in run.aanroepen
-    assert not any("vor-agent" in " ".join(c) for c in run.aanroepen)
-    assert not any("andere" in " ".join(c) for c in run.aanroepen)
+    repo, runtime, target = create(tmp_path)
+    run = NepRun(active={"vor-bridge.service"})
+    res = units.sync(repo, runtime, target=target, run=run)
+    assert res.error is None and res.manual == []
+    assert res.changed == ["vor-bridge.service", "vor-sleep-phase.timer"]
+    assert res.restart == ["vor-bridge.service"]
+    assert ["sudo", "-n", "systemctl", "daemon-reload"] in run.calls
+    assert not any("vor-agent" in " ".join(c) for c in run.calls)
+    assert not any("andere" in " ".join(c) for c in run.calls)
 
 
-def test_zonder_sudo_geeft_commando_en_verandert_niets(tmp_path, monkeypatch):
+def test_without_sudo_gives_commando_en_verandert_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
-    repo, runtime, doel = maak(tmp_path)
+    repo, runtime, target = create(tmp_path)
     run = NepRun(sudo=False)
-    res = units.synchroniseer(repo, runtime, doel=doel, run=run)
-    assert res.handmatig and "daemon-reload" in res.handmatig[0]
-    assert not any(c[:3] == ["sudo", "-n", "install"] for c in run.aanroepen)
+    res = units.sync(repo, runtime, target=target, run=run)
+    assert res.manual and "daemon-reload" in res.manual[0]
+    assert not any(c[:3] == ["sudo", "-n", "install"] for c in run.calls)
 
 
-def test_niets_te_doen(tmp_path):
-    repo, runtime, doel = maak(tmp_path)
-    (doel / "vor-brug.service").write_text("brug v2\n")
-    (doel / "vor-slaapfase.timer").write_text("timer\n")
+def test_nothing_too_doen(tmp_path):
+    repo, runtime, target = create(tmp_path)
+    (target / "vor-bridge.service").write_text("brug v2\n")
+    (target / "vor-sleep-phase.timer").write_text("timer\n")
     run = NepRun()
-    res = units.synchroniseer(repo, runtime, doel=doel, run=run)
-    assert res.gewijzigd == [] and run.aanroepen == []
+    res = units.sync(repo, runtime, target=target, run=run)
+    assert res.changed == [] and run.calls == []
 
 
-def test_mislukte_installatie_geeft_fout(tmp_path, monkeypatch):
+def test_mislukte_installatie_gives_error(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
-    repo, runtime, doel = maak(tmp_path)
+    repo, runtime, target = create(tmp_path)
 
     def run(cmd, **kw):
         if cmd[:3] == ["sudo", "-n", "install"]:
-            return SimpleNamespace(returncode=1, stdout="", stderr="nee")
+            return SimpleNamespace(returncode=1, stdout="", stderr="no")
         return NepRun()(cmd, **kw)
 
-    res = units.synchroniseer(repo, runtime, doel=doel, run=run)
-    assert res.fout and "installeren mislukt" in res.fout
+    res = units.sync(repo, runtime, target=target, run=run)
+    assert res.error and "installeren mislukt" in res.error
 
 
-def maak_timer(tmp_path):
-    repo, runtime, doel = tmp_path / "repo", tmp_path / "runtime", tmp_path / "etc"
+def create_timer(tmp_path):
+    repo, runtime, target = tmp_path / "repo", tmp_path / "runtime", tmp_path / "etc"
     (repo / "deploy" / "systemd").mkdir(parents=True)
     (runtime / "systemd").mkdir(parents=True)
-    doel.mkdir()
-    (repo / "deploy" / "systemd" / "vor-waak.timer").write_text("[Timer]\nOnBootSec=5min\n")
-    (repo / "deploy" / "systemd" / "vor-waak.service").write_text("[Service]\nExecStart=vor waak\n")
-    return repo, runtime, doel
+    target.mkdir()
+    (repo / "deploy" / "systemd" / "vor-watch.timer").write_text("[Timer]\nOnBootSec=5min\n")
+    (repo / "deploy" / "systemd" / "vor-watch.service").write_text("[Service]\nExecStart=vor waak\n")
+    return repo, runtime, target
 
 
-def test_nieuwe_timer_gaat_aan_en_een_bestaande_wordt_alleen_bijgewerkt(tmp_path, monkeypatch):
+def test_new_timer_goes_on_en_een_bestaande_becomes_alleen_updated(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
-    repo, runtime, doel = maak_timer(tmp_path)
+    repo, runtime, target = create_timer(tmp_path)
     run = NepRun()
-    res = units.synchroniseer(repo, runtime, doel=doel, run=run)
-    assert res.aangezet == ["vor-waak.timer"]
-    assert ["sudo", "-n", "systemctl", "enable", "--now", "vor-waak.timer"] in run.aanroepen
+    res = units.sync(repo, runtime, target=target, run=run)
+    assert res.enabled == ["vor-watch.timer"]
+    assert ["sudo", "-n", "systemctl", "enable", "--now", "vor-watch.timer"] in run.calls
 
-    (doel / "vor-waak.timer").write_text("oud\n")  # bestond al: bijwerken, niet opnieuw aanzetten
+    (target / "vor-watch.timer").write_text("oud\n")  # bestond al: bijwerken, niet opnieuw aanzetten
     run = NepRun()
-    res = units.synchroniseer(repo, runtime, doel=doel, run=run)
-    assert res.aangezet == [] and not any(c[:4] == ["sudo", "-n", "systemctl", "enable"] for c in run.aanroepen)
+    res = units.sync(repo, runtime, target=target, run=run)
+    assert res.enabled == [] and not any(c[:4] == ["sudo", "-n", "systemctl", "enable"] for c in run.calls)
 
 
-def test_brug_wordt_na_een_update_herstart_maar_alleen_als_hij_draait(tmp_path, monkeypatch):
+def test_bridge_becomes_after_een_update_restart_maar_alleen_if_hij_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
-    repo, runtime, doel = maak(tmp_path)
-    for n in ("vor-brug.service", "vor-agent.service"):
-        (doel / n).write_text((repo / "deploy" / "systemd" / n).read_text())
-    (doel / "vor-slaapfase.timer").write_text("timer\n")
-    run = NepRun(actief={"vor-brug.service"})
-    res = units.synchroniseer(repo, runtime, doel=doel, run=run, herstart_brug=True)
-    assert res.herstart == ["vor-brug.service"] and res.gewijzigd == []
-    assert ["sudo", "-n", "systemctl", "try-restart", "vor-brug.service"] in run.aanroepen
-    run = NepRun(actief=set())
-    assert units.synchroniseer(repo, runtime, doel=doel, run=run, herstart_brug=True).herstart == []
-    run = NepRun(actief={"vor-brug.service"})
-    assert units.synchroniseer(repo, runtime, doel=doel, run=run).herstart == []  # zonder de wens: niet
+    repo, runtime, target = create(tmp_path)
+    for n in ("vor-bridge.service", "vor-agent.service"):
+        (target / n).write_text((repo / "deploy" / "systemd" / n).read_text())
+    (target / "vor-sleep-phase.timer").write_text("timer\n")
+    run = NepRun(active={"vor-bridge.service"})
+    res = units.sync(repo, runtime, target=target, run=run, restart_bridge=True)
+    assert res.restart == ["vor-bridge.service"] and res.changed == []
+    assert ["sudo", "-n", "systemctl", "try-restart", "vor-bridge.service"] in run.calls
+    run = NepRun(active=set())
+    assert units.sync(repo, runtime, target=target, run=run, restart_bridge=True).restart == []
+    run = NepRun(active={"vor-bridge.service"})
+    assert units.sync(repo, runtime, target=target, run=run).restart == []  # zonder de wens: niet

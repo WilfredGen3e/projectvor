@@ -52,7 +52,7 @@ iemand die de eigenaar niet kent, vanaf een lege machine, en kan hij veilig bijw
 ## 3. Architectuur
 
 ```
-Telegram ──(Bot API, uitgaand)──▶ vor-brug ──▶ Claude Code (per bericht) ──stdio──▶ vor-mcp ──▶ vor-brain
+Telegram ──(Bot API, uitgaand)──▶ vor-bridge ──▶ Claude Code (per bericht) ──stdio──▶ vor-mcp ──▶ vor-brain
                                    (profiel per chat-ID, kaders)                   │
 Claude-apps ─┐                                                    ├──▶ SQLite-index (FTS5, afgeleid)
 Claude Code  ├──▶ nginx (alleen /mcp, OAuth) ─────────────────────┘
@@ -73,7 +73,7 @@ Copilot ─────┘     (fase 4–5)                     vor-brain ──
 | F-03 | vor-mcp | Elke actie loggen in JSONL en committen in de brain-repo | Moet | 1 |
 | F-04 | vor-mcp | SQLite-index met FTS5, volledig opnieuw op te bouwen uit markdown | Moet | 1 |
 | F-05 | vor-mcp | Tegenspraak detecteren en als conflict voorleggen | Moet | 1 |
-| F-06 | vor-mcp | Tools per kader beperken via `VOR_KADERS` (eerst voor profielen, later ook voor Copilot) | Moet | 2 |
+| F-06 | vor-mcp | Tools per kader beperken via `VOR_SCOPES` (eerst voor profielen, later ook voor Copilot) | Moet | 2 |
 | F-07 | vor-mcp | Bereikbaar als remote MCP-server (Streamable HTTP) met OAuth | Moet | 4 |
 | F-08 | agent | `CLAUDE.md` met identiteit, werkregels en geheugenroutine | Moet | 2 |
 | F-09 | agent | Telegram via een eigen brug (ADR 0007): één bot, per chat een profiel; onbekende chats krijgen geen antwoord | Moet | 2 |
@@ -183,7 +183,7 @@ remote en verlaat het cluster alleen via de export op de beheerpagina of de Prox
 | `agent/` | `CLAUDE.md`-sjabloon, `settings.json`, persona's, hooks, skills |
 | `beheer/` | Generator voor beheerpagina en export |
 | `deploy/` | LXC-scripts, systemd, nginx |
-| `scripts/` | `vor-melding` (Telegram uitgaand) |
+| `scripts/` | `vor-notification` (Telegram uitgaand) |
 | `brain-template/` | Lege structuur voor `/srv/vor-brain` |
 
 Afspraken: korte branches en pull requests; Claude opent PR's, de eigenaar merget. Belangrijke keuzes krijgen
@@ -262,7 +262,7 @@ standaarden zijn veilig (Telegram uit, geen externe koppelingen, werkkader uit).
 | Client | Hoe | Authenticatie | Fase |
 | --- | --- | --- | --- |
 | Claude Code in de LXC | Lokale MCP-server (stdio) | Niet nodig | 1 |
-| Telegram | Eigen brug (`vor-brug`), ADR 0007 | Koppeling chat-ID → profiel, akkoord van de eigenaar | 2 |
+| Telegram | Eigen brug (`vor-bridge`), ADR 0007 | Koppeling chat-ID → profiel, akkoord van de eigenaar | 2 |
 | Claude-apps | Custom connector naar de remote server | OAuth | 4 |
 | Claude Code op de werkplek | `claude mcp add` met remote URL | OAuth | 4 |
 | Microsoft 365 Copilot | Zie hieronder | — | 5 |
@@ -294,7 +294,7 @@ Elke persona is een map in `agent/agents/<naam>/` met `SOUL.md` (rol, toon, gren
 
 ## 11. Proactieve berichten en toegang
 
-- **Telegram uitgaand:** `scripts/vor-melding` via de Bot API naar de eigen chat; stilte 21:00–07:00 behalve
+- **Telegram uitgaand:** `scripts/vor-notification` via de Bot API naar de eigen chat; stilte 21:00–07:00 behalve
   storingen; max. 3 berichten per dag.
 - **Login beheerpagina:** fase 2–3 basic auth in nginx, alleen thuisnetwerk; fase 4 Entra ID.
 

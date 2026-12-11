@@ -1,8 +1,8 @@
-"""vor-mcp: de geheugenserver van Vör (MCP over stdio).
+"""vor-mcp: Vör's memory server (MCP over stdio).
 
-De tools hebben Engelse namen (`remember`, `search`, `read`, ...); de functies hieronder houden hun Nederlandse naam.
-Fase 1: remember, search, read, confirm, relate, conflicts, resolve_conflict en journal werken.
-Fase 3: search_conversations, search_skills en schedule_task (herinneringen) werken.
+The tools have English names (`remember`, `search`, `read`, ...).
+Phase 1: remember, search, read, confirm, relate, conflicts, resolve_conflict and journal work.
+Phase 3: search_conversations, search_skills and schedule_task (reminders) work.
 """
 
 from __future__ import annotations
@@ -13,8 +13,8 @@ import os
 from mcp.server.mcpserver import MCPServer
 
 from . import __version__
-from .geheugen import Geheugen, GeheugenFout
-from .notitie import NotitieFout
+from .memory import Memory, MemoryFault
+from .note import NoteError
 
 mcp = MCPServer("vor")
 
@@ -24,202 +24,202 @@ TOOLS = [
 ]
 
 
-_geheugen: Geheugen | None = None
+_memory: Memory | None = None
 
 
-def kaders_uit_omgeving() -> list[str] | None:
-    """VOR_KADERS="gezin,homelab" beperkt deze sessie tot die kaders (ADR 0007). Niet gezet: alles. Wel gezet maar
-    leeg: niets (een foute instelling mag nooit meer toegang geven)."""
-    waarde = os.environ.get("VOR_KADERS")
-    return None if waarde is None else [k.strip() for k in waarde.split(",") if k.strip()]
+def scopes_out_environment() -> list[str] | None:
+    """VOR_SCOPES="family,homelab" restricts this session to those scopes (ADR 0007). Not set: everything. Set but
+    empty: nothing (a wrong setting must never grant more access)."""
+    value = os.environ.get("VOR_SCOPES")
+    return None if value is None else [k.strip() for k in value.split(",") if k.strip()]
 
 
-def geheugen() -> Geheugen:
-    global _geheugen
-    if _geheugen is None:
-        _geheugen = Geheugen(os.environ.get("VOR_BRAIN"), kaders=kaders_uit_omgeving(),
-                             profiel=os.environ.get("VOR_PROFIEL"))
-    return _geheugen
+def memory() -> Memory:
+    global _memory
+    if _memory is None:
+        _memory = Memory(os.environ.get("VOR_BRAIN"), scopes=scopes_out_environment(),
+                             profile=os.environ.get("VOR_PROFILE"))
+    return _memory
 
 
-def _veilig(fn):
-    """Fouten worden een antwoord dat Claude kan uitleggen, geen crash van de server."""
+def _safe(fn):
+    """Errors become an answer Claude can explain, not a crash of the server."""
 
     @functools.wraps(fn)
-    def omhulsel(*args, **kwargs):
+    def wrapper(*args, **kwargs):
         try:
             return fn(*args, **kwargs)
-        except (GeheugenFout, NotitieFout) as e:
-            return {"status": "fout", "fout": str(e)}
+        except (MemoryFault, NoteError) as e:
+            return {"status": "error", "error": str(e)}
 
-    return omhulsel
+    return wrapper
 
 
-def _niet_klaar(tool: str, fase: int) -> dict:
-    return {"status": "niet_geimplementeerd", "tool": tool, "fase": fase, "versie": __version__}
+def _not_ready(tool: str, phase: int) -> dict:
+    return {"status": "not_implemented", "tool": tool, "phase": phase, "version": __version__}
 
 
 @mcp.tool(name="remember")
-@_veilig
-def onthoud(tekst: str, kader: str, type: str = "kennis", herkomst: str = "gebruiker_terloops",
-            titel: str | None = None, onderwerpen: list[str] | None = None, synoniemen: list[str] | None = None,
-            bron: str | None = None, oordeel: str | None = None, doel: str | None = None,
-            volgt_uit: list[str] | None = None) -> dict:
-    """Leg één feit, voorkeur, beslissing, les, inzicht, persoon of project vast.
+@_safe
+def remember(text: str, scope: str, type: str = "knowledge", origin: str = "user_casual",
+            title: str | None = None, topics: list[str] | None = None, synonyms: list[str] | None = None,
+            source: str | None = None, verdict: str | None = None, target: str | None = None,
+            follows_from: list[str] | None = None) -> dict:
+    """Record one fact, preference, decision, lesson, insight, person or project.
 
-    Eén feit per aanroep. kader: een van de kaders uit je werkregels. type: kennis, voorkeur, inzicht,
-    beslissing, les, persoon of project. herkomst: gebruiker_expliciet ("onthoud dit"), gebruiker_terloops
-    (tussendoor genoemd), extern (bron van buiten), afgeleid (je eigen conclusie). bron: waar het vandaan komt
-    (URL, document of S-ID); laat leeg bij iets wat de gebruiker zegt. Een inzicht (je eigen conclusie,
-    herkomst afgeleid) vraagt volgt_uit = de ID's waaruit het volgt.
+    One fact per call. scope: one of the scopes from your work rules. type: knowledge, preference, insight,
+    decision, lesson, person or project. origin: user_explicit ("remember this"), user_casual
+    (mentioned in passing), external (outside source), derived (your own conclusion). source: where it comes from
+    (URL, document or S-ID); leave empty for something the user says. An insight (your own conclusion,
+    origin derived) requires follows_from = the IDs it follows from.
 
-    Lijkt het op iets wat al bestaat, dan krijg je status "controleer" met kandidaten. Roep dan opnieuw aan
-    met oordeel = nieuw | zelfde | aanvulling | tegenspraak en doel = het ID van de kandidaat (niet bij nieuw).
-    Bij status "conflict": leg beide versies aan de gebruiker voor.
+    If it resembles something that already exists, you get status "check" with candidates. Then call again
+    with verdict = new | same | addition | pushback and target = the ID of the candidate (not for new).
+    On status "conflict": put both versions to the user.
     """
-    return geheugen().onthoud(tekst, titel=titel, type_=type, herkomst=herkomst, kader=kader,
-                              onderwerpen=onderwerpen, synoniemen=synoniemen, bron=bron, oordeel=oordeel, doel=doel,
-                              volgt_uit=volgt_uit)
+    return memory().remember(text, title=title, type_=type, origin=origin, scope=scope,
+                              topics=topics, synonyms=synonyms, source=source, verdict=verdict, target=target,
+                              follows_from=follows_from)
 
 
 @mcp.tool(name="inbox")
-@_veilig
-def inbox(tekst: str) -> dict:
-    """Zet een los idee of bericht in de inbox, zonder te ordenen. De slaapfase verwerkt het 's nachts.
+@_safe
+def inbox(text: str) -> dict:
+    """Put a loose idea or message in the inbox, without organising. The sleep phase processes it at night.
 
-    Gebruik dit voor snelle invallen ("idee: ...", "niet vergeten: ...") als uitzoeken nu niet nodig is.
-    Duidelijke feiten leg je liever direct vast met remember.
+    Use this for quick thoughts ("idea: ...", "don't forget: ...") when sorting it out now is not needed.
+    Clear facts are better recorded directly with remember.
     """
-    from .onderhoud import inbox_schrijf
+    from .maintenance import inbox_write
 
-    return inbox_schrijf(geheugen(), tekst)
+    return inbox_write(memory(), text)
 
 
 @mcp.tool(name="search")
-@_veilig
-def zoek(vraag: str, kader: str | None = None, min_zekerheid: float = 0.0, max: int = 10,
-         ook_archief: bool = False) -> dict:
-    """Zoek in het geheugen op trefwoorden (minstens 3 letters per woord werkt het best).
+@_safe
+def search(query: str, scope: str | None = None, min_certainty: float = 0.0, max: int = 10,
+         also_archive: bool = False) -> dict:
+    """Search the memory by keywords (at least 3 letters per word works best).
 
-    Geeft per treffer ID, titel, type, eerste zin en de huidige (effectieve) zekerheid. Lees daarna alleen wat
-    je echt nodig hebt met read. Noem de zekerheid als je iets met minder dan 0,6 aan de gebruiker vertelt.
+    Returns per hit ID, title, type, first sentence and the current (effective) certainty. Then read only what
+    you really need with read. Mention the certainty when you tell the user something below 0.6.
     """
-    return geheugen().zoek(vraag, kader=kader, min_zekerheid=min_zekerheid, max_=max, ook_archief=ook_archief)
+    return memory().search(query, scope=scope, min_certainty=min_certainty, max_=max, also_archive=also_archive)
 
 
 @mcp.tool(name="read")
-@_veilig
-def lees(id: str) -> dict:
-    """Lees één volledige notitie, met zekerheid, herkomst en de titels van gekoppelde notities."""
-    return geheugen().lees(id)
+@_safe
+def read(id: str) -> dict:
+    """Read one full note, with certainty, origin and the titles of linked notes."""
+    return memory().read(id)
 
 
 @mcp.tool(name="confirm")
-@_veilig
-def bevestig(id: str, bron: str | None = None, expliciet: bool = False) -> dict:
-    """Versterk een bestaande notitie.
+@_safe
+def confirm(id: str, source: str | None = None, explicit: bool = False) -> dict:
+    """Strengthen an existing note.
 
-    Met een nieuwe, onafhankelijke bron (URL, document, S-ID) stijgt de zekerheid; dezelfde bron telt één
-    keer. expliciet=true als de gebruiker zelf zegt dat het klopt (zekerheid wordt minstens 0,95).
+    With a new, independent source (URL, document, S-ID) the certainty rises; the same source counts once.
+    explicit=true if the user says themselves that it is right (certainty becomes at least 0.95).
     """
-    return geheugen().bevestig(id, bron, expliciet=expliciet)
+    return memory().confirm(id, source, explicit=explicit)
 
 
 @mcp.tool(name="relate")
-@_veilig
-def relateer(van: str, soort: str, naar: str) -> dict:
-    """Leg een relatie tussen twee notities.
+@_safe
+def relate(from_id: str, kind: str, to_id: str) -> dict:
+    """Create a relation between two notes.
 
-    soort: hoort_bij, over, ondersteunt, weerspreekt, volgt_uit, vult_aan, vervangt,
-    besloten_op_basis_van of bron. Eén richting is genoeg; de omgekeerde wordt berekend.
-    weerspreekt zet beide notities op conflict.
+    kind: belongs_to, about, supports, contradicts, follows_from, complements, replaces,
+    decided_based_on or source. One direction is enough; the reverse is computed.
+    contradicts puts both notes in conflict.
     """
-    return geheugen().relateer(van, soort, naar)
+    return memory().relate(from_id, kind, to_id)
 
 
 @mcp.tool(name="conflicts")
-@_veilig
-def conflicten() -> dict:
-    """Toon open tegenspraak als paren (nieuw tegenover oud). Leg ze voor; beslis nooit zelf."""
-    return geheugen().conflicten()
+@_safe
+def conflicts() -> dict:
+    """Show open contradictions as pairs (new versus old). Put them forward; never decide yourself."""
+    return memory().conflicts()
 
 
 @mcp.tool(name="resolve_conflict")
-@_veilig
-def los_conflict(winnaar: str, verliezer: str, tekst: str | None = None) -> dict:
-    """Voer de keuze van de gebruiker uit bij een conflict. Alleen aanroepen nadat de gebruiker heeft gekozen.
+@_safe
+def resolve_conflict(winner: str, loser: str, text: str | None = None) -> dict:
+    """Carry out the user's choice in a conflict. Only call after the user has chosen.
 
-    De winnaar wordt bevestigd (zekerheid minstens 0,95), de verliezer gaat naar het archief als vervangen.
-    Bevestigen telt voor de hele winnende notitie. Noemde de gebruiker maar een deel, of iets anders? Vraag
-    door met een open vraag, of geef `tekst` mee met alleen wat hij zelf zei (zonder aanvullingen van jou).
+    The winner is confirmed (certainty at least 0.95), the loser goes to the archive as superseded.
+    Confirming counts for the whole winning note. Did the user name only part of it, or something else? Ask
+    a follow-up with an open question, or pass `text` with only what they said themselves (without additions from you).
     """
-    return geheugen().los_conflict(winnaar, verliezer, tekst)
+    return memory().resolve_conflict(winner, loser, text)
 
 
 @mcp.tool(name="forget")
-@_veilig
-def vergeet(ids: list[str], reden: str) -> dict:
-    """Zet notities in het archief omdat de gebruiker dat zelf zegt (bijvoorbeeld "dat was testinhoud, mag weg").
+@_safe
+def forget(ids: list[str], reason: str) -> dict:
+    """Put notes in the archive because the user says so themselves (for example "that was test content, can go").
 
-    Alleen aanroepen nadat de gebruiker dit heeft gezegd; `reden` is wat hij zei. Niets wordt gewist: de
-    notities blijven in git en komen terug bij een nieuwe bevestiging. Noemt de uitkomst `verwijzen_nog_naar`,
-    leg die notities dan aan de gebruiker voor in een open vraag; verwijder ze niet op eigen gezag.
+    Only call after the user has said this; `reason` is what they said. Nothing is erased: the
+    notes stay in git and come back on a new confirmation. If the result names `still_referenced_by`,
+    put those notes to the user in an open question; do not delete them on your own authority.
     """
-    return geheugen().vergeet(ids, reden)
+    return memory().forget(ids, reason)
 
 
 @mcp.tool(name="journal")
-@_veilig
-def dagboek(actie: str = "lees", tekst: str | None = None, datum: str | None = None) -> dict:
-    """Lees (actie=lees) of vul aan (actie=schrijf) het dagboek van vandaag of van datum (JJJJ-MM-DD).
+@_safe
+def journal(action: str = "read", text: str | None = None, date: str | None = None) -> dict:
+    """Read (action=read) or add to (action=write) the journal of today or of a date (YYYY-MM-DD).
 
-    Schrijf korte regels over wat er die dag besproken, geleerd of besloten is, met [[ID]] naar notities.
+    Write short lines about what was discussed, learned or decided that day, with [[ID]] to notes.
     """
-    return geheugen().dagboek(actie, tekst, datum)
+    return memory().journal(action, text, date)
 
 
 @mcp.tool(name="search_conversations")
-def zoek_gesprek(vraag: str, max: int = 5) -> dict:
-    """Zoek in eerdere gesprekken met Vör (woorden uit de vraag). Geeft fragmenten met sessie en tijdstip."""
-    from . import gesprekken
+def search_conversations(query: str, max: int = 5) -> dict:
+    """Search earlier conversations with Vör (words from the query). Returns fragments with session and time."""
+    from . import conversations
 
-    return gesprekken.zoek(vraag, max_=max)
+    return conversations.search(query, max_=max)
 
 
 @mcp.tool(name="search_skills")
-def zoek_skill(vraag: str, max: int = 5) -> dict:
-    """Zoek in de skillbibliotheek (ook skills die niet geladen zijn). Geeft naam, beschrijving en soort; geen volledige tekst."""
-    from . import instellingen, skills
+def search_skills(query: str, max: int = 5) -> dict:
+    """Search the skill library (also skills that are not loaded). Returns name, description and kind; no full text."""
+    from . import settings, skills
 
-    if kaders_uit_omgeving() is not None:      # een beperkt profiel ziet de skills van de eigenaar niet
+    if scopes_out_environment() is not None:      # a restricted profile does not see the owner's skills
         return {"status": "ok", "skills": []}
-    inst = instellingen.laad(instellingen.standaard_pad())
-    return skills.zoek(inst, vraag, max_=max)
+    inst = settings.load(settings.default_path())
+    return skills.search(inst, query, max_=max)
 
 
 @mcp.tool(name="schedule_task")
-def plan_taak(actie: str, wanneer: str | None = None, opdracht: str | None = None, nummer: int | None = None) -> dict:
-    """Herinneringen voor de eigenaar. actie: 'maak', 'toon' of 'stop'.
+def schedule_task(action: str, when: str | None = None, instruction: str | None = None, number: int | None = None) -> dict:
+    """Reminders for the owner. action: 'create', 'show' or 'stop'.
 
-    maak: `opdracht` is de tekst die de eigenaar dan krijgt; `wanneer` is 'JJJJ-MM-DD UU:MM', 'dagelijks UU:MM' of
-    'wekelijks ma UU:MM' (zijn tijdzone). Alleen maken als de eigenaar erom vraagt, en noem daarna het moment terug.
-    stop: geef `nummer` uit toon.
+    create: `instruction` is the text the owner then receives; `when` is 'YYYY-MM-DD HH:MM', 'daily HH:MM' or
+    'weekly mon HH:MM' (their timezone). Only create if the owner asks, and name the moment back afterwards.
+    stop: give `number` from show.
     """
-    from . import instellingen, taken
+    from . import settings, tasks
 
-    if kaders_uit_omgeving() is not None:
-        return {"status": "fout", "fout": "herinneringen kan alleen de eigenaar plannen"}
+    if scopes_out_environment() is not None:
+        return {"status": "error", "error": "only the owner can schedule reminders"}
     try:
-        inst = instellingen.laad(instellingen.standaard_pad())
-        if actie == "maak":
-            return {"status": "ok", "taak": taken.maak(inst, opdracht or "", wanneer or "")}
-        if actie == "toon":
-            return {"status": "ok", "taken": taken.toon(inst)}
-        if actie == "stop" and nummer is not None:
-            return {"status": "ok", "gestopt": taken.stop(inst, nummer)}
-        return {"status": "fout", "fout": "actie: maak, toon of stop (met nummer)"}
-    except taken.TaakFout as e:
-        return {"status": "fout", "fout": str(e)}
+        inst = settings.load(settings.default_path())
+        if action == "create":
+            return {"status": "ok", "task": tasks.create(inst, instruction or "", when or "")}
+        if action == "show":
+            return {"status": "ok", "tasks": tasks.show(inst)}
+        if action == "stop" and number is not None:
+            return {"status": "ok", "stopped": tasks.stop(inst, number)}
+        return {"status": "error", "error": "action: create, show or stop (with number)"}
+    except tasks.TaskError as e:
+        return {"status": "error", "error": str(e)}
 
 
 def main() -> None:

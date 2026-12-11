@@ -25,15 +25,15 @@ mkdir -p "$BIN"
 ln -sf "$VENV/bin/vor" "$BIN/vor"
 ln -sf "$VENV/bin/vor-mcp" "$BIN/vor-mcp"
 ln -sf "$VENV/bin/vor-hook" "$BIN/vor-hook"
-ln -sf "$REPO/scripts/vor-melding" "$BIN/vor-melding"
-ln -sf "$REPO/scripts/vor-nacht" "$BIN/vor-nacht"
+ln -sf "$REPO/scripts/vor-notification" "$BIN/vor-notification"
+ln -sf "$REPO/scripts/vor-night" "$BIN/vor-night"
 
 case ":$PATH:" in
   *":$BIN:"*) ;;
   *) echo "Let op: $BIN staat niet in je PATH. Voeg toe aan ~/.bashrc:  export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
 esac
 
-[[ -n "${VOR_GEEN_WIZARD:-}" ]] && exit 0   # het installatiescript (get-vor.sh) start de wizard zelf
+[[ -n "${VOR_NO_WIZARD:-}" ]] && exit 0   # het installatiescript (get-vor.sh) start de wizard zelf
 
 echo "Geïnstalleerd. De wizard start nu."
 exec "$BIN/vor" setup "$@"

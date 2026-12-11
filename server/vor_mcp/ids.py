@@ -1,4 +1,4 @@
-"""Vaste ID's per notitietype. Nummers worden nooit hergebruikt en alleen hier uitgegeven."""
+"""Fixed IDs per note type. Numbers are never reused and only issued here."""
 
 from __future__ import annotations
 
@@ -6,59 +6,59 @@ import json
 from datetime import date
 from pathlib import Path
 
-VOORVOEGSELS = {
-    "kennis": "K",
-    "voorkeur": "V",
-    "inzicht": "I",
-    "beslissing": "B",
-    "les": "L",
-    "persoon": "P",
+PREFIXES = {
+    "knowledge": "K",
+    "preference": "V",
+    "insight": "I",
+    "decision": "B",
+    "lesson": "L",
+    "person": "P",
     "project": "J",
-    "bron": "S",
+    "source": "S",
 }
 
-MAPPEN = {
-    "kennis": "kennis",
-    "voorkeur": "voorkeuren",
-    "inzicht": "inzichten",
-    "beslissing": "beslissingen",
-    "les": "lessen",
-    "persoon": "mensen",
-    "project": "projecten",
-    "bron": "bronnen",
-    "dagboek": "dagboek",
+DIRS = {
+    "knowledge": "knowledge",
+    "preference": "preferences",
+    "insight": "insights",
+    "decision": "decisions",
+    "lesson": "lessons",
+    "person": "people",
+    "project": "projects",
+    "source": "sources",
+    "journal": "journal",
 }
 
 
-def dagboek_id(dag: date) -> str:
-    return f"D-{dag.isoformat()}"
+def journal_id(day: date) -> str:
+    return f"D-{day.isoformat()}"
 
 
-class Teller:
-    """Houdt per voorvoegsel het laatst uitgegeven nummer bij in .vor/teller.json.
+class Counter:
+    """Keeps the last issued number per prefix in .vor/counter.json.
 
-    Moet altijd binnen het schrijfslot worden gebruikt.
+    Must always be used within the write lock.
     """
 
-    def __init__(self, bestand: Path):
-        self.bestand = bestand
+    def __init__(self, file: Path):
+        self.file = file
 
-    def _lees(self) -> dict[str, int]:
-        if self.bestand.exists():
-            return json.loads(self.bestand.read_text(encoding="utf-8"))
+    def _read(self) -> dict[str, int]:
+        if self.file.exists():
+            return json.loads(self.file.read_text(encoding="utf-8"))
         return {}
 
-    def nieuw(self, type_: str) -> str:
-        if type_ == "dagboek":
-            raise ValueError("Dagboek-ID's volgen de datum; gebruik dagboek_id().")
-        voorvoegsel = VOORVOEGSELS.get(type_)
-        if voorvoegsel is None:
-            raise ValueError(f"Onbekend type: {type_}")
-        stand = self._lees()
-        nummer = stand.get(voorvoegsel, 0) + 1
-        stand[voorvoegsel] = nummer
-        self.bestand.parent.mkdir(parents=True, exist_ok=True)
-        tijdelijk = self.bestand.with_suffix(".tmp")
-        tijdelijk.write_text(json.dumps(stand, indent=2, sort_keys=True), encoding="utf-8")
-        tijdelijk.replace(self.bestand)
-        return f"{voorvoegsel}-{nummer:06d}"
+    def new(self, type_: str) -> str:
+        if type_ == "journal":
+            raise ValueError("Journal IDs follow the date; use journal_id().")
+        prefix = PREFIXES.get(type_)
+        if prefix is None:
+            raise ValueError(f"Unknown type: {type_}")
+        stand = self._read()
+        number = stand.get(prefix, 0) + 1
+        stand[prefix] = number
+        self.file.parent.mkdir(parents=True, exist_ok=True)
+        temporary = self.file.with_suffix(".tmp")
+        temporary.write_text(json.dumps(stand, indent=2, sort_keys=True), encoding="utf-8")
+        temporary.replace(self.file)
+        return f"{prefix}-{number:06d}"

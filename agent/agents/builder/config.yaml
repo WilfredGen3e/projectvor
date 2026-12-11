@@ -1,0 +1,7 @@
+name: bouwer
+description: Schrijft en test code, scripts, skills en agents in workspace/. Gebruik voor bouwwerk.
+model: inherit
+claude_tools: [Read, Write, Edit, Bash, Glob, Grep, mcp__vor__remember]
+memory:
+  writing: alleen_lessen
+max_steps: 40

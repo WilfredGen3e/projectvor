@@ -23,4 +23,4 @@ pct create "$VMID" "$TEMPLATE" \
   --description "Vör: zelflerende assistent (Claude Code + vor-mcp)"
 
 pct start "$VMID"
-echo "LXC $VMID gestart. Volgende stap: deploy/lxc-binnen.sh in de container draaien."
+echo "LXC $VMID gestart. Volgende stap: deploy/lxc-within.sh in de container draaien."

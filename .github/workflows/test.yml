@@ -36,16 +36,16 @@ jobs:
           git --git-dir=/tmp/bron.git update-ref refs/heads/main "$(git rev-parse HEAD)"
           chmod -R a+rX /tmp/bron.git
           sudo git config --system --add safe.directory '*'
-          sudo env VOR_REPO_URL=/tmp/bron.git VOR_REF="$(git rev-parse HEAD)" VOR_NIET_INTERACTIEF=1 VOR_NAAM=Test bash scripts/get-vor.sh
+          sudo env VOR_REPO_URL=/tmp/bron.git VOR_REF="$(git rev-parse HEAD)" VOR_NOT_INTERACTIVE=1 VOR_NAME=Test bash scripts/get-vor.sh
       - name: Controleren
         run: |
           sudo runuser -l vor -c 'vor --version && vor skill list && vor learn-budget && test -f ~/runtime/CLAUDE.md'
           sudo runuser -l vor -c 'vor check' | tee check.txt || true
-          for t in vor-slaapfase vor-waak vor-briefing vor-avondvraag; do systemctl is-enabled "$t.timer"; done
+          for t in vor-sleep-phase vor-watch vor-briefing vor-evening-question; do systemctl is-enabled "$t.timer"; done
           test "$(sudo stat -c %U:%a /etc/vor)" = vor:700
           test "$(sudo stat -c %U /srv/vor-brain/INDEX.md)" = vor
-          sudo systemctl start vor-waak.service && ! systemctl is-failed vor-waak.service
+          sudo systemctl start vor-watch.service && ! systemctl is-failed vor-watch.service
       - name: Nog een keer draaien is veilig
         run: |
-          sudo env VOR_REPO_URL=/tmp/bron.git VOR_REF="$(git rev-parse HEAD)" VOR_NIET_INTERACTIEF=1 VOR_NAAM=Test bash scripts/get-vor.sh
+          sudo env VOR_REPO_URL=/tmp/bron.git VOR_REF="$(git rev-parse HEAD)" VOR_NOT_INTERACTIVE=1 VOR_NAME=Test bash scripts/get-vor.sh
           sudo runuser -l vor -c 'git -C ~/vor status --porcelain' | { ! grep -v vor.yaml; }

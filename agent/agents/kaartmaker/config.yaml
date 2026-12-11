@@ -1,7 +1,0 @@
-naam: kaartmaker
-beschrijving: Houdt de profielkaart bij, een korte samenvatting van de eigenaar uit zijn notities en dagboek.
-model: sonnet
-claude_tools: [Bash, mcp__vor__search, mcp__vor__read]
-geheugen:
-  schrijven: nee
-max_stappen: 25

@@ -68,7 +68,7 @@ Een Proxmox-LXC helemaal vanaf nul: [`docs/installatie-lxc.md`](docs/installatie
 | `vor brain log`, `vor brain revert <commit>` | De geschiedenis van de brain bekijken of een commit terugdraaien |
 | `vor about` | Wat is Vör? |
 | `vor search`, `vor read` | In het geheugen zoeken en lezen |
-| `vor sleep`, `vor export`, `vor admin` | Nachtelijk onderhoud, export en beheerpagina (draait vanzelf via `vor-nacht`) |
+| `vor sleep`, `vor export`, `vor admin` | Nachtelijk onderhoud, export en beheerpagina (draait vanzelf via `vor-night`) |
 | `vor inbox`, `vor duplicates`, `vor conflicts`, `vor merge`, `vor rebuild` | Onderhoud met de hand |
 
 De commando's, acties en vlaggen zijn Engels (`vor chat`, `vor sleep`, `vor skill list`, `--dry-run`). De oude Nederlandse
@@ -87,7 +87,7 @@ draait vanuit een gegenereerde werkmap buiten de repo ([ADR 0005](docs/adr/0005-
 | `agent/` | `CLAUDE.md`-sjabloon, `settings.json`, persona's, hooks, skills |
 | `beheer/` | Generator voor de statische beheerpagina en de nachtelijke export |
 | `deploy/` | LXC-script, systemd-units, nginx-configuratie |
-| `scripts/` | Hulpscripts, zoals `vor-melding` (Telegram uitgaand) |
+| `scripts/` | Hulpscripts, zoals `vor-notification` (Telegram uitgaand) |
 | `brain-template/` | Lege structuur voor `/srv/vor-brain` (de kennis zelf staat nooit in deze repo) |
 
 ## Belangrijke afspraken

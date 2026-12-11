@@ -77,7 +77,7 @@ haal_op() {
       || stop "De opgehaalde versie klopt niet met de release ($COMMIT)."
     zeg "✓ Vör $VERSIE opgehaald"
   fi
-  als_vor "cd '$MAP' && VOR_GEEN_WIZARD=1 ./install.sh >/dev/null"
+  als_vor "cd '$MAP' && VOR_NO_WIZARD=1 ./install.sh >/dev/null"
   zeg "✓ geïnstalleerd"
 }
 
@@ -85,12 +85,12 @@ stel_in() {
   if [[ -f "$MAP/vor.yaml" ]]; then
     als_vor "vor apply >/dev/null"
     zeg "✓ bestaande instellingen toegepast"
-  elif [[ -z "${VOR_NIET_INTERACTIEF:-}" ]] && { : </dev/tty; } 2>/dev/null; then
+  elif [[ -z "${VOR_NOT_INTERACTIVE:-}" ]] && { : </dev/tty; } 2>/dev/null; then
     als_vor "vor setup" </dev/tty || zeg "! De wizard is niet afgerond; draai later als $GEBRUIKER: vor setup"
-  elif [[ -n "${VOR_NAAM:-}" ]]; then   # zonder vragen, bijvoorbeeld in een script
-    als_vor "vor setup --non-interactive --naam $(printf '%q' "$VOR_NAAM")" || zeg "! Instellen is mislukt"
+  elif [[ -n "${VOR_NAME:-}" ]]; then   # zonder vragen, bijvoorbeeld in een script
+    als_vor "vor setup --non-interactive --naam $(printf '%q' "$VOR_NAME")" || zeg "! Instellen is mislukt"
   else
-    zeg "! Geen toetsenbord om vragen te stellen (zet eventueel VOR_NAAM)."
+    zeg "! Geen toetsenbord om vragen te stellen (zet eventueel VOR_NAME)."
   fi
 }
 
@@ -105,7 +105,7 @@ zet_diensten_aan() {
     systemctl enable -q --now "$naam" && zeg "✓ $naam"
   done
   if grep -qs '^TELEGRAM_BOT_TOKEN=.\+' /etc/vor/vor.env; then
-    systemctl enable -q --now vor-brug.service && zeg "✓ vor-brug.service (Telegram)"
+    systemctl enable -q --now vor-bridge.service && zeg "✓ vor-bridge.service (Telegram)"
   fi
 }
 
