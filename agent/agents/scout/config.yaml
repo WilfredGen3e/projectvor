@@ -1,0 +1,7 @@
+name: scout
+description: Quick, cheap lookup of one narrow question in the memory or on the web. Start several scouts in parallel for independent questions; use the researcher for something that needs depth.
+model: haiku
+claude_tools: [WebSearch, WebFetch, mcp__vor__search, mcp__vor__read]
+memory:
+  writing: none
+max_steps: 6
