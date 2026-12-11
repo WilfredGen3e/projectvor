@@ -35,7 +35,7 @@ class Signal:
     outage: bool = False
 
 
-LIMIT_NAME = {"five_hour": "five_hour_limit", "seven_day": "seven-day limit"}
+LIMIT_NAME = {"five_hour": "five-hour limit", "seven_day": "seven-day limit"}
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 

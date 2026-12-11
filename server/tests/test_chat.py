@@ -1,4 +1,4 @@
-"""`vor praat`: Claude Code in de werkmap, met de omgeving van Vör; opties gaan door, elders niet."""
+"""`vor chat`: Claude Code in the workdir, with Vör's environment; options pass through, elsewhere not."""
 
 import pytest
 
@@ -14,19 +14,19 @@ def inst(tmp_path, monkeypatch):
     return {"paths": {"runtime": str(runtime), "brain": "/srv/brein"}}
 
 
-def test_start_in_de_workdir_with_de_environment_of_vor(inst):
+def test_start_in_the_workdir_with_the_environment_of_vor(inst):
     claude, argv, env, dir_ = cli.chat_instruction(inst, ["-c"], {"PATH": "/usr/bin"})
     assert argv == [claude, "-c"] and dir_ == inst["paths"]["runtime"]
     assert env["VOR_BRAIN"] == "/srv/brein" and env["ENABLE_CLAUDEAI_MCP_SERVERS"] == "false"
     assert env["CLAUDE_CODE_PLUGIN_DIRS"].endswith("mods/vor-meter") and env["PATH"].endswith(":/usr/bin")
 
 
-def test_not_klaargezette_workdir(tmp_path):
+def test_not_prepared_workdir(tmp_path):
     with pytest.raises(FileNotFoundError, match="vor apply"):
         cli.chat_instruction({"paths": {"runtime": str(tmp_path), "brain": "x"}}, [], {})
 
 
-def test_onbekende_options_update_andere_commandos_blijven_een_error(capsys):
+def test_unknown_options_update_other_commands_stay_an_error(capsys):
     with pytest.raises(SystemExit):
-        cli.main(["about", "--onzin"])
-    assert "onbekende opties" in capsys.readouterr().err
+        cli.main(["about", "--nonsense"])
+    assert "unknown options" in capsys.readouterr().err

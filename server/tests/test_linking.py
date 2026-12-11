@@ -1,4 +1,4 @@
-"""Koppelen van chats aan profielen met akkoord van de eigenaar (ADR 0007)."""
+"""Linking chats to profiles with the owner's approval (ADR 0007)."""
 
 import json
 import stat
@@ -33,56 +33,56 @@ def k(tmp_path, clock):
     return Links(tmp_path / "state", ["family", "haar"], now=clock)
 
 
-def test_without_window_gets_een_onbekende_chat_nothing(k):
-    assert k.registration("telegram", 555, "iemand") == {"status": "unknown"}
+def test_without_window_gets_a_unknown_chat_nothing(k):
+    assert k.register_chat("telegram", 555, "someone") == {"status": "unknown"}
     assert k.profile_of("telegram", 555) is None
     assert k.overview()["waiting"] is None
 
 
-def test_volledige_link_flow_with_agreement(k):
+def test_full_link_flow_with_approval(k):
     k.open_window("family")
-    a = k.registration("telegram", -1001234, "groep Thuis")
+    a = k.register_chat("telegram", -1001234, "groep Thuis")
     assert a["status"] == "wait" and a["new"] and len(a["code"]) == 6 and a["profile"] == "family"
-    assert k.profile_of("telegram", -1001234) is None  # nog niet gekoppeld: wacht op akkoord
-    # Dezelfde chat nogmaals: dezelfde code, geen nieuwe.
-    b = k.registration("telegram", -1001234, "groep Thuis")
+    assert k.profile_of("telegram", -1001234) is None  # not linked yet: waits for approval
+    # The same chat again: the same code, no new one.
+    b = k.register_chat("telegram", -1001234, "groep Thuis")
     assert b["code"] == a["code"] and b["new"] is False
-    # Een tweede chat tijdens het wachten wordt genegeerd.
-    assert k.registration("telegram", 777, "indringer") == {"status": "unknown"}
-    with pytest.raises(LinkError, match="klopt niet"):
-        k.agreement("AAAAAA")
+    # A second chat while waiting is ignored.
+    assert k.register_chat("telegram", 777, "intruder") == {"status": "unknown"}
+    with pytest.raises(LinkError, match="not correct"):
+        k.approve("AAAAAA")
     assert k.profile_of("telegram", -1001234) is None
-    r = k.agreement(a["code"].lower())  # hoofdletters maken niet uit
+    r = k.approve(a["code"].lower())  # upper case does not matter
     assert r["profile"] == "family" and r["key"] == "telegram:-1001234"
     assert k.profile_of("telegram", -1001234) == "family"
     o = k.overview()
     assert o["window"] is None and o["waiting"] is None
-    assert k.registration("telegram", 777, "indringer") == {"status": "unknown"}  # venster is dicht
-    assert k.registration("telegram", -1001234, "group")["status"] == "linked"
+    assert k.register_chat("telegram", 777, "intruder") == {"status": "unknown"}  # venster is dicht
+    assert k.register_chat("telegram", -1001234, "group")["status"] == "linked"
 
 
-def test_reject_close_het_window(k):
+def test_reject_close_the_window(k):
     k.open_window("family")
-    code = k.registration("telegram", 5, "x")["code"]
+    code = k.register_chat("telegram", 5, "x")["code"]
     assert k.reject()["key"] == "telegram:5"
     assert k.profile_of("telegram", 5) is None
-    with pytest.raises(LinkError, match="wacht geen chat"):
-        k.agreement(code)
-    assert k.registration("telegram", 5, "x") == {"status": "unknown"}
+    with pytest.raises(LinkError, match="no chat is waiting"):
+        k.approve(code)
+    assert k.register_chat("telegram", 5, "x") == {"status": "unknown"}
 
 
-def test_window_verloopt_after_tien_minutes(k, clock):
+def test_window_expires_after_tien_minutes(k, clock):
     k.open_window("family")
-    code = k.registration("telegram", 5, "x")["code"]
+    code = k.register_chat("telegram", 5, "x")["code"]
     clock.plus(minutes=11)
-    assert k.registration("telegram", 6, "y") == {"status": "unknown"}
-    with pytest.raises(LinkError, match="wacht geen chat"):
-        k.agreement(code)
+    assert k.register_chat("telegram", 6, "y") == {"status": "unknown"}
+    with pytest.raises(LinkError, match="no chat is waiting"):
+        k.approve(code)
     assert k.overview()["window"] is None
 
 
-def test_alleen_bestaande_andere_profiles_hebben_een_window(k):
-    with pytest.raises(LinkError, match="bestaat niet"):
+def test_only_existing_other_profiles_have_a_window(k):
+    with pytest.raises(LinkError, match="does not exist"):
         k.open_window("unknown")
     with pytest.raises(LinkError, match="link-direct"):
         k.open_window("me")
@@ -96,40 +96,40 @@ def test_invalid_chat_becomes_refused(k):
         k.link_direct("family", "telegram", "1 2")
 
 
-def test_file_is_private_en_beschadiging_becomes_reported(k):
+def test_file_is_private_and_damage_becomes_reported(k):
     k.link_direct("me", "telegram", 1)
     assert stat.S_IMODE(k.path.stat().st_mode) == 0o600
     k.path.write_text("{kapot")
-    with pytest.raises(LinkError, match="beschadigd"):
+    with pytest.raises(LinkError, match="damaged"):
         k.profile_of("telegram", 1)
 
 
 def test_owner_becomes_once_linked(k):
     assert k.ensure_owner("telegram", 42) is True
-    assert k.ensure_owner("telegram", 99) is False  # `ik` heeft al een chat: geen tweede stilletjes
+    assert k.ensure_owner("telegram", 99) is False  # `me` already has a chat: no second one silently
     assert k.profile_of("telegram", 42) == "me" and k.profile_of("telegram", 99) is None
     assert k.chats_of("me") == ["telegram:42"]
 
 
-def test_unlinking_en_de_last_own_chat_remains(k):
+def test_unlinking_and_the_last_own_chat_remains(k):
     k.link_direct("me", "telegram", 1)
     k.link_direct("family", "telegram", 2)
     k.link_direct("family", "telegram", 3)
-    with pytest.raises(LinkError, match="buitensluiten"):
+    with pytest.raises(LinkError, match="lock yourself out"):
         k.unlinking("me")
-    with pytest.raises(LinkError, match="buitensluiten"):
+    with pytest.raises(LinkError, match="lock yourself out"):
         k.unlinking("telegram:1")
     assert sorted(k.unlinking("family")) == ["telegram:2", "telegram:3"]
     k.link_direct("me", "telegram", 9)
     assert k.unlinking("telegram:1") == ["telegram:1"]
-    with pytest.raises(LinkError, match="niets gevonden"):
+    with pytest.raises(LinkError, match="nothing found"):
         k.unlinking("telegram:404")
 
 
 def test_chat_of_removed_profile_has_no_access(tmp_path, clock):
     k = Links(tmp_path / "s", ["family"], now=clock)
     k.link_direct("family", "telegram", 2)
-    without = Links(tmp_path / "s", [], now=clock)  # profiel staat niet meer in vor.yaml
+    without = Links(tmp_path / "s", [], now=clock)  # profile is no longer in vor.yaml
     assert without.profile_of("telegram", 2) is None
 
 
@@ -153,11 +153,11 @@ def test_cli_link_flow(config, tmp_path, capsys):
     assert cli.main([*base, "profile", "link-direct", "me", "telegram:1", "--label", "me"]) == 0
     assert cli.main([*base, "profile", "link", "family"]) == 0
     k = Links(tmp_path / "state", ["family"])
-    code = k.registration("telegram", -100, "groep Thuis")["code"]
+    code = k.register_chat("telegram", -100, "groep Thuis")["code"]
     capsys.readouterr()
     assert cli.main([*base, "profile", "links"]) == 0
     out = capsys.readouterr().out
-    assert f"code {code}" in out and "ik: telegram:1" in out
+    assert f"code {code}" in out and "me: telegram:1" in out
     assert cli.main([*base, "profile", "approve", "FOUT00"]) == 2
     assert cli.main([*base, "profile", "approve", code]) == 0
     assert k.profile_of("telegram", -100) == "family"
@@ -165,7 +165,7 @@ def test_cli_link_flow(config, tmp_path, capsys):
     assert cli.main([*base, "profile", "link", "exists-not"]) == 2
 
 
-def test_check_shows_links_en_wachtende_chat(config, tmp_path):
+def test_check_shows_links_and_waiting_chat(config, tmp_path):
     inst = settings.load(config)
     inst["proactive"]["telegram"] = True
     without = {c.name + c.status: c for c in check_mod._link_checks(inst)}
@@ -173,7 +173,7 @@ def test_check_shows_links_en_wachtende_chat(config, tmp_path):
     k = Links(tmp_path / "state", ["family"])
     k.link_direct("me", "telegram", 1)
     k.open_window("family")
-    code = k.registration("telegram", 2, "x")["code"]
+    code = k.register_chat("telegram", 2, "x")["code"]
     items = check_mod._link_checks(inst)
     assert any(c.name == "links" and c.status == check_mod.OK for c in items)
     assert any(c.name == "linking" and code in c.solution for c in items)

@@ -261,7 +261,7 @@ class Bridge:
 
     def _unknown(self, b: Message) -> list[Answer]:
         try:
-            a = self.k.registration(b.channel, b.chat_id, b.label or b.sender or b.key)
+            a = self.k.register_chat(b.channel, b.chat_id, b.label or b.sender or b.key)
         except LinkError as e:
             self.log(f"linking: {e}")
             return []
@@ -302,7 +302,7 @@ class Bridge:
                 return [self._answer(s, f"Link window for '{arg}' is open until {v['until'][11:16]} (UTC). "
                                           "Have the new chat send the bot a message now; I will then ask you for approval.")]
             if cmd == "/yes":
-                r = self.k.agreement(arg)
+                r = self.k.approve(arg)
                 return [self._answer(s, f"Linked: {r['label']} → {r['profile']}."),
                         self._answer(r["key"], "You are linked. What can I help with?")]
             if cmd == "/no":
@@ -329,7 +329,7 @@ class Bridge:
             if cmd == "/card":
                 from . import card
 
-                if arg == "clear":
+                if arg in ("erase", "clear"):
                     return [self._answer(s, "The profile card is erased." if card.clear(self.inst["paths"]["brain"]) else "There was no card.")]
                 text, _ = card.read(self.inst["paths"]["brain"])
                 return [self._answer(s, text or "There is no profile card yet.")]

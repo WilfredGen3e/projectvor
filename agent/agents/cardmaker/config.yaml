@@ -1,7 +1,7 @@
-name: kaartmaker
-description: Houdt de profielkaart bij, een korte samenvatting van de eigenaar uit zijn notities en dagboek.
+name: cardmaker
+description: Maintains the profile card, a short summary of the owner from their notes and journal.
 model: sonnet
 claude_tools: [Bash, mcp__vor__search, mcp__vor__read]
 memory:
-  writing: nee
+  writing: none
 max_steps: 25

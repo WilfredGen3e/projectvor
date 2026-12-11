@@ -1,4 +1,4 @@
-"""Het leerbudget: verschil van de meter rond een taak, opgeteld over 7 dagen."""
+"""The learning budget: difference of the meter around a task, summed over 7 days."""
 
 import json
 from datetime import datetime, timedelta, timezone
@@ -28,43 +28,43 @@ def task(state, before_, after, name="skill", kind="learning", now=NOW, reset=RE
     return learn_budget.stop(state, later)
 
 
-def test_difference_of_de_meter_becomes_geboekt(tmp_path):
+def test_difference_of_the_meter_becomes_booked(tmp_path):
     r = task(tmp_path, 38, 40.5)
     assert r["points"] == 2.5 and r["kind"] == "learning"
     assert learn_budget.consumed(tmp_path, NOW + timedelta(hours=1)) == 2.5
 
 
-def test_budget_is_on_after_vijf_points_en_komt_back_after_seven_days(tmp_path):
+def test_budget_is_on_after_five_points_and_comes_back_after_seven_days(tmp_path):
     task(tmp_path, 10, 13)
     task(tmp_path, 13, 16, now=NOW + timedelta(hours=1))
     now = NOW + timedelta(days=1)
     may, reason = learn_budget.may_learning(inst(tmp_path), now)
-    assert may is False and "6 van 5" in reason
+    assert may is False and "6 of 5" in reason
     may, _ = learn_budget.may_learning(inst(tmp_path), NOW + timedelta(days=8))
     assert may is True
 
 
-def test_maintenance_telt_not_tegen_het_learn_budget_maar_state_wel_in_het_overview(tmp_path):
+def test_maintenance_counts_not_against_the_learn_budget_but_state_does_in_the_overview(tmp_path):
     task(tmp_path, 10, 20, name="archivist", kind="maintenance")
     assert learn_budget.may_learning(inst(tmp_path), NOW + timedelta(hours=1))[0] is True
-    assert "onderhoud (archivaris): 10 punten" in learn_budget.overview(inst(tmp_path), NOW + timedelta(hours=1))
+    assert "maintenance (archivist): 10 points" in learn_budget.overview(inst(tmp_path), NOW + timedelta(hours=1))
 
 
-def test_reset_tijdens_de_task_telt_alles_since_de_reset(tmp_path):
+def test_reset_during_the_task_counts_alles_since_the_reset(tmp_path):
     r = task(tmp_path, 90, 3, name="x")
-    assert r["points"] == 0  # zelfde reset, gedaald: nooit negatief
+    assert r["points"] == 0  # same reset, dropped: never negative
     measure(tmp_path, 90)
     learn_budget.start(tmp_path, "y", "learning", NOW)
     measure(tmp_path, 3, NOW + timedelta(minutes=5), reset="2026-12-21T19:00:00Z")
     assert learn_budget.stop(tmp_path, NOW + timedelta(minutes=5))["points"] == 3
 
 
-def test_broken_of_former_meter_boekt_unknown_en_blokkeert_not(tmp_path):
-    learn_budget.start(tmp_path, "z", "learning", NOW)           # geen limiet.json
+def test_broken_of_former_meter_books_unknown_and_blocks_not(tmp_path):
+    learn_budget.start(tmp_path, "z", "learning", NOW)           # no limit.json
     r = learn_budget.stop(tmp_path, NOW)
     assert r["points"] is None
     assert learn_budget.consumed(tmp_path, NOW) == 0
-    assert learn_budget.stop(tmp_path, NOW) is None            # er liep niets meer
+    assert learn_budget.stop(tmp_path, NOW) is None            # nothing was running anymore
 
 
 def test_learning_per_week_in_vor_yaml_becomes_checked():

@@ -15,26 +15,26 @@ from vor_mcp.slot import SlotTimeout, write_lock
 
 REPO = Path(__file__).resolve().parents[2]
 FACTS = [
-    "De VM-disks van het cluster staan op een NFS-share van een oude pc.",
-    "De router draait OpenWrt en staat in de gang naast de meterkast.",
-    "Back-ups van de mailserver draaien elke nacht om drie uur via rsync.",
-    "Het cluster heeft drie nodes met elk 64 GB werkgeheugen en NVMe-opslag.",
-    "Tailscale verbindt de laptop met de LXC zonder poorten open te zetten.",
-    "De thermostaat in de woonkamer wordt aangestuurd via Home Assistant op een Pi.",
-    "Het wifi-netwerk voor gasten is gescheiden van het thuisnetwerk met een eigen VLAN.",
-    "De printer in het kantoor ondersteunt alleen IPP en geen AirPrint op de gastlaag.",
-    "Domeinnamen worden beheerd bij een Nederlandse registrar met automatische verlenging.",
-    "De zonnepanelen leveren gemiddeld negenduizend kilowattuur per jaar aan het net.",
-    "Het rack in de kelder heeft twee UPS-units die samen veertig minuten overbruggen.",
-    "Pi-hole filtert de DNS-verzoeken en draait in een aparte container op de tweede node.",
-    "De wasmachine heeft een slimme stekker die het verbruik naar de dashboards stuurt.",
-    "Voor de camera's op de oprit gebruikt het huis een lokale NVR zonder cloudkoppeling.",
-    "De fietsroute naar kantoor is negentien kilometer en duurt bij droog weer zestig minuten.",
-    "Het abonnement van de glasvezelverbinding geeft symmetrisch tweeduizend megabit per seconde.",
-    "De sleutelkluis in de gang opent met een code die alleen de gezinsleden kennen.",
-    "Elke zondagavond controleert een script of alle containers de laatste updates hebben.",
+    "The VM disks of the cluster are on an NFS share on an old PC.",
+    "The router runs OpenWrt and sits in the hallway next to the meter cupboard.",
+    "Mail server backups run every night at three o'clock via rsync.",
+    "The cluster has three nodes with 64 GB of memory each and NVMe storage.",
+    "Tailscale connects the laptop to the LXC without opening any ports.",
+    "The thermostat in the living room is controlled via Home Assistant on a Pi.",
+    "The guest wifi network is separated from the home network with its own VLAN.",
+    "The printer in the office only supports IPP and no AirPrint on the guest layer.",
+    "Domain names are managed at a Dutch registrar with automatic renewal.",
+    "The solar panels deliver on average nine thousand kilowatt hours per year to the grid.",
+    "The rack in the basement has two UPS units that together bridge forty minutes.",
+    "Pi-hole filters the DNS requests and runs in a separate container on the second node.",
+    "The washing machine has a smart plug that sends the consumption to the dashboards.",
+    "For the cameras on the driveway the house uses a local NVR without a cloud connection.",
+    "The bike route to the office is nineteen kilometres and takes sixty minutes in dry weather.",
+    "The fibre subscription gives a symmetric two thousand megabit per second.",
+    "The key safe in the hallway opens with a code that only the family members know.",
+    "Every Sunday evening a script checks whether all containers have the latest updates.",
 ]
-CARD = "Anna werkt aan een persoonlijke assistent, houdt van hardlopen op dinsdag en woont met zijn gezin."
+CARD = "Anna works on a personal assistant, likes running on Tuesdays and lives with their family."
 
 
 @pytest.fixture
@@ -45,14 +45,14 @@ def brain(tmp_path):
     return path
 
 
-def _schrijver(brain: str, n: int):
+def _writer(brain: str, n: int):
     g = Memory(Path(brain))
     for i in range(n):
         g.remember(FACTS[(int(mp.current_process().name[1:]) * 6 + i) % len(FACTS)], scope="homelab")
     g.close()
 
 
-def _lezer(brain: str, n: int, out):
+def _reader(brain: str, n: int, out):
     g = Memory(Path(brain))
     try:
         for _ in range(n):
@@ -64,7 +64,7 @@ def _lezer(brain: str, n: int, out):
         g.close()
 
 
-def _houd_slot_fixed(dir_, fixed, resolve):
+def _keep_slot_fixed(dir_, fixed, resolve):
     with write_lock(dir_):
         fixed.set()
         resolve.wait(10)
@@ -72,7 +72,7 @@ def _houd_slot_fixed(dir_, fixed, resolve):
 
 def test_slot_timeout(tmp_path):
     fixed, resolve = threading.Event(), threading.Event()
-    t = threading.Thread(target=_houd_slot_fixed, args=(tmp_path / ".vor", fixed, resolve))
+    t = threading.Thread(target=_keep_slot_fixed, args=(tmp_path / ".vor", fixed, resolve))
     t.start()
     fixed.wait(5)
     with pytest.raises(SlotTimeout):
@@ -84,37 +84,37 @@ def test_slot_timeout(tmp_path):
         pass
 
 
-def test_bezet_slot_gives_nette_error(brain, monkeypatch):
+def test_busy_slot_gives_clean_error(brain, monkeypatch):
     g = Memory(brain)
-    monkeypatch.setattr("vor_mcp.memory.write-lock", lambda m: write_lock(m, timeout_s=0.1))
+    monkeypatch.setattr("vor_mcp.memory.write_lock", lambda m: write_lock(m, timeout_s=0.1))
     fixed, resolve = threading.Event(), threading.Event()
-    t = threading.Thread(target=_houd_slot_fixed, args=(brain / ".vor", fixed, resolve))
+    t = threading.Thread(target=_keep_slot_fixed, args=(brain / ".vor", fixed, resolve))
     t.start()
     fixed.wait(5)
-    with pytest.raises(MemoryFault, match="bezig"):
-        g.remember("De NAS heeft vier schijven in RAID 5 en staat in de meterkast.", scope="homelab")
+    with pytest.raises(MemoryFault, match="busy"):
+        g.remember("The NAS has four disks in RAID 5 and sits in the meter cupboard.", scope="homelab")
     resolve.set()
     t.join()
     g.close()
 
 
-def test_card_wait_on_het_slot(brain):
+def test_card_wait_on_the_slot(brain):
     t0 = time.monotonic()
     with write_lock(brain / ".vor"):
         proces = mp.Process(target=card.write, args=(brain, CARD))
         proces.start()
         time.sleep(0.5)
-        assert proces.is_alive()  # wacht op het slot
+        assert proces.is_alive()  # waits for the lock
     proces.join(10)
     assert proces.exitcode == 0 and time.monotonic() - t0 >= 0.5
     assert card.read(brain)[0] == CARD
 
 
-def test_schrijvers_en_lezers_by_elkaar(brain):
+def test_writers_and_readers_by_each_other(brain):
     Memory(brain).close()  # index aanmaken
     out = mp.Queue()
-    procs = [mp.Process(target=_schrijver, args=(str(brain), 6), name=f"s{i}") for i in range(3)]
-    procs += [mp.Process(target=_lezer, args=(str(brain), 25, out)) for _ in range(2)]
+    procs = [mp.Process(target=_writer, args=(str(brain), 6), name=f"s{i}") for i in range(3)]
+    procs += [mp.Process(target=_reader, args=(str(brain), 25, out)) for _ in range(2)]
     for p in procs:
         p.start()
     for p in procs:
@@ -122,9 +122,9 @@ def test_schrijvers_en_lezers_by_elkaar(brain):
     assert all(p.exitcode == 0 for p in procs)
     assert [out.get(timeout=5) for _ in range(2)] == ["ok", "ok"]
     g = Memory(brain)
-    assert len(list((brain / "knowledge").glob("K-*.md"))) == 18  # geen verloren of dubbele ID's
+    assert len(list((brain / "knowledge").glob("K-*.md"))) == 18  # no lost or duplicate IDs
     assert g.index.is_current()
     status = subprocess.run(["git", "-C", str(brain), "status", "--porcelain"], capture_output=True, text=True).stdout
-    # Alles gecommit, behalve leesregels die lezers na de laatste schrijfactie in het logboek zetten.
+    # Everything committed, except read lines that readers put in the log after the last write action.
     assert [r for r in status.splitlines() if ".vor/log/" not in r] == []
     g.close()

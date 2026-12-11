@@ -54,7 +54,7 @@ class Config:
     settings: dict = field(default_factory=lambda: dict(DEFAULT))
 
     @property
-    def vor_map(self) -> Path:
+    def vor_dir(self) -> Path:
         return self.brain / ".vor"
 
 

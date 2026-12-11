@@ -1,43 +1,43 @@
 #!/usr/bin/env bash
-# vor-notification: stuur een bericht naar de eigen Telegram-chat via de Bot API.
-# Gebruik: vor-notification "tekst"
-# Leest TELEGRAM_BOT_TOKEN en TELEGRAM_CHAT_ID uit /etc/vor/vor.env (rechten 600).
-# Houdt zich aan stilte 21:00-07:00 (behalve met --storing) en maximaal 3 berichten per dag.
-# --herinnering: door de eigenaar zelf gepland; gaat door stilte en daglimiet heen en telt niet mee.
-# Exitcode 0: verstuurd. Exitcode 75: niet verstuurd door stilte of daglimiet (probeer later opnieuw).
+# vor-notification: send a message to your own Telegram chat via the Bot API.
+# Usage: vor-notification "text"
+# Reads TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID from /etc/vor/vor.env (permissions 600).
+# Respects quiet hours 21:00-07:00 (except with --outage) and at most 3 messages per day.
+# --reminder: planned by the owner; goes through quiet hours and the daily limit and does not count.
+# Exit code 0: sent. Exit code 75: not sent because of quiet hours or daily limit (try again later).
 set -euo pipefail
 
-ENV_BESTAND="${VOR_ENV:-/etc/vor/vor.env}"
-TELLER_MAP="${VOR_STATE:-/var/lib/vor}"
-MAX_PER_DAG="${VOR_MAX_NOTIFICATIONS:-3}"
+ENV_FILE="${VOR_ENV:-/etc/vor/vor.env}"
+COUNTER_DIR="${VOR_STATE:-/var/lib/vor}"
+MAX_PER_DAY="${VOR_MAX_NOTIFICATIONS:-3}"
 
-storing=false
-herinnering=false
-if [[ "${1:-}" == "--storing" ]]; then storing=true; shift; fi
-if [[ "${1:-}" == "--herinnering" ]]; then storing=true; herinnering=true; shift; fi
-tekst="${1:?Gebruik: vor-notification [--storing] \"tekst\"}"
+outage=false
+reminder=false
+if [[ "${1:-}" == "--outage" ]]; then outage=true; shift; fi
+if [[ "${1:-}" == "--reminder" ]]; then outage=true; reminder=true; shift; fi
+text="${1:?Usage: vor-notification [--outage] \"text\"}"
 
 # shellcheck disable=SC1090
-source "$ENV_BESTAND"
-: "${TELEGRAM_BOT_TOKEN:?ontbreekt in $ENV_BESTAND}"
-: "${TELEGRAM_CHAT_ID:?ontbreekt in $ENV_BESTAND}"
+source "$ENV_FILE"
+: "${TELEGRAM_BOT_TOKEN:?missing in $ENV_FILE}"
+: "${TELEGRAM_CHAT_ID:?missing in $ENV_FILE}"
 
-uur=$((10#$(date +%H)))
-if ! $storing && { (( uur >= 21 )) || (( uur < 7 )); }; then
-  echo "Stiltetijd; bericht niet verstuurd." >&2
+hour=$((10#$(date +%H)))
+if ! $outage && { (( hour >= 21 )) || (( hour < 7 )); }; then
+  echo "Quiet hours; message not sent." >&2
   exit 75
 fi
 
-mkdir -p "$TELLER_MAP"
-teller="$TELLER_MAP/meldingen-$(date +%F)"
-aantal=$(cat "$teller" 2>/dev/null || echo 0)
-if ! $storing && (( aantal >= MAX_PER_DAG )); then
-  echo "Daglimiet van $MAX_PER_DAG bereikt; bericht niet verstuurd." >&2
+mkdir -p "$COUNTER_DIR"
+counter="$COUNTER_DIR/notifications-$(date +%F)"
+count=$(cat "$counter" 2>/dev/null || echo 0)
+if ! $outage && (( count >= MAX_PER_DAY )); then
+  echo "Daily limit of $MAX_PER_DAY reached; message not sent." >&2
   exit 75
 fi
 
 curl -fsS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
   --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-  --data-urlencode "text=${tekst}" > /dev/null
+  --data-urlencode "text=${text}" > /dev/null
 
-if ! $herinnering; then echo $((aantal + 1)) > "$teller"; fi
+if ! $reminder; then echo $((count + 1)) > "$counter"; fi

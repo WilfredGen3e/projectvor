@@ -1,5 +1,5 @@
-# Geheugenindex van Vör
+# Memory index
 
-Wordt elke nacht door de slaapfase opnieuw gemaakt. Niet met de hand bewerken.
+Regenerated every night by the sleep phase. Do not edit by hand.
 
-(Nog leeg.)
+(Still empty.)

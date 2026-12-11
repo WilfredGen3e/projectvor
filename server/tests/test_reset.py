@@ -1,4 +1,4 @@
-"""vor brain-reset: eerst een back-up, dan een lege brain; nooit wissen zonder bevestiging of buiten een brain van Vör."""
+"""vor brain-reset: backup first, then an empty brain; never erase without confirmation or outside a Vör brain."""
 
 import tarfile
 from pathlib import Path
@@ -15,11 +15,11 @@ def inst_for(tmp_path, brain):
     return {"paths": {"brain": str(brain), "state": str(tmp_path / "state")}}
 
 
-def test_reset_makes_backup_en_een_lege_brain(tmp_path):
+def test_reset_makes_backup_and_a_empty_brain(tmp_path):
     brain = tmp_path / "brain"
     create_brain(brain, REPO)
     (brain / "knowledge").mkdir(exist_ok=True)
-    (brain / "knowledge" / "K-000001.md").write_text("een feit")
+    (brain / "knowledge" / "K-000001.md").write_text("a fact")
     out = reset.reset(inst_for(tmp_path, brain), REPO)
     with tarfile.open(out["backup"]) as tar:
         assert any(n.endswith("K-000001.md") for n in tar.getnames())
@@ -28,22 +28,22 @@ def test_reset_makes_backup_en_een_lege_brain(tmp_path):
     assert (brain / ".git").is_dir()
 
 
-def test_reset_refuses_een_map_die_no_brain_is_en_wist_dan_nothing(tmp_path):
-    foreign = tmp_path / "documenten"
+def test_reset_refuses_a_map_die_no_brain_is_and_wist_then_nothing(tmp_path):
+    foreign = tmp_path / "documents"
     foreign.mkdir()
-    (foreign / "important.txt").write_text("niet wissen")
-    with pytest.raises(reset.ResetError, match="geen brain"):
+    (foreign / "important.txt").write_text("do not erase")
+    with pytest.raises(reset.ResetError, match="not a Vör brain"):
         reset.reset(inst_for(tmp_path, foreign), REPO)
     assert (foreign / "important.txt").exists()
 
 
-def test_cli_wist_nothing_without_bevestiging(tmp_path, capsys, monkeypatch):
+def test_cli_wist_nothing_without_confirmation(tmp_path, capsys, monkeypatch):
     brain = tmp_path / "brain"
     create_brain(brain, REPO)
     (brain / "knowledge").mkdir(exist_ok=True)
-    (brain / "knowledge" / "K-000001.md").write_text("een feit")
+    (brain / "knowledge" / "K-000001.md").write_text("a fact")
     cfg = tmp_path / "vor.yaml"
-    cfg.write_text(f"naam: Test\npaden:\n  brain: {brain}\n  staat: {tmp_path / 'state'}\n  runtime: {tmp_path / 'rt'}\n")
+    cfg.write_text(f"name: Test\npaths:\n  brain: {brain}\n  state: {tmp_path / 'state'}\n  runtime: {tmp_path / 'rt'}\n")
     code = cli.main(["--config", str(cfg), "brain-reset"])
     assert code == 1 and (brain / "knowledge" / "K-000001.md").exists()
-    assert "clear-alles" in capsys.readouterr().err
+    assert "erase-all" in capsys.readouterr().err

@@ -1,4 +1,4 @@
-"""Tests voor inbox, slaapfase, samenvoegen, export, beheerpagina en het nachtscript."""
+"""Tests for inbox, sleep phase, merging, export, admin page and the night script."""
 
 import json
 import os
@@ -48,33 +48,33 @@ def g(brain, clock):
 # ---------------------------------------------------------------- inbox
 
 
-def test_inbox_writing_items_en_processed(g, brain):
-    r = maintenance.inbox_write(g, "idee: dashboard voor de laadpaal")
+def test_inbox_writing_items_and_processed(g, brain):
+    r = maintenance.inbox_write(g, "idea: dashboard for the charging post")
     assert r["status"] == "in_inbox"
-    assert maintenance.inbox_items(g) == [{"file": r["file"], "text": "idee: dashboard voor de laadpaal"}]
+    assert maintenance.inbox_items(g) == [{"file": r["file"], "text": "idea: dashboard for the charging post"}]
     maintenance.inbox_processed(g, r["file"], ["K-000001"])
     assert maintenance.inbox_items(g) == []
     assert (brain / "inbox" / "processed" / "2026-12" / r["file"]).exists()
     with pytest.raises(MemoryFault):
         maintenance.inbox_processed(g, "../INDEX.md")
-    with pytest.raises(MemoryFault, match="nooit op"):
+    with pytest.raises(MemoryFault, match="never stores"):
         maintenance.inbox_write(g, "password=SuperGeheim123")
 
 
 def test_inbox_twee_messages_in_same_seconde(g):
-    a = maintenance.inbox_write(g, "een")["file"]
+    a = maintenance.inbox_write(g, "one")["file"]
     b = maintenance.inbox_write(g, "twee")["file"]
     assert a != b and len(maintenance.inbox_items(g)) == 2
 
 
-# ---------------------------------------------------------------- slaapfase
+# ---------------------------------------------------------------- sleep phase
 
 
-def test_sleep_phase_archiveert_vervaagd_en_ongebruikt(g, clock, brain):
+def test_sleep_phase_archives_faded_and_unused(g, clock, brain):
     clock.day = date(2024, 1, 1)
-    g.remember("Een oude printer stond op zolder.", scope="homelab")          # vervaagt en wordt niet gebruikt
-    g.remember("Het cluster heeft drie nodes.", scope="homelab", verdict="new")  # vervaagt maar wordt gebruikt
-    g.remember("Beslissing: geen Docker in de LXC.", type_="decision", scope="homelab", verdict="new")
+    g.remember("An old printer was in the attic.", scope="homelab")          # fades and is not used
+    g.remember("The cluster has three nodes.", scope="homelab", verdict="new")  # fades but is used
+    g.remember("Decision: no Docker in the LXC.", type_="decision", scope="homelab", verdict="new")
     clock.day = date(2026, 12, 9)
     g.read("K-000002")
     r = maintenance.sleep_phase(g)
@@ -83,13 +83,13 @@ def test_sleep_phase_archiveert_vervaagd_en_ongebruikt(g, clock, brain):
     assert g.search("printer")["count"] == 0 and g.search("printer", also_archive=True)["count"] == 1
     status = json.loads((brain / ".vor" / "sleep-phase.json").read_text())
     assert status["date"] == "2026-12-09" and status["work"] == {"inbox": 0, "duplicates": 0, "conflicts": 0}
-    # gebruik is teruggeschreven in de frontmatter
+    # usage was written back into the front matter
     assert Note.read(next((brain / "knowledge").glob("K-000002-*.md"))).last_used == date.today()
 
 
-def test_restore_out_archive_update_bevestiging(g, clock):
+def test_restore_out_archive_update_confirmation(g, clock):
     clock.day = date(2024, 1, 1)
-    g.remember("Een oude printer stond op zolder.", scope="homelab")
+    g.remember("An old printer was in the attic.", scope="homelab")
     clock.day = date(2026, 12, 9)
     maintenance.sleep_phase(g)
     r = g.confirm("K-000001", "https://bron.example/printer")
@@ -98,9 +98,9 @@ def test_restore_out_archive_update_bevestiging(g, clock):
 
 
 def test_sleep_phase_gives_worklist(g):
-    g.remember("De dochter heeft zwemles op maandagmiddag in het zwembad.", scope="family")
-    g.remember("De dochter heeft zwemles op maandagmiddag in het zwembad!", scope="family", verdict="new")
-    maintenance.inbox_write(g, "niet vergeten: zwemtas")
+    g.remember("The daughter has swimming lessons on Monday afternoon at the pool.", scope="family")
+    g.remember("The daughter has swimming lessons on Monday afternoon at the pool!", scope="family", verdict="new")
+    maintenance.inbox_write(g, "don't forget: swim bag")
     r = maintenance.sleep_phase(g)
     assert r["work"]["duplicates"] == 1 and r["work"]["inbox"] == 1
     paar = r["worklist"]["duplicates"][0]
@@ -110,31 +110,31 @@ def test_sleep_phase_gives_worklist(g):
 # ---------------------------------------------------------------- samenvoegen
 
 
-def test_merge_houdt_oudste_id_en_set_relations_om(g, brain):
+def test_merge_keeps_oldest_id_and_set_relations_to(g, brain):
     g.remember("SwimClass", title="SwimClass", type_="project", scope="family")
     g.remember("Zwemles is op maandag.", scope="family", source="https://bron.example/a")
     g.remember("Zwemles is op maandagmiddag.", scope="family", verdict="new", source="https://bron.example/b")
     g.relate("K-000002", "belongs_to", "J-000001")
-    g.remember("Tas inpakken voor zwemles.", scope="family", verdict="new")
+    g.remember("Pack bag for swimming lessons.", scope="family", verdict="new")
     g.relate("K-000003", "complements", "K-000002")
-    r = maintenance.add_together(g, "K-000002", "K-000001")  # volgorde maakt niet uit
+    r = maintenance.add_together(g, "K-000002", "K-000001")  # order does not matter
     assert r == {"status": "merged", "keep": "K-000001", "drop": "K-000002", "certainty": 0.65}
     keep = g.read("K-000001")
     assert "maandagmiddag" in keep["text"]
     assert {"kind": "belongs_to", "id": "J-000001", "title": "SwimClass"} in keep["relations"]
-    assert {"kind": "supplemented_by", "id": "K-000003", "title": "Tas inpakken voor zwemles."} in keep["relations"]
+    assert {"kind": "supplemented_by", "id": "K-000003", "title": "Pack bag for swimming lessons."} in keep["relations"]
     drop = g.read("K-000002")
     assert drop["status"] == "merged" and drop["superseded_by"] == "K-000001"
     assert list((brain / "archive").glob("K-000002-*.md"))
-    with pytest.raises(MemoryFault, match="hetzelfde type"):
+    with pytest.raises(MemoryFault, match="same type"):
         maintenance.add_together(g, "K-000001", "J-000001")
 
 
 # ---------------------------------------------------------------- export
 
 
-def test_export_without_git_en_index_en_bewaart_seven(g, brain, tmp_path):
-    g.remember("Het cluster heeft drie nodes.", scope="homelab")
+def test_export_without_git_and_index_and_keeps_seven(g, brain, tmp_path):
+    g.remember("The cluster has three nodes.", scope="homelab")
     target = tmp_path / "www" / "export"
     for i in range(9):
         path = export.create_export(brain, target, now=datetime(2026, 12, 1) + timedelta(days=i))
@@ -143,7 +143,7 @@ def test_export_without_git_en_index_en_bewaart_seven(g, brain, tmp_path):
     with tarfile.open(path) as tar:
         names = tar.getnames()
     assert "vor-brain/INDEX.md" in names
-    assert any(n.startswith("vor-brain/kennis/K-000001") for n in names)
+    assert any(n.startswith("vor-brain/knowledge/K-000001") for n in names)
     assert not any(".git" in Path(n).parts or n.endswith("index.db") for n in names)
     assert oct(path.stat().st_mode & 0o777) == "0o640"
 
@@ -152,9 +152,9 @@ def test_export_without_git_en_index_en_bewaart_seven(g, brain, tmp_path):
 
 
 def test_admin_measurements(g, clock):
-    g.remember("Het cluster heeft drie nodes.", scope="homelab", origin="user_explicit")
+    g.remember("The cluster has three nodes.", scope="homelab", origin="user_explicit")
     g.remember("Zwemles is op maandag.", scope="family")
-    g.remember("Proxmox draait op drie kleine pc's met elk 16 GB.", scope="homelab", verdict="pushback",
+    g.remember("Proxmox runs on three small PCs with 16 GB each.", scope="homelab", verdict="pushback",
               target="K-000001", origin="user_explicit")
     g.search("cluster")
     g.read("K-000001")
@@ -169,14 +169,14 @@ def test_admin_measurements(g, clock):
     assert m["usage_active_pct"] == 33
 
 
-def test_admin_page_is_veilige_html(g, tmp_path):
-    g.remember("<script>alert(1)</script> staat in de titel", scope="homelab")
+def test_admin_page_is_safe_html(g, tmp_path):
+    g.remember("<script>alert(1)</script> is in the title", scope="homelab")
     g.read("K-000001")
     path = admin.write_admin(g, tmp_path / "www")
     text = path.read_text()
     assert text.startswith("<!DOCTYPE html>")
     assert "<script>" not in text and "&lt;script&gt;" in text
-    for header in ("Overview", "Aandacht", "Usage", "Vinden", "Inflow", "Gezondheid", "Configuratie"):
+    for header in ("Overview", "Attention", "Usage", "Finding", "Inflow", "Health", "Configuration"):
         assert f"<h2>{header}" in text
     assert oct(path.stat().st_mode & 0o777) == "0o640"
 
@@ -186,25 +186,25 @@ def test_admin_page_is_veilige_html(g, tmp_path):
 
 def test_cli_sleep_phase_export_admin_inbox(brain, tmp_path, capsys):
     www = tmp_path / "www"
-    assert cli.main(["--brain", str(brain), "inbox", "write", "idee:", "iets"]) == 0
+    assert cli.main(["--brain", str(brain), "inbox", "write", "idea:", "something"]) == 0
     capsys.readouterr()
-    assert cli.main(["--brain", str(brain), "sleep_phase", "--json"]) == 0
+    assert cli.main(["--brain", str(brain), "sleep", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["work"]["inbox"] == 1
-    assert cli.main(["--brain", str(brain), "export", "--uit", str(www)]) == 0
-    assert cli.main(["--brain", str(brain), "admin", "--uit", str(www)]) == 0
+    assert cli.main(["--brain", str(brain), "export", "--out", str(www)]) == 0
+    assert cli.main(["--brain", str(brain), "admin", "--out", str(www)]) == 0
     assert (www / "index.html").exists() and export.exports(www / "export")
     assert cli.main(["--brain", str(brain), "inbox"]) == 0
-    assert "idee: iets" in capsys.readouterr().out
+    assert "idea: something" in capsys.readouterr().out
 
 
-def test_vor_night_roept_archivist_alleen_on_update_work(tmp_path):
+def test_vor_night_calls_archivist_only_on_update_work(tmp_path):
     nep = tmp_path / "bin"
     nep.mkdir()
     log = tmp_path / "calls.log"
     (nep / "vor").write_text(
         f"#!/usr/bin/env bash\necho \"vor $*\" >> {log}\n"
         "if [[ $1 == sleep ]]; then echo \"$VOR_NEP_WORK\"; fi\n"
-        "if [[ $1 == watch && ${VOR_NEP_MAY:-ja} == nee ]]; then echo 'zevendaags 75%'; exit 1; fi\n"
+        "if [[ $1 == watch && ${VOR_NEP_MAY:-yes} == no ]]; then echo 'seven-day limit at 75%'; exit 1; fi\n"
     )
     (nep / "claude").write_text(f"#!/usr/bin/env bash\necho \"claude $1 $2 $3\" >> {log}\n")
     for f in nep.iterdir():
@@ -225,14 +225,14 @@ def test_vor_night_roept_archivist_alleen_on_update_work(tmp_path):
     r = subprocess.run([REPO / "scripts" / "vor-night"], env={**environment, "VOR_NEP_WORK": work})
     assert r.returncode == 0
     assert log.read_text().splitlines() == [
-        "vor sleep --json", "vor watch --allow-background", "vor learn-budget start --task archivaris --kind onderhoud",
+        "vor sleep --json", "vor watch --allow-background", "vor learn-budget start --task archivist --kind maintenance",
         "claude -p --model haiku", "vor learn-budget stop", "vor learn", "vor update --check", "vor export", "vor admin"]
 
-    # Boven de budgetgrens slaat de nacht de archivaris over; de rest (export, beheerpagina) gaat gewoon door.
+    # Above the budget limit the night skips the archivist; the rest (export, admin page) just goes on.
     log.unlink()
     r = subprocess.run([REPO / "scripts" / "vor-night"], env={**environment, "VOR_NEP_WORK": work, "VOR_NEP_MAY": "no"},
                        capture_output=True, text=True)
-    assert r.returncode == 0 and "archivaris overgeslagen: zevendaags 75%" in r.stdout
+    assert r.returncode == 0 and "archivist skipped: seven-day limit at 75%" in r.stdout
     assert log.read_text().splitlines() == [
         "vor sleep --json", "vor watch --allow-background", "vor learn", "vor update --check", "vor export", "vor admin"]
 
@@ -242,11 +242,11 @@ def test_admin_page_shows_update(g, tmp_path, monkeypatch):
 
     monkeypatch.setattr(update, "status_path", lambda: tmp_path / "update.json")
     (tmp_path / "update.json").write_text(json.dumps(
-        {"version": "0.1.0 (abc1234, 09-12-2026)", "behind": 2, "new": ["Fase 2: Telegram"], "error": None}))
+        {"version": "0.1.0 (abc1234, 09-12-2026)", "behind": 2, "new": ["Phase 2: Telegram"], "error": None}))
     learning = {"skills": {"active": [{"name": "agreements", "trial_until": "2026-12-24T03:00:00+00:00", "used": 2}],
                         "drafts": [], "archive": []},
-             "learn_budget": "leerbudget: 1 van 5 punten gebruikt", "limits": "zevendaags 38%",
-             "evals": "11/12 goed (2026-12-10)", "autonomy": "trial"}
+             "learn_budget": "learning budget: 1 of 5 points used", "limits": "seven_day 38%",
+             "evals": "11/12 right (2026-12-10)", "autonomy": "trial"}
     text = admin.write_admin(g, tmp_path / "www", learning=learning).read_text()
-    assert "<h2>Leren</h2>" in text and "agreements" in text and "2× gebruikt" in text and "11/12 goed" in text
-    assert "update beschikbaar" in text and "Fase 2: Telegram" in text and "abc1234" in text
+    assert "<h2>Learning</h2>" in text and "agreements" in text and "2× used" in text and "11/12 right" in text
+    assert "update available" in text and "Phase 2: Telegram" in text and "abc1234" in text

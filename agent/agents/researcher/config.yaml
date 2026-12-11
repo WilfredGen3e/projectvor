@@ -1,8 +1,8 @@
-name: onderzoeker
-description: Zoekt uit en vergelijkt bronnen; levert een kort antwoord met bronnen. Gebruik voor uitzoekwerk van meer dan een paar stappen.
+name: researcher
+description: Looks things up and compares sources; delivers a short answer with sources. Use for research of more than a few steps.
 model: inherit
 claude_tools: [WebSearch, WebFetch, mcp__vor__search, mcp__vor__read, mcp__vor__remember]
 memory:
-  writing: alleen_onthoud
-  origin: extern
+  writing: only_remember
+  origin: external
 max_steps: 15

@@ -1,28 +1,28 @@
 import type { Register } from 'claude-code'
 
-// Vör-meter: schrijft hoeveel van de limieten van het abonnement is gebruikt naar een klein JSON-bestand.
-// Alleen lezen en één bestand schrijven; het mod verandert niets aan wat Claude doet.
-// De waakhond en het verbruiksboek van Vör lezen dit bestand (gewone code, geen tokens).
-// Het bestand wordt alleen geschreven waar de map van Vör bestaat (de LXC); op andere machines doet de mod niets.
+// Vör meter: writes how much of the subscription limits has been used to a small JSON file.
+// Read-only apart from that one file; the mod changes nothing about what Claude does.
+// Vör's watch and its usage ledger read this file (plain code, no tokens).
+// The file is only written where Vör's directory exists (the LXC); on other machines the mod does nothing.
 
-const MAP = '/var/lib/vor'
-const BESTAND = `${MAP}/limiet.json`
+const DIR = '/var/lib/vor'
+const FILE = `${DIR}/limit.json`
 
-const GEBRUIK = `${MAP}/skill-gebruik-`
+const USAGE = `${DIR}/skill-usage-`
 
 export const register: Register = on => {
-  // Een skill die Claude laadt: één klein bestand per aanroep. De code van Vör telt ze in de slaapfase en ruimt ze op.
+  // A skill that Claude loads: one small file per call. Vör's code counts them in the sleep phase and cleans up.
   on('tool.call', { tool: 'Skill' }, async ($, e, next) => {
     try {
-      const naam = String((e as { skill?: unknown }).skill ?? '').replace(/[^a-z0-9-]/g, '')
-      if (naam) {
-        await $.fs.stat(MAP)
-        const nu = await $.clock.now()
-        await $.fs.write(`${GEBRUIK}${nu}-${naam}-${String(e.tool_use_id).replace(/[^A-Za-z0-9_-]/g, '')}.json`,
-          JSON.stringify({ skill: naam, tijd: new Date(nu).toISOString() }))
+      const name = String((e as { skill?: unknown }).skill ?? '').replace(/[^a-z0-9-]/g, '')
+      if (name) {
+        await $.fs.stat(DIR)
+        const now = await $.clock.now()
+        await $.fs.write(`${USAGE}${now}-${name}-${String(e.tool_use_id).replace(/[^A-Za-z0-9_-]/g, '')}.json`,
+          JSON.stringify({ skill: name, time: new Date(now).toISOString() }))
       }
     } catch {
-      // Een meter mag een aanroep nooit storen.
+      // A meter must never disturb a call.
     }
     return next(e)
   })
@@ -30,19 +30,19 @@ export const register: Register = on => {
   on('session.measure', async ($, e, next) => {
     if (e.changed.includes('rateLimits') && e.rateLimits.length > 0) {
       try {
-        await $.fs.stat(MAP)
-        const nu = await $.clock.now()
-        const inhoud = {
-          bijgewerkt: new Date(nu).toISOString(),
-          vensters: e.rateLimits.map(v => ({
-            soort: v.kind,
-            procent: v.percentUsed,
+        await $.fs.stat(DIR)
+        const now = await $.clock.now()
+        const content = {
+          updated: new Date(now).toISOString(),
+          windows: e.rateLimits.map(v => ({
+            kind: v.kind,
+            percent: v.percentUsed,
             reset: v.resetsAt ?? null,
           })),
         }
-        await $.fs.write(BESTAND, JSON.stringify(inhoud))
+        await $.fs.write(FILE, JSON.stringify(content))
       } catch {
-        // Geen map of geen schrijfrecht: niets doen. Een meter mag nooit een sessie storen.
+        // No directory or no write permission: do nothing. A meter must never disturb a session.
       }
     }
     return next(e)

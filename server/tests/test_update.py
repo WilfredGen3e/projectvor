@@ -51,7 +51,7 @@ def test_no_update(repos):
     assert json.loads(update.status_path().read_text())["behind"] == 0
 
 
-def test_update_beschikbaar_en_bijwerken(repos):
+def test_update_available_and_update(repos):
     dev, lxc = repos
     commit(dev, "server/x.py", "print(1)\n", "Fase 2: Telegram")
     commit(dev, "deploy/systemd/vor-agent.service", "[Unit]\n", "Unit aangepast")
@@ -74,12 +74,12 @@ def test_update_beschikbaar_en_bijwerken(repos):
     assert t.to_id == r.from_id and not (lxc / "server" / "x.py").exists()
 
 
-def test_refuses_update_lokale_changes_en_andere_branch(repos):
+def test_refuses_update_local_changes_and_other_branch(repos):
     dev, lxc = repos
     commit(dev, "a.txt", "1\n", "new")
     git(dev, "push", "-q", "origin", "main")
     (lxc / "README.md").write_text("met de hand aangepast\n")
-    with pytest.raises(update.UpdateError, match="lokale wijzigingen"):
+    with pytest.raises(update.UpdateError, match="local changes"):
         update.work_update(lxc, install=nep_install)
     git(lxc, "checkout", "-q", "README.md")
     git(lxc, "checkout", "-q", "-b", "trial")
@@ -87,7 +87,7 @@ def test_refuses_update_lokale_changes_en_andere_branch(repos):
         update.work_update(lxc, install=nep_install)
 
 
-def test_mislukte_installatie_set_back(repos):
+def test_failed_installation_set_back(repos):
     dev, lxc = repos
     before_ = git(lxc, "rev-parse", "HEAD")
     commit(dev, "b.txt", "1\n", "broken")
@@ -101,7 +101,7 @@ def test_mislukte_installatie_set_back(repos):
     assert git(lxc, "rev-parse", "HEAD") == before_
 
 
-def test_no_netwerk_gives_nette_error(repos):
+def test_no_network_gives_clean_error(repos):
     _, lxc = repos
     git(lxc, "remote", "set-url", "origin", "/bestaat/niet")
     s = update.check(lxc)

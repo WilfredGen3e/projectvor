@@ -1,7 +1,7 @@
-name: leraar
-description: Maakt 's nachts uit lessen en correcties een kleine skill (klasse A), alleen als er bewijs voor is.
+name: teacher
+description: Turns lessons and corrections into a small class A skill at night, only when there is evidence for it.
 model: sonnet
 claude_tools: [Bash, mcp__vor__search, mcp__vor__read, mcp__vor__conflicts]
 memory:
-  writing: nee
+  writing: none
 max_steps: 25

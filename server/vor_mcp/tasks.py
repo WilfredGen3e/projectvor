@@ -22,7 +22,7 @@ from .memory import looks_secret
 
 MAX_ACTIVE = 20
 MAX_TEXT = 300
-DAYS = ["ma", "di", "wo", "do", "vr", "za", "zo"]
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 _ONCE = re.compile(r"^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})$")
 _DAILY = re.compile(r"^daily (\d{2}:\d{2})$")
 _WEEKLY = re.compile(r"^weekly (mon|tue|wed|thu|fri|sat|sun) (\d{2}:\d{2})$")

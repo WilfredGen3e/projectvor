@@ -32,12 +32,12 @@ class NepRun:
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
 
-def test_alleen_afwijkende_vor_units(tmp_path):
+def test_only_deviating_vor_units(tmp_path):
     repo, runtime, target = create(tmp_path)
     assert sorted(units.deviating(repo, runtime, target)) == ["vor-bridge.service", "vor-sleep-phase.timer"]
 
 
-def test_installeert_en_restart_alleen_what_runs(tmp_path, monkeypatch):
+def test_installs_and_restart_only_what_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
     repo, runtime, target = create(tmp_path)
     run = NepRun(active={"vor-bridge.service"})
@@ -50,7 +50,7 @@ def test_installeert_en_restart_alleen_what_runs(tmp_path, monkeypatch):
     assert not any("andere" in " ".join(c) for c in run.calls)
 
 
-def test_without_sudo_gives_commando_en_verandert_nothing(tmp_path, monkeypatch):
+def test_without_sudo_gives_commando_and_changes_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
     repo, runtime, target = create(tmp_path)
     run = NepRun(sudo=False)
@@ -59,7 +59,7 @@ def test_without_sudo_gives_commando_en_verandert_nothing(tmp_path, monkeypatch)
     assert not any(c[:3] == ["sudo", "-n", "install"] for c in run.calls)
 
 
-def test_nothing_too_doen(tmp_path):
+def test_nothing_too_do(tmp_path):
     repo, runtime, target = create(tmp_path)
     (target / "vor-bridge.service").write_text("brug v2\n")
     (target / "vor-sleep-phase.timer").write_text("timer\n")
@@ -68,7 +68,7 @@ def test_nothing_too_doen(tmp_path):
     assert res.changed == [] and run.calls == []
 
 
-def test_mislukte_installatie_gives_error(tmp_path, monkeypatch):
+def test_failed_installation_gives_error(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
     repo, runtime, target = create(tmp_path)
 
@@ -78,7 +78,7 @@ def test_mislukte_installatie_gives_error(tmp_path, monkeypatch):
         return NepRun()(cmd, **kw)
 
     res = units.sync(repo, runtime, target=target, run=run)
-    assert res.error and "installeren mislukt" in res.error
+    assert res.error and "failed" in res.error
 
 
 def create_timer(tmp_path):
@@ -91,7 +91,7 @@ def create_timer(tmp_path):
     return repo, runtime, target
 
 
-def test_new_timer_goes_on_en_een_bestaande_becomes_alleen_updated(tmp_path, monkeypatch):
+def test_new_timer_goes_on_and_a_existing_becomes_only_updated(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
     repo, runtime, target = create_timer(tmp_path)
     run = NepRun()
@@ -105,7 +105,7 @@ def test_new_timer_goes_on_en_een_bestaande_becomes_alleen_updated(tmp_path, mon
     assert res.enabled == [] and not any(c[:4] == ["sudo", "-n", "systemctl", "enable"] for c in run.calls)
 
 
-def test_bridge_becomes_after_een_update_restart_maar_alleen_if_hij_runs(tmp_path, monkeypatch):
+def test_bridge_becomes_after_a_update_restart_but_only_if_it_runs(tmp_path, monkeypatch):
     monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
     repo, runtime, target = create(tmp_path)
     for n in ("vor-bridge.service", "vor-agent.service"):

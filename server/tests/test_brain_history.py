@@ -1,4 +1,4 @@
-"""`vor brain log` en `vor brain revert`: een commit terugdraaien zonder logboek of ID-teller te verliezen."""
+"""`vor brain log` and `vor brain revert`: reverting a commit without losing the log or ID counter."""
 
 import json
 import shutil
@@ -11,8 +11,8 @@ from vor_mcp import git_brain
 from vor_mcp.memory import Memory, MemoryFault
 
 REPO = Path(__file__).resolve().parents[2]
-FIRST = "De VM-disks van het cluster staan op een NFS-share van een oude pc."
-TWEEDE = "De back-ups van de mailserver draaien elke nacht om drie uur via rsync."
+FIRST = "The VM disks of the cluster are on an NFS share on an old PC."
+TWEEDE = "The mail server backups run every night at three o'clock via rsync."
 
 
 @pytest.fixture
@@ -27,37 +27,37 @@ def brain(tmp_path):
 def g(brain):
     memory = Memory(brain)
     memory.remember(FIRST, scope="homelab")
-    memory.remember("De router draait OpenWrt en staat in de gang naast de meterkast.", scope="homelab")
+    memory.remember("The router runs OpenWrt and sits in the hallway next to the meter cupboard.", scope="homelab")
     yield memory
     memory.close()
 
 
-def test_log_shows_newest_eerst_en_filtert(g):
+def test_log_shows_newest_first_and_filters(g):
     g.remember(TWEEDE, scope="homelab")
     rows = git_brain.history(g.brain)
-    assert rows[0]["topic"] == "vor: nieuw K-000003"
-    assert [r["topic"] for r in git_brain.history(g.brain, search="K-000002")] == ["vor: nieuw K-000002"]
+    assert rows[0]["topic"] == "vor: new K-000003"
+    assert [r["topic"] for r in git_brain.history(g.brain, search="K-000002")] == ["vor: new K-000002"]
 
 
-def test_revert_haalt_note_drop_maar_behoudt_counter_en_log(g):
+def test_revert_reaches_note_drop_but_keeps_counter_and_log(g):
     g.remember(TWEEDE, scope="homelab")
     sha = git_brain.history(g.brain, n=1)[0]["commit"]
     r = g.revert(sha)
     assert r["status"] == "reverted"
     assert not list((g.brain / "knowledge").glob("K-000003-*.md"))
     assert list((g.brain / "knowledge").glob("K-000001-*.md"))
-    # Het ID wordt nooit hergebruikt.
+    # The ID is never reused.
     assert json.loads((g.brain / ".vor" / "counter.json").read_text())["K"] == 3
-    assert g.remember("Het cluster heeft drie nodes met elk 64 GB werkgeheugen.", scope="homelab")["id"] == "K-000004"
-    # Het logboek bewaart ook de teruggedraaide actie, plus de revert zelf.
+    assert g.remember("The cluster has three nodes with 64 GB of memory each.", scope="homelab")["id"] == "K-000004"
+    # The log also keeps the reverted action, plus the revert itself.
     actions = [json.loads(x)["action"] for f in (g.brain / ".vor" / "log").glob("*.jsonl") for x in f.read_text().splitlines()]
     assert "revert" in actions and actions.count("creation") == 4
-    # De index klopt en de historie blijft.
+    # The index is right and the history stays.
     assert "rsync" not in str(g.search("rsync"))
     assert any(x["topic"].startswith("vor: revert") for x in git_brain.history(g.brain))
 
 
-def test_dry_run_verandert_nothing(g):
+def test_dry_run_changes_nothing(g):
     g.remember(TWEEDE, scope="homelab")
     sha = git_brain.history(g.brain, n=1)[0]["commit"]
     assert g.revert(sha, dry=True)["status"] == "dry"
@@ -65,12 +65,12 @@ def test_dry_run_verandert_nothing(g):
     assert git_brain._clean(g.brain)
 
 
-def test_foute_entry_en_conflict(g):
-    with pytest.raises(MemoryFault, match="geen geldige commit"):
+def test_foute_entry_and_conflict(g):
+    with pytest.raises(MemoryFault, match="not a valid commit"):
         g.revert("; rm -rf")
-    with pytest.raises(MemoryFault, match="bestaat niet"):
+    with pytest.raises(MemoryFault, match="does not exist"):
         g.revert("deadbeef")
-    # De eerste commit van een notitie terugdraaien nadat een latere hem wijzigt, geeft een conflict en laat alles heel.
+    # Reverting the first commit of a note after a later one changes it gives a conflict and leaves everything intact.
     old = git_brain.history(g.brain, n=1)[0]["commit"]
     g.confirm("K-000002", explicit=True)
     with pytest.raises(MemoryFault, match="conflict"):
@@ -81,11 +81,11 @@ def test_foute_entry_en_conflict(g):
 
 def test_first_commit_can_not(g):
     first = git_brain.history(g.brain, n=10)[-1]["commit"]
-    with pytest.raises(MemoryFault, match="geen gewone commit"):
+    with pytest.raises(MemoryFault, match="not a regular commit"):
         g.revert(first)
 
 
-def test_ongecommitte_changes_blokkeren(g):
+def test_uncommitted_changes_block(g):
     (g.brain / "knowledge" / "resolve.md").write_text("handwerk", encoding="utf-8")
-    with pytest.raises(MemoryFault, match="niet zijn gecommit"):
+    with pytest.raises(MemoryFault, match="not been committed"):
         g.revert(git_brain.history(g.brain, n=1)[0]["commit"])

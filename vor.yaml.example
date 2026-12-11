@@ -1,59 +1,59 @@
-# vor.yaml — de enige plek waar je Vör instelt.
-# Laat `vor setup` dit bestand maken, of kopieer het naar vor.yaml in de root van de repo
-# (dat bestand staat in .gitignore). Daarna: `vor apply` genereert alle andere configuratie.
+# vor.yaml — the only place where you configure Vör.
+# Let `vor setup` create this file, or copy it to vor.yaml in the root of the repo
+# (that file is in .gitignore). After that: `vor apply` generates all other configuration.
 
-name: Alex                     # hoe Vör je aanspreekt
-language: Nederlands
-timezone: Europe/Amsterdam   # voor de slaapfase (03:00) en de stilte; zie `timedatectl list-timezones`
-units: euro's, metrische eenheden en de Nederlandse datumnotatie
+name: Alex                     # how Vör addresses you
+language: English              # Vör also answers in the language you write in
+timezone: Europe/Amsterdam     # for the sleep phase (03:00) and quiet hours; see `timedatectl list-timezones`
+units: euros, metric units and ISO date notation
 
-tone: Kort maar warm           # of: Kort en zakelijk / Uitgebreid en uitleggend
-pushback: altijd            # altijd / belangrijk / op_verzoek
+tone: Short but warm           # or: Short and businesslike / Extensive and explanatory
+pushback: always               # always / important / on_request
 
-# Eén zin over jezelf die Vör helpt het juiste niveau te kiezen (optioneel).
+# One sentence about yourself that helps Vör pick the right level (optional).
 about_user: ""
 
 workflow:
-  step_by_step: true         # één stap, wachten op "gedaan", dan de volgende
+  step_by_step: true           # one step, wait for "done", then the next
   honest_about_uncertainty: true
   make_connections: true
-  evening_layout: false         # grote dingen opknippen in stukken van één avond
+  evening_layout: false        # cut big things into pieces of one evening
 
-scopes:                        # onderwerpsgebieden van je geheugen
-  - gezin
+scopes:                        # subject areas of your memory
+  - family
   - homelab
-  - huis_sport_hobby
+  - home_sport_hobby
 
-knowledge_per_query: true         # bij elk bericht zoekt een hook het passende geheugen en geeft dat mee (kort, vaste grens)
-remember_reminder: 10        # elke 10 beurten een korte herinnering om nieuwe feiten vast te leggen (0 = uit)
+knowledge_per_query: true      # with every message a hook looks up the matching memory and passes it along (short, fixed limit)
+remember_reminder: 10          # every 10 turns a short reminder to record new facts (0 = off)
 
-budget:                        # het verbruik van je abonnement (de mod vor-meter meet het, zie `vor check`)
-  notify_from: 80             # Telegram-bericht als een limiet dit percentage haalt
-  learning_per_week: 5            # procentpunten van de zevendaagse limiet die het leren per week mag kosten
-  background_stops_at:       # slaapfase en leren starten niet boven dit percentage; jouw gesprekken nooit afgekapt
+budget:                        # the usage of your subscription (the vor-meter mod measures it, see `vor check`)
+  notify_from: 80              # Telegram message when a limit reaches this percentage
+  learning_per_week: 5         # percentage points of the seven-day limit that learning may cost per week
+  background_stops_at:         # sleep phase and learning do not start above this percentage; your conversations are never cut off
     seven_day: 70
     five_hour: 80
 
 proactive:
-  telegram: false              # pas aan als je een bot-token hebt (vor setup vraagt erom)
-  briefing: "07:00"            # tijden altijd tussen aanhalingstekens
+  telegram: false              # change when you have a bot token (vor setup asks for it)
+  briefing: "07:00"            # always put times in quotes
   quiet_hours: ["21:00", "07:00"]
   max_messages_per_day: 3
 
-profiles: {}                  # extra profielen naast jezelf; elk ziet alleen de kaders die je kiest, bijvoorbeeld:
-#  gezin:
-#    naam: Gezin                 # hoe Vör dit profiel aanspreekt
-#    kaders: [gezin]             # alleen deze kaders; dagboek, werkmap en web zijn er niet
-# Maak ze met `vor profile add` of in `vor setup` (uitgebreid), daarna `vor apply`.
+profiles: {}                   # extra profiles besides yourself; each sees only the scopes you choose, for example:
+#  family:
+#    name: Family              # how Vör addresses this profile
+#    scopes: [family]          # only these scopes; journal, workdir and web are not available
+# Create them with `vor profile add` or in `vor setup` (extended), then `vor apply`.
 
-links:                   # externe MCP-servers; standaard uit
+links:                         # external MCP servers; off by default
   github: false
   home_assistant: false
 
-paths:                         # standaarden voor de LXC; alleen aanpassen als je weet waarom
-  brain: /srv/vor-brain        # het geheugen (blijft op de LXC, nooit in git-remote)
-  runtime: /home/vor/runtime   # werkmap van Vör; gegenereerd door `vor apply`, buiten de repo
-  env: /etc/vor/vor.env        # geheimen, rechten 600
-  admin: /var/www/vor         # beheerpagina en exports (nginx, alleen thuisnetwerk)
-  profiles: /home/vor/profielen  # een werkmap per extra profiel; los van runtime (anders erft hij de werkregels)
-  state: /var/lib/vor          # koppelingen chat → profiel en tellers; Claude-sessies mogen hier niet in
+paths:                         # defaults for the LXC; only change them if you know why
+  brain: /srv/vor-brain        # the memory (stays on the LXC, never in a git remote)
+  runtime: /home/vor/runtime   # Vör's workdir; generated by `vor apply`, outside the repo
+  env: /etc/vor/vor.env        # secrets, permissions 600
+  admin: /var/www/vor          # admin page and exports (nginx, home network only)
+  profiles: /home/vor/profiles # a workdir per extra profile; separate from runtime (otherwise it inherits the work rules)
+  state: /var/lib/vor          # links chat → profile and counters; Claude sessions must not enter here

@@ -131,7 +131,7 @@ def cmd_link(args: argparse.Namespace) -> int:
             print("Then you see the code with `vor profile links`; approve with `vor profile approve <code>`.")
             print("Note: in a group everyone in it can use Vör with this profile.")
         elif args.action == "approve":
-            r = k.agreement(args.code)
+            r = k.approve(args.code)
             print(f"Linked: {r['key']} ({r['label']}) → {r['profile']}")
         elif args.action == "reject":
             r = k.reject()
@@ -664,7 +664,7 @@ def cmd_brain_reset(args: argparse.Namespace) -> int:
     inst = settings.load(_config_path(args))
     repo = _repo(args) or apply_mod.repo_map()
     brain = inst["paths"]["brain"]
-    if args.confirm != "clear-alles":
+    if args.confirm != "erase-all":
         print(f"This erases ALL notes, the journal and the history in {brain} and starts over with an empty brain.\n"
               "A backup first goes into <state>/brain-backups/.\n"
               "To continue: vor brain-reset --confirm erase-all", file=sys.stderr)

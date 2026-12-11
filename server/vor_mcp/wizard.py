@@ -149,7 +149,7 @@ def questions(v: Asker, current: dict, *, extended: bool) -> dict:
             "  One sentence about yourself, so Vör picks the right level (optional)", current["about_user"]
         )
         v.say("\n3. Personality")
-        inst["tone"] = v.choice("  Toon:", settings.TONE_OPTIONS, current["show"])
+        inst["tone"] = v.choice("  Tone:", settings.TONE_OPTIONS, current["tone"])
         inst["pushback"] = v.choice(
             "  When may Vör push back on you?", settings.PUSHBACK_OPTIONS, current["pushback"]
         )
@@ -380,9 +380,9 @@ def interactive(config_path: Path, *, repo: Path | None = None, without_claude: 
             if not invalid:
                 options.insert(0, "keep (only apply and check)")
             choice = v.choice(f"\nThere is already an installation ({config_path}). What do you want?", options, options[0])
-            if choice.startswith("kept"):
+            if choice.startswith("keep"):
                 return finish(v, current, config_path, {}, repo)
-            if choice.startswith("again"):
+            if choice.startswith("start over"):
                 v.say(f"  Back-up: {_back_up(config_path)}")
                 current = settings.supplement({})
             elif invalid:

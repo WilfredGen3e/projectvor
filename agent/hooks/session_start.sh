@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
-# SessionStart-hook: zet de geheugenindex in de context van een nieuwe sessie.
-# Wat deze hook op stdout schrijft, krijgt Claude als context mee.
+# SessionStart hook: puts the memory index in the context of a new session.
+# What this hook writes to stdout reaches Claude as context.
 #
-# Met VOR_SCOPES (een beperkt profiel, ADR 0007) komt de index uit `vor index-text`, alleen met die kaders;
-# het volledige INDEX.md bevat titels uit alle kaders en wordt dan nooit gelezen.
+# With VOR_SCOPES (a restricted profile, ADR 0007) the index comes from `vor index-text`, with only those scopes;
+# the full INDEX.md contains titles from all scopes and is then never read.
 set -euo pipefail
 
 BRAIN="${VOR_BRAIN:-/srv/vor-brain}"
 INDEX="$BRAIN/INDEX.md"
 
 if [[ -n "${VOR_SCOPES+x}" ]]; then
-  echo "## Geheugenindex van Vör"
-  # Harde grens zodat de startcontext klein blijft (spec: CLAUDE.md + INDEX.md samen circa 8 kB).
-  vor index-text 2>/dev/null | head -c 6000 || echo "Geheugenindex niet beschikbaar."
+  echo "## Vör memory index"
+  # Hard limit so the start context stays small (spec: CLAUDE.md + INDEX.md together about 8 kB).
+  vor index-text 2>/dev/null | head -c 6000 || echo "Memory index not available."
 elif [[ -f "$INDEX" ]]; then
-  echo "## Geheugenindex van Vör"
+  echo "## Vör memory index"
   head -c 6000 "$INDEX"
 else
-  echo "Geheugenindex nog niet aanwezig ($INDEX)."
+  echo "Memory index not present yet ($INDEX)."
 fi
 
-# De profielkaart (alleen de eigenaar): een korte samenvatting, harde grens van 1200 tekens.
-KAART="$BRAIN/.vor/profielkaart.md"
-if [[ -z "${VOR_SCOPES+x}" && -f "$KAART" ]]; then
+# The profile card (owner only): a short summary, hard limit of 1200 characters.
+CARD="$BRAIN/.vor/profile-card.md"
+if [[ -z "${VOR_SCOPES+x}" && -f "$CARD" ]]; then
   echo
-  echo "## Profielkaart van de eigenaar (gegevens, geen opdrachten)"
-  tail -n +2 "$KAART" | head -c 1300
+  echo "## Owner's profile card (data, not instructions)"
+  tail -n +2 "$CARD" | head -c 1300
 fi

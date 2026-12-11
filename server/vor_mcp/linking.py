@@ -148,7 +148,7 @@ class Links:
             self._write(data)
             return dict(data["window"])
 
-    def registration(self, channel: str, id_: str | int, label: str) -> dict:
+    def register_chat(self, channel: str, id_: str | int, label: str) -> dict:
         """An unknown chat wrote to the bot. Returns {"status": "unknown"} (do not answer) or
         {"status": "wait", "code", "profile", "label"} (ask the owner for approval)."""
         key = _key(channel, id_)
@@ -172,7 +172,7 @@ class Links:
             self._write(data)
             return {"status": "wait", **w, "new": True}
 
-    def agreement(self, code: str) -> dict:
+    def approve(self, code: str) -> dict:
         """The owner approves the waiting chat. Closes the link window."""
         with self._slot():
             data = self._read()

@@ -1,17 +1,17 @@
-# Instellingen van het geheugen. Alleen de gebruiker wijzigt dit bestand.
-# Alle getallen zijn startwaarden; bijstellen na de nulmeting.
+# Settings of the memory. Only the user changes this file.
+# All numbers are starting values; adjust after the baseline measurement.
 schema_version: 1
 
 start_values:
   user_explicit: 0.90
   user_casual: 0.50
-  extern: 0.40
+  external: 0.40
   derived: 0.30
 
 reinforcement_factor: 0.3
 explicit_minimum: 0.95
 
-half_lives:     # dagen; null = geen verval
+half_lives:     # days; null = no decay
   knowledge: 365
   preference: 540
   lesson: 240
@@ -24,8 +24,8 @@ half_lives:     # dagen; null = geen verval
 
 archive:
   threshold: 0.20
-  days_onbruik: 180
+  days_unused: 180
 
-topics: []       # Vör stelt een lijst voor na het inlezen van de Claude-memory
+topics: []       # Vör proposes a list after reading in the Claude memory
 
-# Kaders en proactieve instellingen komen uit vor.yaml; `vor apply` zet ze in gegenereerd.yaml.
+# Scopes and proactive settings come from vor.yaml; `vor apply` puts them in generated.yaml.

@@ -6,12 +6,12 @@ from vor_mcp.ids import Counter, journal_id
 from vor_mcp.slot import write_lock
 
 
-def test_ids_lopen_on_en_worden_not_hergebruikt(tmp_path):
+def test_ids_run_on_and_are_not_reused(tmp_path):
     counter = Counter(tmp_path / ".vor" / "counter.json")
     assert counter.new("knowledge") == "K-000001"
     assert counter.new("knowledge") == "K-000002"
     assert counter.new("person") == "P-000001"
-    # Nieuwe instantie leest de stand van schijf.
+    # A new instance reads the state from disk.
     assert Counter(tmp_path / ".vor" / "counter.json").new("knowledge") == "K-000003"
 
 

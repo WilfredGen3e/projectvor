@@ -34,7 +34,7 @@ _ID = re.compile(r"^(?:[KVIBLPJS]-\d{6}|D-\d{4}-\d{2}-\d{2})$")
 
 # Never store (PRD: passwords, tokens, keys). Better too strict once than a leak in git.
 SECRET_PATTERNS = [
-    re.compile(r"(?i)\b(password|passwd|secret|api[_-]?key|client[_-]?secret|token)\b\s*[:=]\s*\S{6,}"),
+    re.compile(r"(?i)\b(password|passwd|wachtwoord|secret|api[_-]?key|client[_-]?secret|token)\b\s*[:=]\s*\S{6,}"),
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b"),
     re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),

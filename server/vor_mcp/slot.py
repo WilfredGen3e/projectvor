@@ -26,10 +26,10 @@ class SlotTimeout(TimeoutError):
 
 
 @contextmanager
-def write_lock(vor_map: Path, timeout_s: float | None = DEFAULT_TIMEOUT_S):
+def write_lock(vor_dir: Path, timeout_s: float | None = DEFAULT_TIMEOUT_S):
     """Take the write lock. `timeout_s=None` waits indefinitely."""
-    vor_map.mkdir(parents=True, exist_ok=True)
-    file = vor_map / "write.lock"
+    vor_dir.mkdir(parents=True, exist_ok=True)
+    file = vor_dir / "write.lock"
     # After a fork the child process inherits this bookkeeping but not the lock itself: start over.
     depth = getattr(_fixed, "depth", None)
     if depth is None or getattr(_fixed, "pid", None) != os.getpid():
