@@ -39,7 +39,7 @@ class Nep:
     def leraar(self):
         if self.maakt:
             skills.maak(self.inst, "afspraken", "Gebruik bij vragen over vaste afspraken", TEKST,
-                        ["L-000001"], ["mcp__vor__zoek"], nu=NU)
+                        ["L-000001"], ["mcp__vor__search"], nu=NU)
 
     def loop(self, **kw):
         return leer.leerlus(self.inst, draai_toets=self.draai_toets, oordelaar=self.oordelaar, leraar=self.leraar,
@@ -134,7 +134,7 @@ def test_meldingen_gaan_pas_weg_als_ze_echt_zijn_verstuurd(inst):
 
 
 def test_overzicht_voor_de_beheerpagina(inst):
-    skills.maak(inst, "afspraken", "Gebruik bij vragen over vaste afspraken", TEKST, ["L-000001"], ["mcp__vor__zoek"], nu=NU)
+    skills.maak(inst, "afspraken", "Gebruik bij vragen over vaste afspraken", TEKST, ["L-000001"], ["mcp__vor__search"], nu=NU)
     o = leer.overzicht(inst)
     assert [s["naam"] for s in o["skills"]["actief"]] == ["afspraken"]
     assert o["toets"] == "nog niet gedraaid" and o["autonomie"] == "proef" and "leerbudget" in o["leerbudget"]
@@ -144,7 +144,7 @@ def test_curator_verbetert_een_vaak_gebruikte_skill_en_draait_terug_bij_een_slec
     import json as j
 
     monkeypatch.setattr(leer, "automatisch_oordeel", lambda r, o: None)
-    skills.maak(inst, "afspraken", "Gebruik bij vragen over vaste afspraken", TEKST, ["L-000001"], ["mcp__vor__zoek"], nu=NU - timedelta(days=9))
+    skills.maak(inst, "afspraken", "Gebruik bij vragen over vaste afspraken", TEKST, ["L-000001"], ["mcp__vor__search"], nu=NU - timedelta(days=9))
     meta = skills.winkel(inst) / "actief" / "afspraken" / "vor.json"
     d = j.loads(meta.read_text()); d["gebruikt"] = 5; meta.write_text(j.dumps(d))
     assert leer.kandidaten_verbeteren(inst, NU) == ["afspraken"]

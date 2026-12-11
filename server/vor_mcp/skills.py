@@ -24,7 +24,18 @@ import yaml
 from . import leerbudget
 from .geheugen import lijkt_geheim
 
-LEESTOOLS = {"mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten", "mcp__vor__zoek_gesprek", "mcp__vor__zoek_skill"}
+OUDE_TOOLNAMEN = {"mcp__vor__" + oud: "mcp__vor__" + nieuw for oud, nieuw in {
+    "onthoud": "remember", "zoek": "search", "lees": "read", "bevestig": "confirm", "relateer": "relate",
+    "conflicten": "conflicts", "los_conflict": "resolve_conflict", "vergeet": "forget", "dagboek": "journal",
+    "zoek_gesprek": "search_conversations", "zoek_skill": "search_skills", "plan_taak": "schedule_task"}.items()}
+
+
+def toolnaam(naam: str) -> str:
+    """Skills van vóór de Engelse toolnamen noemen de oude naam nog; vertaal die."""
+    return OUDE_TOOLNAMEN.get(naam, naam)
+
+
+LEESTOOLS = {"mcp__vor__search", "mcp__vor__read", "mcp__vor__conflicts", "mcp__vor__search_conversations", "mcp__vor__search_skills"}
 NAAM = re.compile(r"^[a-z][a-z0-9-]{2,39}$")
 MAX_BESCHRIJVING = 300
 MAX_TEKST = 2500              # tekens (≈ 700 tokens): een skill die vaak laadt, mag de context niet vullen (N-11)
@@ -211,7 +222,7 @@ def verbeter(inst: dict, naam: str, tekst: str, reden: str, bewijs: list[str], b
     kop = huidig.split("---")[1] if huidig.startswith("---") else ""
     oude = yaml.safe_load(kop) or {}
     nieuwe_beschrijving = beschrijving or str(oude.get("description", ""))
-    tools = [t.strip() for t in str(oude.get("allowed-tools", "")).split(",") if t.strip()]
+    tools = [toolnaam(t.strip()) for t in str(oude.get("allowed-tools", "")).split(",") if t.strip()]
     controleer(naam, nieuwe_beschrijving, tekst, tools, bewijs)
     if lijkt_geheim(reden):
         raise SkillFout("de reden lijkt een geheim te bevatten")
@@ -412,7 +423,10 @@ def synchroniseer(inst: dict) -> list[str]:
         if d.exists():
             shutil.rmtree(d)
         d.mkdir()
-        shutil.copy2(bron / "SKILL.md", d / "SKILL.md")
+        tekst = (bron / "SKILL.md").read_text(encoding="utf-8")
+        for oud, nieuw in OUDE_TOOLNAMEN.items():
+            tekst = re.sub(re.escape(oud) + r"(?![\w])", nieuw, tekst)
+        (d / "SKILL.md").write_text(tekst, encoding="utf-8")
         (d / ".vor-skill").write_text("gesynchroniseerd uit de skillwinkel\n", encoding="utf-8")
     for d in doel.iterdir():
         if d.is_dir() and (d / ".vor-skill").exists() and d.name not in actief:
@@ -482,7 +496,7 @@ def scan(map_: Path) -> dict:
     if totaal > MAX_BRON_BYTES:
         raise SkillFout("de bron is groter dan 2 MB")
     kop, tekst = _parse_skill_md(md.read_text(encoding="utf-8", errors="replace"))
-    tools = [t.strip() for t in str(kop.get("allowed-tools", "")).replace("\n", ",").split(",") if t.strip()]
+    tools = [toolnaam(t.strip()) for t in str(kop.get("allowed-tools", "")).replace("\n", ",").split(",") if t.strip()]
     overig = sorted(str(f.relative_to(map_)) for f in map_.rglob("*") if f.is_file() and f.name != "SKILL.md"
                     and ".git" not in f.relative_to(map_).parts)
     scripts = [f for f in overig if not f.endswith((".md", ".txt"))]

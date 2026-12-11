@@ -243,10 +243,13 @@ Verzameld om in één of twee avonden langs te lopen. Niets hiervan blokkeert he
   `vor skill list`, `--dry-run`, ...); Nederlandse namen blijven alias. Permissieregels, units, `vor-nacht`, persona's,
   clientscripts, CI en docs aangepast. Systemd-unitnamen (`vor-slaapfase.timer`) blijven voorlopig Nederlands.
 
+- 2026-12-11 — Engelse MCP-toolnamen (stap 2 van 2, ADR 0012): `remember`, `search`, `read`, `confirm`, `relate`, `conflicts`,
+  `resolve_conflict`, `forget`, `journal`, `search_conversations`, `search_skills`, `schedule_task`. Werkregels, persona's,
+  permissies en prompts aangepast; opgeslagen skills worden vertaald.
+
 ## Volgende stap
 
-- Stap 2: Engelse MCP-toolnamen (`remember`, `search`, `read`, ...) in een eigen PR, met persona's en permissies.
-  Daarna eventueel de notitievelden in de brain (vraagt een migratie).
+- Optioneel, alleen als de eigenaar het wil: parameters, notitievelden en `vor.yaml`-sleutels Engels (vraagt een migratie).
 - Na het mergen van stap 1: op de LXC `vor update`, daarna `vor check`; de laptopclients gebruiken `vor chat` pas dan.
 
 ## Nog niet gedaan uit PRD §8

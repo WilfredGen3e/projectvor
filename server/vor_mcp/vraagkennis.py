@@ -3,13 +3,13 @@
 Elke toolronde van het model is een extra beurt; het feit meegeven in dezelfde beurt is goedkoper. Daarom:
 
 - alleen woorden die iets zeggen tellen (geen stopwoorden, geen woorden die in bijna elke notitie staan);
-- een treffer is het feit zelf (één korte regel), niet alleen een titel, zodat `lees` niet meer nodig is;
+- een treffer is het feit zelf (één korte regel), niet alleen een titel, zodat `read` niet meer nodig is;
 - harde grenzen: maximaal `MAX_TREFFERS` treffers en `MAX_TEKENS` tekens in totaal;
 - niets bij een bericht zonder inhoud ("ok", "dank") of een slash-commando;
 - per sessie wordt een notitie maar één keer meegegeven (de eerste keer staat hij al in de context);
 - elke fout geeft stil niets: de hook mag een bericht nooit blokkeren.
 
-De kaders gelden zoals bij `zoek` (`VOR_KADERS`); wat de hook toont, ziet de sessie dus ook via de tools.
+De kaders gelden zoals bij `search` (`VOR_KADERS`); wat de hook toont, ziet de sessie dus ook via de tools.
 """
 
 from __future__ import annotations
@@ -208,7 +208,7 @@ def _kaders_uit_omgeving() -> list[str] | None:
 
 
 HERINNERING = ("Herinnering: is er sinds de vorige herinnering iets nieuws of veranderds van of over de gebruiker? "
-               "Leg het nu vast met `onthoud` en een korte regel in `dagboek`. Is er niets nieuws, zeg dan niets hierover.")
+               "Leg het nu vast met `remember` en een korte regel in `journal`. Is er niets nieuws, zeg dan niets hierover.")
 
 
 def herinnering_nodig(sessie: str, elke: int, map_: Path | None = None, schrijf: bool = True) -> bool:

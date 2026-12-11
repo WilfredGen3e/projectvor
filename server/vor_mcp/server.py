@@ -1,7 +1,8 @@
 """vor-mcp: de geheugenserver van Vör (MCP over stdio).
 
-Fase 1: onthoud, zoek, lees, bevestig, relateer, conflicten, los_conflict en dagboek werken.
-Fase 3: zoek_gesprek, zoek_skill en plan_taak (herinneringen) werken.
+De tools hebben Engelse namen (`remember`, `search`, `read`, ...); de functies hieronder houden hun Nederlandse naam.
+Fase 1: remember, search, read, confirm, relate, conflicts, resolve_conflict en journal werken.
+Fase 3: search_conversations, search_skills en schedule_task (herinneringen) werken.
 """
 
 from __future__ import annotations
@@ -18,9 +19,10 @@ from .notitie import NotitieFout
 mcp = MCPServer("vor")
 
 TOOLS = [
-    "onthoud", "inbox", "zoek", "lees", "bevestig", "relateer", "conflicten", "los_conflict", "vergeet",
-    "dagboek", "zoek_gesprek", "zoek_skill", "plan_taak",
+    "remember", "inbox", "search", "read", "confirm", "relate", "conflicts", "resolve_conflict", "forget",
+    "journal", "search_conversations", "search_skills", "schedule_task",
 ]
+
 
 _geheugen: Geheugen | None = None
 
@@ -57,7 +59,7 @@ def _niet_klaar(tool: str, fase: int) -> dict:
     return {"status": "niet_geimplementeerd", "tool": tool, "fase": fase, "versie": __version__}
 
 
-@mcp.tool()
+@mcp.tool(name="remember")
 @_veilig
 def onthoud(tekst: str, kader: str, type: str = "kennis", herkomst: str = "gebruiker_terloops",
             titel: str | None = None, onderwerpen: list[str] | None = None, synoniemen: list[str] | None = None,
@@ -80,39 +82,39 @@ def onthoud(tekst: str, kader: str, type: str = "kennis", herkomst: str = "gebru
                               volgt_uit=volgt_uit)
 
 
-@mcp.tool()
+@mcp.tool(name="inbox")
 @_veilig
 def inbox(tekst: str) -> dict:
     """Zet een los idee of bericht in de inbox, zonder te ordenen. De slaapfase verwerkt het 's nachts.
 
     Gebruik dit voor snelle invallen ("idee: ...", "niet vergeten: ...") als uitzoeken nu niet nodig is.
-    Duidelijke feiten leg je liever direct vast met onthoud.
+    Duidelijke feiten leg je liever direct vast met remember.
     """
     from .onderhoud import inbox_schrijf
 
     return inbox_schrijf(geheugen(), tekst)
 
 
-@mcp.tool()
+@mcp.tool(name="search")
 @_veilig
 def zoek(vraag: str, kader: str | None = None, min_zekerheid: float = 0.0, max: int = 10,
          ook_archief: bool = False) -> dict:
     """Zoek in het geheugen op trefwoorden (minstens 3 letters per woord werkt het best).
 
     Geeft per treffer ID, titel, type, eerste zin en de huidige (effectieve) zekerheid. Lees daarna alleen wat
-    je echt nodig hebt met lees. Noem de zekerheid als je iets met minder dan 0,6 aan de gebruiker vertelt.
+    je echt nodig hebt met read. Noem de zekerheid als je iets met minder dan 0,6 aan de gebruiker vertelt.
     """
     return geheugen().zoek(vraag, kader=kader, min_zekerheid=min_zekerheid, max_=max, ook_archief=ook_archief)
 
 
-@mcp.tool()
+@mcp.tool(name="read")
 @_veilig
 def lees(id: str) -> dict:
     """Lees één volledige notitie, met zekerheid, herkomst en de titels van gekoppelde notities."""
     return geheugen().lees(id)
 
 
-@mcp.tool()
+@mcp.tool(name="confirm")
 @_veilig
 def bevestig(id: str, bron: str | None = None, expliciet: bool = False) -> dict:
     """Versterk een bestaande notitie.
@@ -123,7 +125,7 @@ def bevestig(id: str, bron: str | None = None, expliciet: bool = False) -> dict:
     return geheugen().bevestig(id, bron, expliciet=expliciet)
 
 
-@mcp.tool()
+@mcp.tool(name="relate")
 @_veilig
 def relateer(van: str, soort: str, naar: str) -> dict:
     """Leg een relatie tussen twee notities.
@@ -135,14 +137,14 @@ def relateer(van: str, soort: str, naar: str) -> dict:
     return geheugen().relateer(van, soort, naar)
 
 
-@mcp.tool()
+@mcp.tool(name="conflicts")
 @_veilig
 def conflicten() -> dict:
     """Toon open tegenspraak als paren (nieuw tegenover oud). Leg ze voor; beslis nooit zelf."""
     return geheugen().conflicten()
 
 
-@mcp.tool()
+@mcp.tool(name="resolve_conflict")
 @_veilig
 def los_conflict(winnaar: str, verliezer: str, tekst: str | None = None) -> dict:
     """Voer de keuze van de gebruiker uit bij een conflict. Alleen aanroepen nadat de gebruiker heeft gekozen.
@@ -154,7 +156,7 @@ def los_conflict(winnaar: str, verliezer: str, tekst: str | None = None) -> dict
     return geheugen().los_conflict(winnaar, verliezer, tekst)
 
 
-@mcp.tool()
+@mcp.tool(name="forget")
 @_veilig
 def vergeet(ids: list[str], reden: str) -> dict:
     """Zet notities in het archief omdat de gebruiker dat zelf zegt (bijvoorbeeld "dat was testinhoud, mag weg").
@@ -166,7 +168,7 @@ def vergeet(ids: list[str], reden: str) -> dict:
     return geheugen().vergeet(ids, reden)
 
 
-@mcp.tool()
+@mcp.tool(name="journal")
 @_veilig
 def dagboek(actie: str = "lees", tekst: str | None = None, datum: str | None = None) -> dict:
     """Lees (actie=lees) of vul aan (actie=schrijf) het dagboek van vandaag of van datum (JJJJ-MM-DD).
@@ -176,7 +178,7 @@ def dagboek(actie: str = "lees", tekst: str | None = None, datum: str | None = N
     return geheugen().dagboek(actie, tekst, datum)
 
 
-@mcp.tool()
+@mcp.tool(name="search_conversations")
 def zoek_gesprek(vraag: str, max: int = 5) -> dict:
     """Zoek in eerdere gesprekken met Vör (woorden uit de vraag). Geeft fragmenten met sessie en tijdstip."""
     from . import gesprekken
@@ -184,7 +186,7 @@ def zoek_gesprek(vraag: str, max: int = 5) -> dict:
     return gesprekken.zoek(vraag, max_=max)
 
 
-@mcp.tool()
+@mcp.tool(name="search_skills")
 def zoek_skill(vraag: str, max: int = 5) -> dict:
     """Zoek in de skillbibliotheek (ook skills die niet geladen zijn). Geeft naam, beschrijving en soort; geen volledige tekst."""
     from . import instellingen, skills
@@ -195,7 +197,7 @@ def zoek_skill(vraag: str, max: int = 5) -> dict:
     return skills.zoek(inst, vraag, max_=max)
 
 
-@mcp.tool()
+@mcp.tool(name="schedule_task")
 def plan_taak(actie: str, wanneer: str | None = None, opdracht: str | None = None, nummer: int | None = None) -> dict:
     """Herinneringen voor de eigenaar. actie: 'maak', 'toon' of 'stop'.
 

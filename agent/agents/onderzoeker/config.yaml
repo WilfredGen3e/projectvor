@@ -1,7 +1,7 @@
 naam: onderzoeker
 beschrijving: Zoekt uit en vergelijkt bronnen; levert een kort antwoord met bronnen. Gebruik voor uitzoekwerk van meer dan een paar stappen.
 model: inherit
-claude_tools: [WebSearch, WebFetch, mcp__vor__zoek, mcp__vor__lees, mcp__vor__onthoud]
+claude_tools: [WebSearch, WebFetch, mcp__vor__search, mcp__vor__read, mcp__vor__remember]
 geheugen:
   schrijven: alleen_onthoud
   herkomst: extern

@@ -34,7 +34,7 @@ STANDAARD: dict = {
     "kaders": ["gezin", "homelab", "huis_sport_hobby"],
     # F-31: bij elk bericht zoekt een hook het passende geheugen op en geeft dat mee (kort, met vaste grens).
     "kennis_per_vraag": True,
-    "onthoud_herinnering": 10,   # elke N beurten een herinnering aan `onthoud` en `dagboek` (0 = uit; F-30)
+    "onthoud_herinnering": 10,   # elke N beurten een herinnering aan `remember` en `journal` (0 = uit; F-30)
     # Leren zonder voorafgaand akkoord (F-45): "uit", "voorstel" (alles wordt een concept) of "proef" (klasse A zelf als proef).
     "autonomie": "proef",
     # Het verbruik van het abonnement (de mod vor-meter meet het). Gesprekken met de eigenaar worden nooit afgekapt;

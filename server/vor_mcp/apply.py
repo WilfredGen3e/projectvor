@@ -121,9 +121,9 @@ def personas(agents_map: Path) -> dict[str, str]:
 
 
 # Een beperkt profiel krijgt alleen de geheugentools: geen opdrachtregel, geen werkmap, geen web, geen git.
-_BEPERKT_TOEGESTAAN = ("mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__onthoud", "mcp__vor__bevestig",
-                       "mcp__vor__relateer", "mcp__vor__conflicten", "mcp__vor__los_conflict", "mcp__vor__inbox",
-                       "mcp__vor__dagboek")
+_BEPERKT_TOEGESTAAN = ("mcp__vor__search", "mcp__vor__read", "mcp__vor__remember", "mcp__vor__confirm",
+                       "mcp__vor__relate", "mcp__vor__conflicts", "mcp__vor__resolve_conflict", "mcp__vor__inbox",
+                       "mcp__vor__journal")
 
 
 def _settings(repo: Path, w: dict, kaders: list[str] | None = None, profiel: str | None = None) -> str:

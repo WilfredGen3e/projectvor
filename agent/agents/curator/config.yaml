@@ -1,7 +1,7 @@
 naam: curator
 beschrijving: Verbetert 's nachts een vaak gebruikte skill van klasse A, met bewijs, of laat hem met rust.
 model: sonnet
-claude_tools: [Bash, mcp__vor__zoek, mcp__vor__lees, mcp__vor__zoek_gesprek]
+claude_tools: [Bash, mcp__vor__search, mcp__vor__read, mcp__vor__search_conversations]
 geheugen:
   schrijven: nee
 max_stappen: 20

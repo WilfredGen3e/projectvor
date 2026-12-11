@@ -61,7 +61,7 @@ def maak_index_md(g: "Geheugen", kaders: "Iterable[str] | None" = None) -> str:
             continue
         blok = f"\n## {titel}\n\n" + "\n".join(regels) + "\n"
         if len((tekst + blok).encode()) > budget:
-            tekst += "\n_(ingekort; gebruik zoek voor meer)_\n"
+            tekst += "\n_(ingekort; gebruik search voor meer)_\n"
             break
         tekst += blok
     if tekst == KOP:

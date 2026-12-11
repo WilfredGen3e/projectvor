@@ -21,7 +21,7 @@ def inst(tmp_path):
     runtime = tmp_path / "runtime"
     (runtime / ".claude").mkdir(parents=True)
     (runtime / ".claude" / "settings.json").write_text(json.dumps({"permissions": {"allow": [
-        "mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__onthoud", "mcp__vor__dagboek", "mcp__vor__bevestig",
+        "mcp__vor__search", "mcp__vor__read", "mcp__vor__remember", "mcp__vor__journal", "mcp__vor__confirm",
         "Bash(vor search:*)", "Bash(vor read:*)", "Bash(vor inbox:*)", "Edit(./workspace/**)", "WebSearch"]}}))
     return {"paden": {"staat": str(tmp_path / "staat"), "runtime": str(runtime), "brain": str(tmp_path / "brain")}}
 
@@ -54,7 +54,7 @@ def test_vragenbestand_wordt_gecontroleerd(inst):
 
 def test_model_krijgt_alleen_leestools_en_een_schone_omgeving(inst):
     cwd, env, toegestaan = toets.omgeving(inst, {"HOME": "/h", "TELEGRAM_BOT_TOKEN": "x", "VOR_KADERS": "gezin"})
-    assert sorted(toegestaan) == ["Bash(vor read:*)", "Bash(vor search:*)", "mcp__vor__lees", "mcp__vor__zoek"]
+    assert sorted(toegestaan) == ["Bash(vor read:*)", "Bash(vor search:*)", "mcp__vor__read", "mcp__vor__search"]
     assert "TELEGRAM_BOT_TOKEN" not in env and "VOR_KADERS" not in env
     assert env["VOR_BRAIN"] == inst["paden"]["brain"] and env["HOME"] == "/h"
 

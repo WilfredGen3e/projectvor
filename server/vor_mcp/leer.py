@@ -244,7 +244,7 @@ def draai_echt(inst: dict) -> str:
         env.update(limiet.plugin_env(runtime))
         env["VOR_LEERLUS"] = "1"
         subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
-                        "mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten",
+                        "mcp__vor__search", "mcp__vor__read", "mcp__vor__conflicts",
                         "Bash(vor skill create:*)", "Bash(vor skill list)", "Bash(vor search:*)", "Bash(vor read:*)",
                         "--", "Laat de subagent leraar kijken of er uit de lessen en correcties een skill volgt."],
                        cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
@@ -256,7 +256,7 @@ def draai_echt(inst: dict) -> str:
         env.update(limiet.plugin_env(runtime))
         env["VOR_LEERLUS"] = "1"
         subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
-                        "mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__zoek_gesprek",
+                        "mcp__vor__search", "mcp__vor__read", "mcp__vor__search_conversations",
                         "Bash(vor skill improve:*)", "Bash(vor skill list)", "Bash(vor skill show:*)",
                         "Bash(vor search:*)", "Bash(vor read:*)",
                         "--", "Laat de subagent curator kijken of een vaak gebruikte skill beter kan."],
@@ -269,7 +269,7 @@ def draai_echt(inst: dict) -> str:
         env.update(limiet.plugin_env(runtime))
         env["VOR_LEERLUS"] = "1"
         subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
-                        "mcp__vor__zoek", "mcp__vor__lees", "Bash(vor card show)", "Bash(vor card write)",
+                        "mcp__vor__search", "mcp__vor__read", "Bash(vor card show)", "Bash(vor card write)",
                         "Bash(vor search:*)", "Bash(vor read:*)",
                         "--", "Laat de subagent kaartmaker de profielkaart bijwerken."],
                        cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)

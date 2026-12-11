@@ -4,6 +4,10 @@ Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurd
 
 ## 2026-12-11
 
+- **Een tool hernoemen raakt ook wat het model leest.** Werkregels, persona's, hooks en prompts in Python noemen tools in
+  backticks; dat model roept anders een tool aan die niet meer bestaat. Zoek na het hernoemen ook de bare namen in tekst, en laat
+  een test de lijst van geregistreerde tools tegen de permissies en de werkregels leggen.
+
 - **Een hernoeming van commando's raakt meer dan de parser.** Permissieregels (`Bash(vor zoek:*)`), systemd-units, `vor-nacht`,
   de persona's, de clientscripts en de CI roepen ze aan op tekst. Pas ze in één keer aan met één vertaaltabel, laat de oude
   namen als alias werken, en werk eerst de LXC bij (`vor update`) vóór je de clientscripts op een laptop gebruikt. Bij

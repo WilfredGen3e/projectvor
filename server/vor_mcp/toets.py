@@ -22,7 +22,7 @@ import yaml
 
 from . import limiet
 
-LEESTOOLS = {"mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten"}
+LEESTOOLS = {"mcp__vor__search", "mcp__vor__read", "mcp__vor__conflicts"}
 LEES_BASH = ("Bash(vor search", "Bash(vor read")
 VOORBEELD = """# Vragen voor `vor eval`. Dit bestand is persoonlijk en staat buiten de repo.
 # vraag:    wat je Vör vraagt, zoals je het in Telegram zou typen
@@ -106,7 +106,7 @@ def meet_zoeken(geheugen, vragen: list[Vraag]) -> list[dict]:
 
 
 def leestools(allow: list[str]) -> list[str]:
-    """Alleen lezen: geen onthoud, dagboek, web of bestanden schrijven tijdens een toets."""
+    """Alleen lezen: geen remember, journal, web of bestanden schrijven tijdens een toets."""
     return [t for t in allow if t in LEESTOOLS or t.startswith(LEES_BASH)]
 
 
