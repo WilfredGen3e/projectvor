@@ -564,6 +564,8 @@ def cmd_subagent(args: argparse.Namespace) -> int:
             if not allowed:
                 print(message, file=sys.stderr)
                 return 2
+        elif args.action == "start":
+            subagents.start(inst, event)
         else:
             subagents.done(inst, event)
     except Exception:  # noqa: BLE001 - a hook must never break a conversation: on an error the call goes ahead
@@ -1006,8 +1008,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="may background work start now? exit 0 yes, 1 no (for vor-night)")
     wk.set_defaults(func=cmd_watch)
     sub.add_parser("statusline", help="status line for the terminal chat").set_defaults(func=cmd_statusline)
-    sa = sub.add_parser("subagent", help="hook for subagents: gate (before) and done (after)")
-    sa.add_argument("action", choices=["gate", "done"])
+    sa = sub.add_parser("subagent", help="hooks for subagents: gate (before the call), start and done (SubagentStart/Stop)")
+    sa.add_argument("action", choices=["gate", "start", "done"])
     sa.set_defaults(func=cmd_subagent)
     sub.add_parser("task-run", help="carry out scheduled runs that are due (Claude, read-only)").set_defaults(func=cmd_task_run)
     sub.add_parser("briefing", help="morning briefing via Telegram (only if there is something)").set_defaults(func=cmd_briefing)
