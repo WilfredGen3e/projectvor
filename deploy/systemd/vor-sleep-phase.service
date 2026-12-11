@@ -1,0 +1,15 @@
+[Unit]
+Description=Vör sleep phase (computing, archivist on Haiku, export and admin page)
+
+[Service]
+Type=oneshot
+User=vor
+# Workdir that `vor apply` creates; deliberately outside the repo (see server/vor_mcp/apply.py).
+WorkingDirectory=/home/vor/runtime
+# No claude.ai connectors (M365, Drive, ...) in Vör: only what is in .mcp.json.
+Environment=ENABLE_CLAUDEAI_MCP_SERVERS=false
+EnvironmentFile=/etc/vor/vor.env
+Environment=VOR_BRAIN=/srv/vor-brain
+ExecStart=/home/vor/.local/bin/vor-night
+TimeoutStartSec=45min
+MemoryMax=800M

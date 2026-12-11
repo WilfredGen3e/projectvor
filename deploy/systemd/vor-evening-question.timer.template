@@ -1,0 +1,9 @@
+[Unit]
+Description=Vör evening question at {{evening_question}} ({{timezone}})
+
+[Timer]
+OnCalendar=*-*-* {{evening_question}}:00 {{timezone}}
+Persistent=false
+
+[Install]
+WantedBy=timers.target

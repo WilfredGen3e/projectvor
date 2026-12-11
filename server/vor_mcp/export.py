@@ -1,4 +1,4 @@
-"""Nachtelijke export van de brain als .tar.gz (PRD F-26). Bewaart de laatste zeven."""
+"""Nightly export of the brain as .tar.gz (PRD F-26). Keeps the last seven."""
 
 from __future__ import annotations
 
@@ -7,36 +7,36 @@ import tarfile
 from datetime import datetime
 from pathlib import Path
 
-# Afgeleid of intern: hoort niet in de export.
-OVERSLAAN = {".git", "index.db", "schrijf.lock"}
+# Derived or internal: does not belong in the export.
+SKIP = {".git", "index.db", "write.lock"}
 
 
 def _filter(info: tarfile.TarInfo) -> tarfile.TarInfo | None:
-    delen = Path(info.name).parts
-    if any(d in OVERSLAAN for d in delen) or info.name.endswith(".tmp"):
+    parts = Path(info.name).parts
+    if any(d in SKIP for d in parts) or info.name.endswith(".tmp"):
         return None
     info.uid = info.gid = 0
     info.uname = info.gname = ""
     return info
 
 
-def maak_export(brain: Path, doelmap: Path, *, bewaar: int = 7, nu: datetime | None = None) -> Path:
-    nu = nu or datetime.now()
-    doelmap.mkdir(parents=True, exist_ok=True)
-    doel = doelmap / f"vor-brain-{nu:%Y-%m-%d}.tar.gz"
-    tijdelijk = doel.with_name(doel.name + ".tmp")
-    oud_umask = os.umask(0o027)
+def create_export(brain: Path, target_dir: Path, *, store: int = 7, now: datetime | None = None) -> Path:
+    now = now or datetime.now()
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / f"vor-brain-{now:%Y-%m-%d}.tar.gz"
+    temporary = target.with_name(target.name + ".tmp")
+    old_umask = os.umask(0o027)
     try:
-        with tarfile.open(tijdelijk, "w:gz") as tar:
+        with tarfile.open(temporary, "w:gz") as tar:
             tar.add(brain, arcname="vor-brain", filter=_filter)
-        tijdelijk.chmod(0o640)
-        os.replace(tijdelijk, doel)
+        temporary.chmod(0o640)
+        os.replace(temporary, target)
     finally:
-        os.umask(oud_umask)
-    for oud in sorted(doelmap.glob("vor-brain-*.tar.gz"))[:-bewaar]:
-        oud.unlink()
-    return doel
+        os.umask(old_umask)
+    for old in sorted(target_dir.glob("vor-brain-*.tar.gz"))[:-store]:
+        old.unlink()
+    return target
 
 
-def exports(doelmap: Path) -> list[Path]:
-    return sorted(doelmap.glob("vor-brain-*.tar.gz"), reverse=True) if doelmap.is_dir() else []
+def exports(target_dir: Path) -> list[Path]:
+    return sorted(target_dir.glob("vor-brain-*.tar.gz"), reverse=True) if target_dir.is_dir() else []

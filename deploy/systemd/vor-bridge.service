@@ -1,0 +1,22 @@
+[Unit]
+Description=Vör bridge (Telegram to the right profile, one Claude session per message)
+After=network-online.target
+Wants=network-online.target
+# One reader per bot: the plugin agent and the bridge must not run at the same time.
+Conflicts=vor-agent.service
+
+[Service]
+Type=simple
+User=vor
+WorkingDirectory=/home/vor
+Environment=PATH=/home/vor/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/vor/vor.env
+ExecStart=/home/vor/.local/bin/vor bridge start
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+# The Claude sessions per message run inside this service.
+MemoryMax=1500M
+
+[Install]
+WantedBy=multi-user.target

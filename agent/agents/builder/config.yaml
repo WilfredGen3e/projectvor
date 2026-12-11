@@ -1,0 +1,7 @@
+name: builder
+description: Writes and tests code, scripts, skills and agents in workspace/. Use for build work.
+model: inherit
+claude_tools: [Read, Write, Edit, Bash, Glob, Grep, mcp__vor__remember]
+memory:
+  writing: only_lessons
+max_steps: 40

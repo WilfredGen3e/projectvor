@@ -1,0 +1,9 @@
+[Unit]
+Description=Vör sleep phase every night at 03:00 ({{timezone}})
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 {{timezone}}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

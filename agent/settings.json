@@ -1,6 +1,6 @@
 {
   "enabledPlugins": { "telegram@claude-plugins-official": false },
-  "env": { "VOR_BRAIN": "{{brain}}", "ENABLE_CLAUDEAI_MCP_SERVERS": "false", "VOR_KENNIS_PER_VRAAG": "{{kennis_per_vraag}}", "VOR_ONTHOUD_HERINNERING": "{{onthoud_herinnering}}" },
+  "env": { "VOR_BRAIN": "{{brain}}", "ENABLE_CLAUDEAI_MCP_SERVERS": "false", "VOR_KNOWLEDGE_PER_QUERY": "{{knowledge_per_query}}", "VOR_REMEMBER_REMINDER": "{{remember_reminder}}" },
   "disableClaudeAiConnectors": true,
   "enabledMcpjsonServers": ["vor"],
   "permissions": {
@@ -45,10 +45,10 @@
       "Read(./.env)",
       "Read(/{{brain}}/**)",
       "Edit(/{{brain}}/**)",
-      "Read(/{{staat}}/**)",
-      "Edit(/{{staat}}/**)",
-      "Read(/{{env_map}}/**)",
-      "Edit(/{{env_map}}/**)",
+      "Read(/{{state}}/**)",
+      "Edit(/{{state}}/**)",
+      "Read(/{{env_dir}}/**)",
+      "Edit(/{{env_dir}}/**)",
       "Edit(./.claude/settings.json)",
       "Edit(./.claude/agents/**)",
       "Edit(./CLAUDE.md)",

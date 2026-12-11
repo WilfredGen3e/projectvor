@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# vor-night: the sleep phase (systemd timer, 03:00).
+#   1. vor sleep        computing without a model: archive, usage, INDEX.md, work list
+#   2. archivist (Haiku)   only if there is work: inbox, duplicates
+#   3. update check, export (.tar.gz) and admin page
+# If one step stops, the following steps go on anyway: export and admin page matter more than
+# a finished inbox.
+set -uo pipefail
+
+VOR="${VOR_BIN:-$HOME/.local/bin/vor}"
+CLAUDE="${CLAUDE_BIN:-$HOME/.local/bin/claude}"
+RUNTIME="${VOR_RUNTIME:-$HOME/runtime}"
+failed=0
+
+work=$("$VOR" sleep --json) || { echo "sleep phase failed" >&2; failed=1; work='{}'; }
+
+count=$(printf '%s' "$work" | python3 -c 'import json,sys
+try:
+    w=json.load(sys.stdin).get("work",{})
+    print(w.get("inbox",0)+w.get("duplicates",0))
+except Exception:
+    print(0)')
+
+if [[ "$count" -gt 0 ]] && ! reason=$("$VOR" watch --allow-background 2>&1); then
+  echo "archivist skipped: $reason (the work list stays for the next night)"
+elif [[ "$count" -gt 0 && -x "$CLAUDE" ]]; then
+  "$VOR" learn-budget start --task archivist --kind maintenance >/dev/null 2>&1 || true
+  list=$(printf '%s' "$work" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["worklist"], ensure_ascii=False))')
+  ( cd "$RUNTIME" && CLAUDE_CODE_PLUGIN_DIRS="$RUNTIME/mods/vor-meter" timeout 40m "$CLAUDE" -p --model haiku \
+      "Let the subagent archivist finish the sleep phase according to its instructions. Work list (JSON): $list" ) \
+    || { echo "archivist failed or took too long" >&2; failed=1; }
+  "$VOR" learn-budget stop >/dev/null 2>&1 || true   # books what the archivist cost this week (insight)
+fi
+
+"$VOR" learn || echo "learning failed (see above)" >&2   # skips itself when autonomy is off or the budget is full
+
+"$VOR" update --check >/dev/null || true   # only look; updating is for the user
+"$VOR" export || failed=1
+"$VOR" admin || failed=1
+exit $failed

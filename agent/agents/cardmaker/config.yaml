@@ -1,0 +1,7 @@
+name: cardmaker
+description: Maintains the profile card, a short summary of the owner from their notes and journal.
+model: sonnet
+claude_tools: [Bash, mcp__vor__search, mcp__vor__read]
+memory:
+  writing: none
+max_steps: 25

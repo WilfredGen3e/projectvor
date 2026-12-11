@@ -1,33 +1,36 @@
-# Ontwikkelen aan Vör
+# Developing Vör
 
-Dit bestand is voor Claude-sessies die aan deze repo bouwen, op welk apparaat dan ook. Het is niet de
-`CLAUDE.md` van Vör zelf; die wordt gegenereerd uit `agent/CLAUDE.md.template`.
+This file is for Claude sessions that build in this repo, on any device. It is not Vör's own `CLAUDE.md`;
+that one is generated from `agent/CLAUDE.md.template`.
 
-## Begin van elke sessie
+Everything in the project is English: code, comments, tests, docs, commands and data format. Talking to the owner
+follows their language (Dutch); see the agreements below.
 
-1. Lees `PROGRESS.md` (waar staan we, wat is de volgende stap).
-2. Lees `LESSONS.md` (wat niet opnieuw fout moet gaan).
-3. Lees zo nodig `docs/prd.md` en `docs/geheugenspec.md`.
+## Start of every session
 
-## Afspraken
+1. Read `PROGRESS.md` (where we stand, what the next step is).
+2. Read `LESSONS.md` (what must not go wrong again).
+3. If needed read `docs/prd.md` and `docs/memory-spec.md`.
 
-- Claude bouwt alle code; de eigenaar raakt de code niet aan.
-- Eén branch en één PR per onderdeel; nooit direct naar `main` pushen.
-- Tests in `server/` moeten slagen (`pytest`) voordat een PR open gaat.
-- Claude mag eigen PR's mergen als de tests slagen en de persoonlijke-gegevenscheck schoon is (de eigenaar
-  is de enige contributor). Vör zelf merget nooit.
-- Uitleg aan de eigenaar: in het Nederlands, kort, stap voor stap (één stap, wachten op "gedaan").
-- Lichtgewicht: geen Docker, geen extra services, geen vectordatabase zonder besluit.
-- Belangrijke ontwerpkeuzes krijgen een ADR in `docs/adr/`.
+## Agreements
 
-## Publieke repo
+- Claude builds all the code; the owner does not touch the code.
+- One branch and one PR per part; never push directly to `main`.
+- Tests in `server/` must pass (`pytest`) before a PR is opened.
+- Claude may merge its own PRs when the tests pass and the personal data check is clean (the owner
+  is the only contributor). Vör itself never merges.
+- Explaining to the owner: in Dutch, short, step by step (one step, wait for "done").
+- Lightweight: no Docker, no extra services, no vector database without a decision.
+- Important design choices get an ADR in `docs/adr/`.
 
-Deze repo is publiek. Zet er nooit persoonlijke gegevens in: geen namen, werkgever, klanten, adressen,
-tokens of links naar privédocumenten. Persoonlijke invulling hoort in `vor.yaml` (gitignored) en in
-`vor-brain` (alleen op de LXC). Controleer vóór elke push met een `grep` op persoonlijke termen.
+## Public repo
 
-## Einde van elke sessie
+This repo is public. Never put personal data in it: no names, employer, customers, addresses,
+tokens or links to private documents. Personal content belongs in `vor.yaml` (gitignored) and in
+`vor-brain` (only on the LXC). Check with a `grep` for personal terms before every push.
 
-- Werk `PROGRESS.md` bij: wat is gedaan, wat is de volgende stap.
-- Voeg nieuwe lessen toe aan `LESSONS.md` (nieuwste bovenaan).
-- Wijzigt de scope of een eis: werk `docs/prd.md` of `docs/geheugenspec.md` bij in dezelfde PR.
+## End of every session
+
+- Update `PROGRESS.md`: what was done, what the next step is.
+- Add new lessons to `LESSONS.md` (newest on top).
+- If the scope or a requirement changes: update `docs/prd.md` or `docs/memory-spec.md` in the same PR.

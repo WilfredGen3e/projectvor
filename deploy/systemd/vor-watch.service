@@ -1,0 +1,11 @@
+[Unit]
+Description=Vör watch (subscription limits and outages; only reports on a change)
+
+[Service]
+Type=oneshot
+User=vor
+WorkingDirectory=/home/vor
+Environment=PATH=/home/vor/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/vor/.local/bin/vor watch
+TimeoutStartSec=2min
+MemoryMax=200M

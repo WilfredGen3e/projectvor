@@ -1,4 +1,4 @@
-"""Tests voor vor update: controleren, fast-forward, weigeren, terugzetten."""
+"""Tests for vor update: checking, fast-forward, refusing, restoring."""
 
 import json
 import subprocess
@@ -11,21 +11,21 @@ from vor_mcp import update
 GIT = ["git", "-c", "user.name=Test", "-c", "user.email=test@example.com"]
 
 
-def git(map_, *args):
-    return subprocess.run([*GIT, "-C", str(map_), *args], check=True, capture_output=True, text=True).stdout.strip()
+def git(dir_, *args):
+    return subprocess.run([*GIT, "-C", str(dir_), *args], check=True, capture_output=True, text=True).stdout.strip()
 
 
-def commit(map_, bestand, inhoud, bericht):
-    pad = Path(map_) / bestand
-    pad.parent.mkdir(parents=True, exist_ok=True)
-    pad.write_text(inhoud)
-    git(map_, "add", "-A")
-    git(map_, "commit", "-q", "-m", bericht)
+def commit(dir_, file, content, message):
+    path = Path(dir_) / file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content)
+    git(dir_, "add", "-A")
+    git(dir_, "commit", "-q", "-m", message)
 
 
 @pytest.fixture
 def repos(tmp_path, monkeypatch):
-    """Een 'GitHub' (bare), een ontwikkelkopie en de installatie in de LXC."""
+    """A 'GitHub' (bare), a development copy and the installation in the LXC."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     origin, dev, lxc = tmp_path / "origin.git", tmp_path / "dev", tmp_path / "lxc"
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
@@ -37,72 +37,72 @@ def repos(tmp_path, monkeypatch):
     return dev, lxc
 
 
-def nep_installeer(repo):
-    nep_installeer.aanroepen.append(repo)
+def nep_install(repo):
+    nep_install.calls.append(repo)
 
 
-nep_installeer.aanroepen = []
+nep_install.calls = []
 
 
-def test_geen_update(repos):
+def test_no_update(repos):
     _, lxc = repos
-    s = update.controleer(lxc)
-    assert s.achter == 0 and s.fout is None
-    assert json.loads(update.status_pad().read_text())["achter"] == 0
+    s = update.check(lxc)
+    assert s.behind == 0 and s.error is None
+    assert json.loads(update.status_path().read_text())["behind"] == 0
 
 
-def test_update_beschikbaar_en_bijwerken(repos):
+def test_update_available_and_update(repos):
     dev, lxc = repos
     commit(dev, "server/x.py", "print(1)\n", "Fase 2: Telegram")
     commit(dev, "deploy/systemd/vor-agent.service", "[Unit]\n", "Unit aangepast")
     git(dev, "push", "-q", "origin", "main")
 
-    s = update.controleer(lxc)
-    assert s.achter == 2 and s.nieuw == ["Unit aangepast", "Fase 2: Telegram"]
-    assert (lxc / "server" / "x.py").exists() is False  # controleren verandert niets
+    s = update.check(lxc)
+    assert s.behind == 2 and s.new == ["Unit aangepast", "Fase 2: Telegram"]
+    assert (lxc / "server" / "x.py").exists() is False  # checking changes nothing
 
-    nep_installeer.aanroepen.clear()
-    r = update.werk_bij(lxc, installeer=nep_installeer)
+    nep_install.calls.clear()
+    r = update.work_update(lxc, install=nep_install)
     assert (lxc / "server" / "x.py").exists()
-    assert nep_installeer.aanroepen == [lxc]
-    assert r.titels == ["Unit aangepast", "Fase 2: Telegram"]
-    assert not any("systemd" in a for a in r.root_acties)  # de units gaan vanzelf (`vor units`)
-    assert "deploy/systemd/vor-agent.service" in r.gewijzigd
-    assert update.laatste_status()["achter"] == 0
+    assert nep_install.calls == [lxc]
+    assert r.titles == ["Unit aangepast", "Fase 2: Telegram"]
+    assert not any("systemd" in a for a in r.root_actions)  # the units go by themselves (`vor units`)
+    assert "deploy/systemd/vor-agent.service" in r.changed
+    assert update.last_status()["behind"] == 0
 
-    t = update.terug(lxc, installeer=nep_installeer)
-    assert t.naar == r.van and not (lxc / "server" / "x.py").exists()
+    t = update.back(lxc, install=nep_install)
+    assert t.to_id == r.from_id and not (lxc / "server" / "x.py").exists()
 
 
-def test_weigert_bij_lokale_wijzigingen_en_andere_tak(repos):
+def test_refuses_update_local_changes_and_other_branch(repos):
     dev, lxc = repos
-    commit(dev, "a.txt", "1\n", "nieuw")
+    commit(dev, "a.txt", "1\n", "new")
     git(dev, "push", "-q", "origin", "main")
-    (lxc / "README.md").write_text("met de hand aangepast\n")
-    with pytest.raises(update.UpdateFout, match="lokale wijzigingen"):
-        update.werk_bij(lxc, installeer=nep_installeer)
+    (lxc / "README.md").write_text("changed by hand\n")
+    with pytest.raises(update.UpdateError, match="local changes"):
+        update.work_update(lxc, install=nep_install)
     git(lxc, "checkout", "-q", "README.md")
-    git(lxc, "checkout", "-q", "-b", "proef")
-    with pytest.raises(update.UpdateFout, match="tak"):
-        update.werk_bij(lxc, installeer=nep_installeer)
+    git(lxc, "checkout", "-q", "-b", "trial")
+    with pytest.raises(update.UpdateError, match="branch"):
+        update.work_update(lxc, install=nep_install)
 
 
-def test_mislukte_installatie_zet_terug(repos):
+def test_failed_installation_set_back(repos):
     dev, lxc = repos
-    voor = git(lxc, "rev-parse", "HEAD")
-    commit(dev, "b.txt", "1\n", "kapot")
+    before_ = git(lxc, "rev-parse", "HEAD")
+    commit(dev, "b.txt", "1\n", "broken")
     git(dev, "push", "-q", "origin", "main")
 
-    def kapot(repo):
-        raise update.UpdateFout("pip install mislukt")
+    def broken(repo):
+        raise update.UpdateError("pip install mislukt")
 
-    with pytest.raises(update.UpdateFout):
-        update.werk_bij(lxc, installeer=kapot)
-    assert git(lxc, "rev-parse", "HEAD") == voor
+    with pytest.raises(update.UpdateError):
+        update.work_update(lxc, install=broken)
+    assert git(lxc, "rev-parse", "HEAD") == before_
 
 
-def test_geen_netwerk_geeft_nette_fout(repos):
+def test_no_network_gives_clean_error(repos):
     _, lxc = repos
-    git(lxc, "remote", "set-url", "origin", "/bestaat/niet")
-    s = update.controleer(lxc)
-    assert s.fout and "fetch" in s.fout
+    git(lxc, "remote", "set-url", "origin", "/does/not/exist")
+    s = update.check(lxc)
+    assert s.error and "fetch" in s.error

@@ -1,7 +1,7 @@
-"""`vor brain-reset` (F-37): een schone start voor de productiestart, altijd na een back-up.
+"""`vor brain-reset` (F-37): a clean start for going into production, always after a backup.
 
-Het wist de brain (notities, dagboek, inbox, git-geschiedenis) en zet de lege brain uit `brain-template` terug. De back-up
-komt als `.tar.gz` in `<staat>/brain-backups/` en wordt nooit automatisch opgeruimd. Het model kan dit niet aanroepen (deny).
+It erases the brain (notes, journal, inbox, git history) and restores the empty brain from `brain-template`. The backup
+goes into `<state>/brain-backups/` as `.tar.gz` and is never cleaned up automatically. The model cannot call this (deny).
 """
 
 from __future__ import annotations
@@ -13,36 +13,36 @@ from pathlib import Path
 from . import export, wizard
 
 
-class ResetFout(RuntimeError):
+class ResetError(RuntimeError):
     pass
 
 
-def reset(inst: dict, repo: Path, *, ook_sessies: bool = False, nu: datetime | None = None) -> dict:
-    brain = Path(inst["paden"]["brain"])
-    staat = Path(inst["paden"]["staat"])
+def reset(inst: dict, repo: Path, *, also_sessions: bool = False, now: datetime | None = None) -> dict:
+    brain = Path(inst["paths"]["brain"])
+    state = Path(inst["paths"]["state"])
     if not (repo / "brain-template").is_dir():
-        raise ResetFout(f"{repo / 'brain-template'} ontbreekt")
+        raise ResetError(f"{repo / 'brain-template'} is missing")
     if not brain.is_dir() or not (brain / ".vor").is_dir():
-        raise ResetFout(f"{brain} is geen brain van Vör (geen .vor); niets gewist")
-    nu = nu or datetime.now()
-    map_ = staat / "brain-backups"
-    backup = export.maak_export(brain, map_, bewaar=10_000, nu=nu)
+        raise ResetError(f"{brain} is not a Vör brain (no .vor); nothing erased")
+    now = now or datetime.now()
+    dir_ = state / "brain-backups"
+    backup = export.create_export(brain, dir_, store=10_000, now=now)
     if not backup.is_file() or backup.stat().st_size == 0:
-        raise ResetFout("de back-up is mislukt; niets gewist")
+        raise ResetError("the backup failed; nothing erased")
     for kind in brain.iterdir():
         if kind.is_dir() and not kind.is_symlink():
             shutil.rmtree(kind)
         else:
             kind.unlink()
-    wizard.maak_brain(brain, repo)
-    gewist = []
-    if ook_sessies:
-        for pad in (staat / "sessies.json", staat / "avondvraag.json"):
-            if pad.exists():
-                pad.unlink()
-                gewist.append(pad.name)
-        kennis = Path.home() / ".local" / "state" / "vor" / "kennis-per-vraag"
-        if kennis.is_dir():
-            shutil.rmtree(kennis)
-            gewist.append("kennis-per-vraag")
-    return {"backup": str(backup), "ook_gewist": gewist}
+    wizard.create_brain(brain, repo)
+    erased = []
+    if also_sessions:
+        for path in (state / "sessions.json", state / "evening-question.json"):
+            if path.exists():
+                path.unlink()
+                erased.append(path.name)
+        knowledge = Path.home() / ".local" / "state" / "vor" / "knowledge-per-query"
+        if knowledge.is_dir():
+            shutil.rmtree(knowledge)
+            erased.append("knowledge-per-query")
+    return {"backup": str(backup), "also_erased": erased}

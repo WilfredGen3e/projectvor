@@ -1,0 +1,10 @@
+[Unit]
+Description=Vör watch (reminders and monitoring) every two minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=2min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

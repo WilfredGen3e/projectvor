@@ -1,25 +1,25 @@
-# Zet het commando `vor` in PowerShell op je Windows-computer. Eén keer draaien:
-#   powershell -ExecutionPolicy Bypass -File vor.ps1 -Adres <ip-adres van de Vör-machine>
-param([Parameter(Mandatory)][string]$Adres)
+# Puts the command `vor` in PowerShell on your Windows computer. Run once:
+#   powershell -ExecutionPolicy Bypass -File vor.ps1 -Address <ip address of the Vör machine>
+param([Parameter(Mandatory)][string]$Address)
 
 $ssh = "$HOME\.ssh"
-$sleutel = "$ssh\vor_sleutel"
+$key = "$ssh\vor_key"
 New-Item -ItemType Directory -Force $ssh | Out-Null
 
-if (-not (Test-Path $sleutel)) { ssh-keygen -q -t ed25519 -f $sleutel -N '""' }
+if (-not (Test-Path $key)) { ssh-keygen -q -t ed25519 -f $key -N '""' }
 
 if (-not (Select-String -Path "$ssh\config" -Pattern '^Host vor$' -Quiet -ErrorAction SilentlyContinue)) {
-    Add-Content "$ssh\config" "`nHost vor`n  HostName $Adres`n  User vor`n  IdentityFile ~/.ssh/vor_sleutel"
+    Add-Content "$ssh\config" "`nHost vor`n  HostName $Address`n  User vor`n  IdentityFile ~/.ssh/vor_key"
 }
 
-$functie = 'function vor { ssh -t -o LogLevel=ERROR vor (".local/bin/vor chat " + ($args -join " ")) }'
+$function = 'function vor { ssh -t -o LogLevel=ERROR vor (".local/bin/vor chat " + ($args -join " ")) }'
 New-Item -ItemType File -Force:$(-not (Test-Path $PROFILE)) $PROFILE -ErrorAction SilentlyContinue | Out-Null
-if (-not (Select-String -Path $PROFILE -Pattern 'function vor ' -Quiet)) { Add-Content $PROFILE $functie }
+if (-not (Select-String -Path $PROFILE -Pattern 'function vor ' -Quiet)) { Add-Content $PROFILE $function }
 
-Write-Host "Klaar op deze computer. Nog een keer: zet deze publieke sleutel op de Vor-machine,"
-Write-Host "als gebruiker vor, in ~/.ssh/authorized_keys :"
+Write-Host "Done on this computer. One more thing: put this public key on the Vör machine,"
+Write-Host "as user vor, in ~/.ssh/authorized_keys :"
 Write-Host ""
-Get-Content "$sleutel.pub"
+Get-Content "$key.pub"
 Write-Host ""
-Write-Host "Open daarna een nieuw PowerShell-venster en typ: vor"
-Write-Host "Mag PowerShell geen profiel laden, dan eenmalig: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned"
+Write-Host "Then open a new PowerShell window and type: vor"
+Write-Host "If PowerShell may not load a profile, once: Set-ExecutionPolicy -Scope CurrentUser RemoteSigned"

@@ -1,7 +1,7 @@
-"""Afgeleide index in `.vor/index.db`: zoeken (FTS5, trigram), relaties en gebruik.
+"""Derived index in `.vor/index.db`: search (FTS5, trigram), relations and usage.
 
-Markdown is de waarheid (spec §1). Deze database is altijd opnieuw op te bouwen met `herbouw()`;
-`laatst_gebruikt` wordt daarbij teruggehaald uit het logboek.
+Markdown is the truth (spec §1). This database can always be rebuilt with `rebuild()`;
+`last_used` is recovered from the log in the process.
 """
 
 from __future__ import annotations
@@ -13,239 +13,239 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-from .notitie import Notitie, NotitieFout
-from .slot import schrijfslot
+from .note import Note, NoteError
+from .slot import write_lock
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS meta (sleutel TEXT PRIMARY KEY, waarde TEXT);
-CREATE TABLE IF NOT EXISTS notities (
-    id TEXT PRIMARY KEY, pad TEXT NOT NULL, type TEXT NOT NULL, titel TEXT, kader TEXT,
-    status TEXT, zekerheid REAL, laatst_bevestigd TEXT, laatst_gebruikt TEXT, aangemaakt TEXT,
-    eerste_zin TEXT
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS notes (
+    id TEXT PRIMARY KEY, path TEXT NOT NULL, type TEXT NOT NULL, title TEXT, scope TEXT,
+    status TEXT, certainty REAL, last_confirmed TEXT, last_used TEXT, created TEXT,
+    first_sentence TEXT
 );
-CREATE TABLE IF NOT EXISTS relaties (van TEXT, soort TEXT, naar TEXT, PRIMARY KEY (van, soort, naar));
-CREATE INDEX IF NOT EXISTS relaties_naar ON relaties (naar);
-CREATE VIRTUAL TABLE IF NOT EXISTS zoektekst USING fts5(
-    id UNINDEXED, titel, tekst, extra, tokenize = 'trigram'
+CREATE TABLE IF NOT EXISTS relations (from_id TEXT, kind TEXT, to_id TEXT, PRIMARY KEY (from_id, kind, to_id));
+CREATE INDEX IF NOT EXISTS relations_to ON relations (to_id);
+CREATE VIRTUAL TABLE IF NOT EXISTS searchtext USING fts5(
+    id UNINDEXED, title, text, extra, tokenize = 'trigram'
 );
 """
 
-# Mappen met notities (zie spec §3). inbox/ telt niet mee: dat is ruwe invoer.
-NOTITIEMAPPEN = [
-    "kennis", "voorkeuren", "inzichten", "beslissingen", "lessen",
-    "mensen", "projecten", "dagboek", "bronnen", "archief",
+# Folders with notes (see spec §3). inbox/ does not count: that is raw input.
+NOTE_DIRS = [
+    "knowledge", "preferences", "insights", "decisions", "lessons",
+    "people", "projects", "journal", "sources", "archive",
 ]
 
 
-def notitiebestanden(brain: Path):
-    for map_ in NOTITIEMAPPEN:
-        d = brain / map_
+def note_files(brain: Path):
+    for dir_ in NOTE_DIRS:
+        d = brain / dir_
         if d.is_dir():
             yield from sorted(d.glob("*.md"))
 
 
-def handtekening(brain: Path) -> str:
-    """Goedkope vingerafdruk van alle notities; verandert bij elke wijziging, ook met de hand."""
-    aantal, grootte, nieuwste = 0, 0, 0
-    for map_ in NOTITIEMAPPEN:
+def signature(brain: Path) -> str:
+    """Cheap fingerprint of all notes; changes with every change, also by hand."""
+    count, size, newest = 0, 0, 0
+    for dir_ in NOTE_DIRS:
         try:
-            items = os.scandir(brain / map_)
+            items = os.scandir(brain / dir_)
         except FileNotFoundError:
             continue
         with items:
             for e in items:
                 if e.name.endswith(".md") and e.is_file():
                     st = e.stat()
-                    aantal += 1
-                    grootte += st.st_size
-                    nieuwste = max(nieuwste, st.st_mtime_ns)
-    return f"{aantal}:{grootte}:{nieuwste}"
+                    count += 1
+                    size += st.st_size
+                    newest = max(newest, st.st_mtime_ns)
+    return f"{count}:{size}:{newest}"
 
 
-def _fts_vraag(vraag: str) -> str | None:
-    """Maak een FTS5-zoekvraag: elk woord van 3+ tekens als losse term, met OR."""
-    woorden = [w for w in re.findall(r"\w+", vraag.lower()) if len(w) >= 3]
-    if not woorden:
+def _fts_query(query: str) -> str | None:
+    """Make an FTS5 search query: every word of 3+ characters as a separate term, with OR."""
+    words = [w for w in re.findall(r"\w+", query.lower()) if len(w) >= 3]
+    if not words:
         return None
-    return " OR ".join('"' + w.replace('"', "") + '"' for w in dict.fromkeys(woorden))
+    return " OR ".join('"' + w.replace('"', "") + '"' for w in dict.fromkeys(words))
 
 
 class Index:
     def __init__(self, brain: Path):
         self.brain = brain
-        self.db_pad = brain / ".vor" / "index.db"
-        self.db_pad.parent.mkdir(parents=True, exist_ok=True)
-        # Meerdere vor-mcp-processen delen deze database: wacht op elkaar in plaats van te falen.
-        self.db = sqlite3.connect(self.db_pad, timeout=30)
+        self.db_path = brain / ".vor" / "index.db"
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        # Several vor-mcp processes share this database: wait for each other instead of failing.
+        self.db = sqlite3.connect(self.db_path, timeout=30)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
-        self.problemen: list[str] = []
+        self.problems: list[str] = []
 
-    def sluit(self) -> None:
+    def close(self) -> None:
         self.db.close()
 
-    # ------------------------------------------------------------ bijwerken
+    # ------------------------------------------------------------ updating
 
-    def _meta(self, sleutel: str) -> str | None:
-        rij = self.db.execute("SELECT waarde FROM meta WHERE sleutel = ?", (sleutel,)).fetchone()
-        return rij["waarde"] if rij else None
+    def _meta(self, key: str) -> str | None:
+        row = self.db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else None
 
-    def _zet_meta(self, sleutel: str, waarde: str) -> None:
-        self.db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (sleutel, waarde))
+    def _set_meta(self, key: str, value: str) -> None:
+        self.db.execute("INSERT OR REPLACE INTO meta VALUES (?, ?)", (key, value))
 
-    def is_actueel(self) -> bool:
-        return self._meta("handtekening") == handtekening(self.brain)
+    def is_current(self) -> bool:
+        return self._meta("signature") == signature(self.brain)
 
-    def zorg_actueel(self, *, onder_slot: bool = False) -> bool:
-        """Herbouw als er notities zijn veranderd buiten vor-mcp om. Geeft True als er herbouwd is.
+    def ensure_current(self, *, under_slot: bool = False) -> bool:
+        """Rebuild if notes have changed outside vor-mcp. Returns True if it was rebuilt.
 
-        Een schrijver in een ander proces werkt eerst de notities bij en zet daarna pas de handtekening;
-        daartussen lijkt de index verouderd. Daarom herbouwt een lezer alleen onder het schrijfslot en
-        kijkt na het wachten opnieuw. Wie het slot al heeft, geeft `onder_slot=True` mee.
+        A writer in another process first updates the notes and only then sets the signature;
+        in between the index looks outdated. So a reader only rebuilds under the write lock and
+        looks again after waiting. Whoever already holds the lock passes `under_slot=True`.
         """
-        if self.is_actueel():
+        if self.is_current():
             return False
-        if onder_slot:
-            self.herbouw()
+        if under_slot:
+            self.rebuild()
             return True
-        with schrijfslot(self.db_pad.parent):
-            if self.is_actueel():
+        with write_lock(self.db_path.parent):
+            if self.is_current():
                 return False
-            self.herbouw()
+            self.rebuild()
             return True
 
-    def _verwijder(self, id_: str) -> None:
-        self.db.execute("DELETE FROM notities WHERE id = ?", (id_,))
-        self.db.execute("DELETE FROM relaties WHERE van = ?", (id_,))
-        self.db.execute("DELETE FROM zoektekst WHERE id = ?", (id_,))
+    def _remove(self, id_: str) -> None:
+        self.db.execute("DELETE FROM notes WHERE id = ?", (id_,))
+        self.db.execute("DELETE FROM relations WHERE from_id = ?", (id_,))
+        self.db.execute("DELETE FROM searchtext WHERE id = ?", (id_,))
 
-    def _voeg_toe(self, n: Notitie) -> None:
-        self._verwijder(n.id)
+    def _add_toe(self, n: Note) -> None:
+        self._remove(n.id)
         self.db.execute(
-            "INSERT INTO notities VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            (n.id, str(n.pad), n.type, n.titel, n.kader, n.status, n.zekerheid,
-             n.laatst_bevestigd.isoformat() if n.laatst_bevestigd else None,
-             n.laatst_gebruikt.isoformat() if n.laatst_gebruikt else None,
-             n.aangemaakt.isoformat() if n.aangemaakt else None, n.eerste_zin),
+            "INSERT INTO notes VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (n.id, str(n.path), n.type, n.title, n.scope, n.status, n.certainty,
+             n.last_confirmed.isoformat() if n.last_confirmed else None,
+             n.last_used.isoformat() if n.last_used else None,
+             n.created.isoformat() if n.created else None, n.first_sentence),
         )
-        for r in n.relaties:
-            if r.get("soort") and r.get("doel"):
-                self.db.execute("INSERT OR IGNORE INTO relaties VALUES (?,?,?)", (n.id, r["soort"], r["doel"]))
-        extra = " ".join(n.synoniemen + n.onderwerpen)
-        self.db.execute("INSERT INTO zoektekst VALUES (?,?,?,?)", (n.id, n.titel, n.tekst, extra))
+        for r in n.relations:
+            if r.get("kind") and r.get("target"):
+                self.db.execute("INSERT OR IGNORE INTO relations VALUES (?,?,?)", (n.id, r["kind"], r["target"]))
+        extra = " ".join(n.synonyms + n.topics)
+        self.db.execute("INSERT INTO searchtext VALUES (?,?,?,?)", (n.id, n.title, n.text, extra))
 
-    def bij(self, n: Notitie) -> None:
-        """Werk één notitie bij na een schrijfactie van vor-mcp."""
-        oud_gebruik = self.db.execute("SELECT laatst_gebruikt FROM notities WHERE id = ?", (n.id,)).fetchone()
-        self._voeg_toe(n)
-        if oud_gebruik and oud_gebruik["laatst_gebruikt"]:
-            self._gebruik_max(n.id, oud_gebruik["laatst_gebruikt"])
-        self.db.commit()  # handtekening volgt in bij_handtekening(), één keer per schrijfactie
+    def update_note(self, n: Note) -> None:
+        """Update one note after a write action by vor-mcp."""
+        old_usage = self.db.execute("SELECT last_used FROM notes WHERE id = ?", (n.id,)).fetchone()
+        self._add_toe(n)
+        if old_usage and old_usage["last_used"]:
+            self._usage_max(n.id, old_usage["last_used"])
+        self.db.commit()  # the signature follows in update_signature(), once per write action
 
-    def bij_handtekening(self) -> None:
-        self._zet_meta("handtekening", handtekening(self.brain))
+    def update_signature(self) -> None:
+        self._set_meta("signature", signature(self.brain))
         self.db.commit()
 
-    def herbouw(self) -> int:
-        """Bouw de hele index opnieuw op uit de markdownbestanden en het logboek."""
-        self.problemen = []
-        self.db.execute("DELETE FROM notities")
-        self.db.execute("DELETE FROM relaties")
-        self.db.execute("DELETE FROM zoektekst")
-        gezien: dict[str, Path] = {}
-        aantal = 0
-        for pad in notitiebestanden(self.brain):
+    def rebuild(self) -> int:
+        """Rebuild the whole index from the markdown files and the log."""
+        self.problems = []
+        self.db.execute("DELETE FROM notes")
+        self.db.execute("DELETE FROM relations")
+        self.db.execute("DELETE FROM searchtext")
+        seen: dict[str, Path] = {}
+        count = 0
+        for path in note_files(self.brain):
             try:
-                n = Notitie.lees(pad)
-            except (NotitieFout, ValueError) as e:
-                self.problemen.append(str(e))
+                n = Note.read(path)
+            except (NoteError, ValueError) as e:
+                self.problems.append(str(e))
                 continue
-            if n.id in gezien:
-                self.problemen.append(f"{n.id} staat dubbel: {gezien[n.id].name} en {pad.name}")
+            if n.id in seen:
+                self.problems.append(f"{n.id} appears twice: {seen[n.id].name} and {path.name}")
                 continue
-            gezien[n.id] = pad
-            self._voeg_toe(n)
-            aantal += 1
-        for id_, dag in self._gebruik_uit_logboek().items():
-            self._gebruik_max(id_, dag)
-        self._zet_meta("handtekening", handtekening(self.brain))
+            seen[n.id] = path
+            self._add_toe(n)
+            count += 1
+        for id_, day in self._usage_out_log().items():
+            self._usage_max(id_, day)
+        self._set_meta("signature", signature(self.brain))
         self.db.commit()
-        return aantal
+        return count
 
-    # ------------------------------------------------------------ gebruik
+    # ------------------------------------------------------------ usage
 
-    def _gebruik_uit_logboek(self) -> dict[str, str]:
-        uit: dict[str, str] = {}
-        logmap = self.brain / ".vor" / "log"
-        if not logmap.is_dir():
-            return uit
-        for bestand in sorted(logmap.glob("*.jsonl")):
-            for regel in bestand.read_text(encoding="utf-8").splitlines():
+    def _usage_out_log(self) -> dict[str, str]:
+        out: dict[str, str] = {}
+        log_dir = self.brain / ".vor" / "log"
+        if not log_dir.is_dir():
+            return out
+        for file in sorted(log_dir.glob("*.jsonl")):
+            for line in file.read_text(encoding="utf-8").splitlines():
                 try:
-                    r = json.loads(regel)
+                    r = json.loads(line)
                 except json.JSONDecodeError:
                     continue
-                dag = str(r.get("t", ""))[:10]
-                ids = [r["id"]] if r.get("actie") == "lees" and r.get("id") else []
-                if r.get("actie") == "zoek":
+                day = str(r.get("t", ""))[:10]
+                ids = [r["id"]] if r.get("action") == "read" and r.get("id") else []
+                if r.get("action") == "search":
                     ids = list(r.get("ids") or [])
                 for id_ in ids:
-                    if dag > uit.get(id_, ""):
-                        uit[id_] = dag
-        return uit
+                    if day > out.get(id_, ""):
+                        out[id_] = day
+        return out
 
-    def _gebruik_max(self, id_: str, dag: str) -> None:
+    def _usage_max(self, id_: str, day: str) -> None:
         self.db.execute(
-            "UPDATE notities SET laatst_gebruikt = ? WHERE id = ? AND (laatst_gebruikt IS NULL OR laatst_gebruikt < ?)",
-            (dag, id_, dag),
+            "UPDATE notes SET last_used = ? WHERE id = ? AND (last_used IS NULL OR last_used < ?)",
+            (day, id_, day),
         )
 
-    def gebruikt(self, ids: list[str], dag: date) -> None:
+    def used(self, ids: list[str], day: date) -> None:
         for id_ in ids:
-            self._gebruik_max(id_, dag.isoformat())
+            self._usage_max(id_, day.isoformat())
         self.db.commit()
 
-    # ------------------------------------------------------------ opvragen
+    # ------------------------------------------------------------ querying
 
-    def pad(self, id_: str) -> Path | None:
-        rij = self.db.execute("SELECT pad FROM notities WHERE id = ?", (id_,)).fetchone()
-        return Path(rij["pad"]) if rij else None
+    def path(self, id_: str) -> Path | None:
+        row = self.db.execute("SELECT path FROM notes WHERE id = ?", (id_,)).fetchone()
+        return Path(row["path"]) if row else None
 
-    def rij(self, id_: str) -> sqlite3.Row | None:
-        return self.db.execute("SELECT * FROM notities WHERE id = ?", (id_,)).fetchone()
+    def row(self, id_: str) -> sqlite3.Row | None:
+        return self.db.execute("SELECT * FROM notes WHERE id = ?", (id_,)).fetchone()
 
-    def zoek(self, vraag: str, *, limiet: int = 50) -> list[tuple[str, float]]:
-        """Geef (id, rang) terug, beste eerst. Rang is bm25 (lager = beter)."""
-        fts = _fts_vraag(vraag)
+    def search(self, query: str, *, limit: int = 50) -> list[tuple[str, float]]:
+        """Return (id, rank), best first. Rank is bm25 (lower = better)."""
+        fts = _fts_query(query)
         if fts:
-            rijen = self.db.execute(
-                "SELECT id, bm25(zoektekst, 0, 5.0, 1.0, 3.0) AS rang FROM zoektekst WHERE zoektekst MATCH ? "
-                "ORDER BY rang LIMIT ?",
-                (fts, limiet),
+            rows = self.db.execute(
+                "SELECT id, bm25(searchtext, 0, 5.0, 1.0, 3.0) AS rank FROM searchtext WHERE searchtext MATCH ? "
+                "ORDER BY rank LIMIT ?",
+                (fts, limit),
             ).fetchall()
-            return [(r["id"], r["rang"]) for r in rijen]
-        # Te korte woorden voor trigram: eenvoudig LIKE op de titel.
-        patroon = f"%{vraag.strip()}%"
-        rijen = self.db.execute(
-            "SELECT id FROM zoektekst WHERE titel LIKE ? OR extra LIKE ? LIMIT ?", (patroon, patroon, limiet)
+            return [(r["id"], r["rank"]) for r in rows]
+        # Words too short for trigram: simple LIKE on the title.
+        pattern = f"%{query.strip()}%"
+        rows = self.db.execute(
+            "SELECT id FROM searchtext WHERE title LIKE ? OR extra LIKE ? LIMIT ?", (pattern, pattern, limit)
         ).fetchall()
-        return [(r["id"], 0.0) for r in rijen]
+        return [(r["id"], 0.0) for r in rows]
 
-    def relaties_van(self, id_: str) -> list[sqlite3.Row]:
-        return self.db.execute("SELECT * FROM relaties WHERE van = ?", (id_,)).fetchall()
+    def relations_of(self, id_: str) -> list[sqlite3.Row]:
+        return self.db.execute("SELECT * FROM relations WHERE from_id = ?", (id_,)).fetchall()
 
-    def relaties_naar(self, id_: str) -> list[sqlite3.Row]:
-        return self.db.execute("SELECT * FROM relaties WHERE naar = ?", (id_,)).fetchall()
+    def relations_to(self, id_: str) -> list[sqlite3.Row]:
+        return self.db.execute("SELECT * FROM relations WHERE to_id = ?", (id_,)).fetchall()
 
-    def alle(self, **filters) -> list[sqlite3.Row]:
-        sql, waarden = "SELECT * FROM notities", []
+    def all_notes(self, **filters) -> list[sqlite3.Row]:
+        sql, values = "SELECT * FROM notes", []
         if filters:
             sql += " WHERE " + " AND ".join(f"{k} = ?" for k in filters)
-            waarden = list(filters.values())
-        return self.db.execute(sql + " ORDER BY id", waarden).fetchall()
+            values = list(filters.values())
+        return self.db.execute(sql + " ORDER BY id", values).fetchall()
 
-    def bron_met_titel(self, titel: str) -> str | None:
-        rij = self.db.execute(
-            "SELECT id FROM notities WHERE type = 'bron' AND lower(titel) = lower(?)", (titel,)
+    def source_with_title(self, title: str) -> str | None:
+        row = self.db.execute(
+            "SELECT id FROM notes WHERE type = 'source' AND lower(title) = lower(?)", (title,)
         ).fetchone()
-        return rij["id"] if rij else None
+        return row["id"] if row else None

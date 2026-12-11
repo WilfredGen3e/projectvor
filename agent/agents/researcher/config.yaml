@@ -1,0 +1,8 @@
+name: researcher
+description: Looks things up and compares sources; delivers a short answer with sources. Use for research of more than a few steps.
+model: inherit
+claude_tools: [WebSearch, WebFetch, mcp__vor__search, mcp__vor__read, mcp__vor__remember]
+memory:
+  writing: only_remember
+  origin: external
+max_steps: 15

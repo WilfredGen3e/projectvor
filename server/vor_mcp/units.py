@@ -1,11 +1,11 @@
-"""`vor units`: systemd-units van Vör installeren of bijwerken (draait ook aan het eind van `vor update`).
+"""`vor units`: install or update Vör's systemd units (also runs at the end of `vor update`).
 
-Bronnen: `deploy/systemd/*.service` uit de repo en de door `vor apply` gemaakte timers in
-`<runtime>/systemd/`. Alleen bestanden die afwijken van `/etc/systemd/system` worden gekopieerd. Daarna een
-`daemon-reload` en `try-restart` van de units die al draaiden (een unit die uit staat, gaat niet aan).
+Sources: `deploy/systemd/*.service` from the repo and the timers made by `vor apply` in
+`<runtime>/systemd/`. Only files that differ from `/etc/systemd/system` are copied. Then a
+`daemon-reload` and `try-restart` of the units that were already running (a unit that is off stays off).
 
-Root komt via `sudo -n` (geen wachtwoordvraag). Kan dat niet, dan doet dit niets en toont het de commando's
-voor de eigenaar. Alleen bestanden uit de repo en de runtime-map met een naam `vor-*.service|timer` gaan mee.
+Root comes via `sudo -n` (no password prompt). If that is not possible, this does nothing and shows the commands
+for the owner. Only files from the repo and the runtime dir named `vor-*.service|timer` are included.
 """
 
 from __future__ import annotations
@@ -15,80 +15,105 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import legacy
+
 SYSTEMD_MAP = Path("/etc/systemd/system")
 
 
 @dataclass
-class Resultaat:
-    gewijzigd: list[str] = field(default_factory=list)
-    herstart: list[str] = field(default_factory=list)
-    aangezet: list[str] = field(default_factory=list)
-    handmatig: list[str] = field(default_factory=list)  # commando's als sudo niet kan
-    fout: str | None = None
+class Result:
+    changed: list[str] = field(default_factory=list)
+    restart: list[str] = field(default_factory=list)
+    enabled: list[str] = field(default_factory=list)
+    retired: list[str] = field(default_factory=list)   # units with a Dutch name from before ADR 0013, removed
+    manual: list[str] = field(default_factory=list)  # commands if sudo is not possible
+    error: str | None = None
 
 
-def bronnen(repo: Path, runtime: Path) -> dict[str, Path]:
-    uit: dict[str, Path] = {}
-    for map_, patroon in ((repo / "deploy" / "systemd", "vor-*.service"), (repo / "deploy" / "systemd", "vor-*.timer"),
+def sources(repo: Path, runtime: Path) -> dict[str, Path]:
+    out: dict[str, Path] = {}
+    for dir_, pattern in ((repo / "deploy" / "systemd", "vor-*.service"), (repo / "deploy" / "systemd", "vor-*.timer"),
                           (runtime / "systemd", "vor-*.timer")):
-        for p in sorted(map_.glob(patroon)):
-            uit[p.name] = p
-    return uit
+        for p in sorted(dir_.glob(pattern)):
+            out[p.name] = p
+    return out
 
 
-def afwijkend(repo: Path, runtime: Path, doel: Path = SYSTEMD_MAP) -> dict[str, Path]:
-    return {n: p for n, p in bronnen(repo, runtime).items()
-            if not (doel / n).exists() or (doel / n).read_bytes() != p.read_bytes()}
+def deviating(repo: Path, runtime: Path, target: Path = SYSTEMD_MAP) -> dict[str, Path]:
+    return {n: p for n, p in sources(repo, runtime).items()
+            if not (target / n).exists() or (target / n).read_bytes() != p.read_bytes()}
 
 
-def _sudo_kan(run) -> bool:
+def _sudo_can(run) -> bool:
     if shutil.which("sudo") is None:
         return False
     return run(["sudo", "-n", "true"], capture_output=True, text=True).returncode == 0
 
 
-def synchroniseer(repo: Path, runtime: Path, *, doel: Path = SYSTEMD_MAP, run=subprocess.run,
-                  herstart_brug: bool = False) -> Resultaat:
-    res = Resultaat()
-    if not (Path("/run/systemd/system").exists() or doel != SYSTEMD_MAP):
-        return res  # geen systemd op dit systeem
-    afwijkt = afwijkend(repo, runtime, doel)
-    if not afwijkt:
-        _herstart_brug(res, run, herstart_brug)
+def sync(repo: Path, runtime: Path, *, target: Path = SYSTEMD_MAP, run=subprocess.run,
+                  restart_bridge: bool = False) -> Result:
+    res = Result()
+    if not (Path("/run/systemd/system").exists() or target != SYSTEMD_MAP):
+        return res  # no systemd on this system
+    deviates = deviating(repo, runtime, target)
+    if not deviates:
+        _restart_bridge(res, run, restart_bridge)
         return res
-    res.gewijzigd = sorted(afwijkt)
-    nieuw_voor = {n for n in afwijkt if (doel / n).exists()}   # bestond al (en wordt dus alleen bijgewerkt)
-    if not _sudo_kan(run):
-        kopie = " ".join(str(p) for p in afwijkt.values())
-        res.handmatig = [f"sudo cp {kopie} {doel}/ && sudo systemctl daemon-reload"]
+    res.changed = sorted(deviates)
+    new_for = {n for n in deviates if (target / n).exists()}   # already existed (so it is only updated)
+    if not _sudo_can(run):
+        duplicate = " ".join(str(p) for p in deviates.values())
+        res.manual = [f"sudo cp {duplicate} {target}/ && sudo systemctl daemon-reload"]
         return res
-    for naam, bron in afwijkt.items():
-        r = run(["sudo", "-n", "install", "-m", "644", "-o", "root", "-g", "root", str(bron), str(doel / naam)],
+    was_active = _retire_legacy(res, run, target)
+    for name, source in deviates.items():
+        r = run(["sudo", "-n", "install", "-m", "644", "-o", "root", "-g", "root", str(source), str(target / name)],
                 capture_output=True, text=True)
         if r.returncode != 0:
-            res.fout = f"{naam} installeren mislukt: {(r.stderr or r.stdout).strip()}"
+            res.error = f"installing {name} failed: {(r.stderr or r.stdout).strip()}"
             return res
     r = run(["sudo", "-n", "systemctl", "daemon-reload"], capture_output=True, text=True)
     if r.returncode != 0:
-        res.fout = f"daemon-reload mislukt: {(r.stderr or r.stdout).strip()}"
+        res.error = f"daemon-reload failed: {(r.stderr or r.stdout).strip()}"
         return res
-    for naam in sorted(afwijkt):
-        # Een nieuwe timer gaat aan (een nieuwe service niet: die start de timer of de eigenaar).
-        if naam.endswith(".timer") and naam not in nieuw_voor:
-            if run(["sudo", "-n", "systemctl", "enable", "--now", naam], capture_output=True, text=True).returncode == 0:
-                res.aangezet.append(naam)
+    for name in sorted(deviates):
+        # A new timer is enabled (a new service is not: the timer or the owner starts it).
+        if name.endswith(".timer") and name not in new_for:
+            if run(["sudo", "-n", "systemctl", "enable", "--now", name], capture_output=True, text=True).returncode == 0:
+                res.enabled.append(name)
             continue
-        actief = run(["systemctl", "is-active", naam], capture_output=True, text=True).stdout.strip() == "active"
-        if actief and run(["sudo", "-n", "systemctl", "try-restart", naam], capture_output=True, text=True).returncode == 0:
-            res.herstart.append(naam)
-    _herstart_brug(res, run, herstart_brug)
+        active = run(["systemctl", "is-active", name], capture_output=True, text=True).stdout.strip() == "active"
+        if active and run(["sudo", "-n", "systemctl", "try-restart", name], capture_output=True, text=True).returncode == 0:
+            res.restart.append(name)
+    for old in res.retired:   # what ran under a Dutch name keeps running under the new one
+        new = legacy.UNITS[old]
+        if old in was_active and new.endswith(".service") and (new in deviates or (target / new).exists()):
+            if run(["sudo", "-n", "systemctl", "enable", "--now", new], capture_output=True, text=True).returncode == 0:
+                res.enabled.append(new)
+    _restart_bridge(res, run, restart_bridge)
     return res
 
 
-def _herstart_brug(res: Resultaat, run, wens: bool) -> None:
-    """Na een update draait de brug nog de oude code; een herstart haalt de nieuwe binnen (alleen als hij draait)."""
-    if not wens or "vor-brug.service" in res.herstart:
+def _retire_legacy(res: Result, run, target: Path) -> set[str]:
+    """Stop, disable and remove units that still have a Dutch name. Returns which of them were running."""
+    was_active: set[str] = set()
+    for old in legacy.UNITS:
+        if not (target / old).exists():
+            continue
+        if run(["systemctl", "is-active", old], capture_output=True, text=True).stdout.strip() == "active":
+            was_active.add(old)
+        run(["sudo", "-n", "systemctl", "disable", "--now", old], capture_output=True, text=True)
+        run(["sudo", "-n", "rm", "-f", str(target / old)], capture_output=True, text=True)
+        res.retired.append(old)
+    if res.retired:
+        run(["sudo", "-n", "systemctl", "daemon-reload"], capture_output=True, text=True)
+    return was_active
+
+
+def _restart_bridge(res: Result, run, wish: bool) -> None:
+    """After an update the bridge still runs the old code; a restart picks up the new one (only if it is running)."""
+    if not wish or "vor-bridge.service" in res.restart:
         return
-    actief = run(["systemctl", "is-active", "vor-brug.service"], capture_output=True, text=True).stdout.strip() == "active"
-    if actief and run(["sudo", "-n", "systemctl", "try-restart", "vor-brug.service"], capture_output=True, text=True).returncode == 0:
-        res.herstart.append("vor-brug.service")
+    active = run(["systemctl", "is-active", "vor-bridge.service"], capture_output=True, text=True).stdout.strip() == "active"
+    if active and run(["sudo", "-n", "systemctl", "try-restart", "vor-bridge.service"], capture_output=True, text=True).returncode == 0:
+        res.restart.append("vor-bridge.service")

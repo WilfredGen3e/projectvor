@@ -1,9 +1,0 @@
-[Unit]
-Description=Vör ochtendbriefing om {{briefing}} ({{tijdzone}})
-
-[Timer]
-OnCalendar=*-*-* {{briefing}}:00 {{tijdzone}}
-Persistent=false
-
-[Install]
-WantedBy=timers.target
