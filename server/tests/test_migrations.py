@@ -14,7 +14,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def scaffold(tmp_path, monkeypatch):
-    monkeypatch.setattr(migrations.update, "state_map", lambda: tmp_path / "local")
+    monkeypatch.setattr(migrations.update, "state_dir", lambda: tmp_path / "local")
     brain = tmp_path / "brain"
     shutil.copytree(REPO / "brain-template", brain)
     config = tmp_path / "vor.yaml"

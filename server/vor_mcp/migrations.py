@@ -38,7 +38,7 @@ class MigrationError(RuntimeError):
 
 
 def _register() -> Path:
-    return update.state_map() / "migration.json"
+    return update.state_dir() / "migration.json"
 
 
 def forget_register() -> None:

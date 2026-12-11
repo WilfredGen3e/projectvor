@@ -47,7 +47,7 @@ PUSHBACK_SENTENCES = {
 }
 
 
-def repo_map() -> Path:
+def repo_dir() -> Path:
     """The repo this package comes from (with `pip install -e server`), or $VOR_REPO."""
     if os.environ.get("VOR_REPO"):
         return Path(os.environ["VOR_REPO"])
@@ -93,14 +93,14 @@ def values(inst: dict, profile: dict | None = None) -> dict[str, object]:
         "knowledge_hook": bool(inst["knowledge_per_query"]),
         "no_knowledge_hook": not inst["knowledge_per_query"],
         "state": inst["paths"]["state"],
-        "env_map": str(Path(inst["paths"]["env"]).parent),
+        "env_dir": str(Path(inst["paths"]["env"]).parent),
     }
 
 
-def personas(agents_map: Path) -> dict[str, str]:
+def personas(agents_dir: Path) -> dict[str, str]:
     """Convert agent/agents/<name>/{SOUL.md,config.yaml} to Claude Code subagents (file name → text)."""
     out: dict[str, str] = {}
-    for dir_ in sorted(p for p in agents_map.iterdir() if p.is_dir()):
+    for dir_ in sorted(p for p in agents_dir.iterdir() if p.is_dir()):
         soul, conf = dir_ / "SOUL.md", dir_ / "config.yaml"
         if not (soul.exists() and conf.exists()):
             continue
@@ -186,7 +186,7 @@ def _within(path: Path, older: Path) -> bool:
 
 
 def create_plan(inst: dict, repo: Path | None = None) -> Plan:
-    repo = repo or repo_map()
+    repo = repo or repo_dir()
     runtime = Path(inst["paths"]["runtime"])
     brain = Path(inst["paths"]["brain"])
     if _within(runtime, repo):

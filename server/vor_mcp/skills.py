@@ -561,7 +561,7 @@ def adopt_url(inst: dict, url: str, path: str = "", *, clone=None, now: datetime
         if (target / ".git").exists():
             r = subprocess.run(["git", "-C", str(target), "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
             sha = r.stdout.strip()
-        skill_map = (target / path).resolve()
-        if target.resolve() not in skill_map.parents and skill_map != target.resolve():
+        skill_dir = (target / path).resolve()
+        if target.resolve() not in skill_dir.parents and skill_dir != target.resolve():
             raise SkillError("path points outside the repository")
-        return adopt(inst, skill_map, origin=url + (f"#{path}" if path else ""), version=sha, now=now)
+        return adopt(inst, skill_dir, origin=url + (f"#{path}" if path else ""), version=sha, now=now)

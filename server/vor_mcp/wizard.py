@@ -361,7 +361,7 @@ def finish(v: Asker, inst: dict, config_path: Path, secrets: dict[str, str], rep
 
 def interactive(config_path: Path, *, repo: Path | None = None, without_claude: bool = False, v: Asker | None = None) -> int:
     v = v or Asker()
-    repo = repo or apply_mod.repo_map()
+    repo = repo or apply_mod.repo_dir()
     try:
         v.say(ABOUT)
         if not without_claude and not step_claude(v):
@@ -421,7 +421,7 @@ def not_interactive(
     Secrets come from the environment variables TELEGRAM_BOT_TOKEN en TELEGRAM_CHAT_ID.
     """
     v = v or Asker()
-    repo = repo or apply_mod.repo_map()
+    repo = repo or apply_mod.repo_dir()
     if test_claude:
         claude = check_mod.claude_path()
         if not claude or not check_mod.test_claude_login(claude)[0]:

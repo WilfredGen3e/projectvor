@@ -414,7 +414,7 @@ def test_wizard_without_extra_profile_lets_profiles_empty(paths):
     assert wizard.query_profiles(NepAsker(["n"]), inst) == {}
 
 
-def test_apply_set_the_limit_meter_in_the_runtime_map(inst, paths):
+def test_apply_set_the_limit_meter_in_the_runtime_dir(inst, paths):
     Path(paths["brain"], ".vor").mkdir(parents=True)
     apply_mod.run_out(apply_mod.create_plan(inst, REPO))
     mod = Path(paths["runtime"]) / "mods" / "vor-meter"

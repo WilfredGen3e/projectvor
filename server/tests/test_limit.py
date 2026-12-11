@@ -45,7 +45,7 @@ def test_check_reports_ok_warning_and_nothing(tmp_path):
     assert check._limit_checks(inst)[0].status == check.WARNING
 
 
-def test_plugin_env_points_to_the_mod_in_the_runtime_map():
+def test_plugin_env_points_to_the_mod_in_the_runtime_dir():
     assert limit.plugin_env("/home/vor/runtime") == {"CLAUDE_CODE_PLUGIN_DIRS": "/home/vor/runtime/mods/vor-meter"}
 
 

@@ -44,14 +44,14 @@ heet noem weet staat zit zeg vertel geef laat oud
 the and for with what who where when how you your are was can will not
 is am be been were do does did have has had i me my we our it its he she they them their this that these those
 of to in on at by from as if so but or an a yes no ok okay thanks please just also all any some something nothing
-name tell know say give let
+name called tell know say give let old
 """.split())
 
 # Words that are called differently in a note than in the question. Keep small: every line is a guess that can add noise.
 EXTENSION = {"old": ["year"], "older": ["year"], "age": ["year"], "oud": ["jaar"], "ouder": ["jaar"], "leeftijd": ["jaar"]}
 
 
-def stem_(word: str) -> str:
+def stem(word: str) -> str:
     """Light stem for Dutch and English: 'kinderen' → 'kinder', 'hardlopen' stays findable via 'lopen'."""
     for suffix in ("en", "s", "e"):
         if word.endswith(suffix) and len(word) - len(suffix) >= 4:
@@ -75,7 +75,7 @@ def words(text: str) -> list[str]:
         w = w.strip("'-")
         for v in [w, *EXTENSION.get(w, [])]:
             if len(v) >= 3 and v not in STOPWORDS and not v.isdigit():
-                s = stem_(v)
+                s = stem(v)
                 if s not in out:
                     out.append(s)
     return out
@@ -154,10 +154,10 @@ def create_block(hits: list[dict], max_chars: int = MAX_CHARS) -> str:
 
 
 def state_path(session: str, dir_: Path | None = None) -> Path:
-    from .update import state_map
+    from .update import state_dir
 
     safe = re.sub(r"[^A-Za-z0-9_-]", "", session)[:64] or "unknown"
-    return (dir_ or state_map() / "knowledge-per-query") / f"{safe}.json"
+    return (dir_ or state_dir() / "knowledge-per-query") / f"{safe}.json"
 
 
 def already_given(session: str, dir_: Path | None = None) -> set[str]:
@@ -183,7 +183,7 @@ def store_given(session: str, ids: set[str], dir_: Path | None = None) -> None:
 # ---------------------------------------------------------------- the hook itself
 
 
-def block_for(memory, prompt: str, session: str, *, state_map: Path | None = None, write: bool = True) -> str:
+def block_for(memory, prompt: str, session: str, *, state_dir: Path | None = None, write: bool = True) -> str:
     """The text that goes into the context for this message, or an empty text."""
     text = without_header(prompt)
     if not text or text.startswith("/"):
@@ -191,7 +191,7 @@ def block_for(memory, prompt: str, session: str, *, state_map: Path | None = Non
     hits = choose(memory, text)
     if not hits:
         return "Memory: nothing found." if is_query(text) and words(text) else ""
-    given = already_given(session, state_map)
+    given = already_given(session, state_dir)
     new = [t for t in hits if t["id"] not in given]
     if not new:
         return ""  # already in the context of this session
@@ -200,7 +200,7 @@ def block_for(memory, prompt: str, session: str, *, state_map: Path | None = Non
 
         log.write(memory.brain, "search", query=text[:200], ids=[t["id"] for t in new], by="hook")
         memory.index.used([t["id"] for t in new], memory.today())
-        store_given(session, given | {t["id"] for t in new}, state_map)
+        store_given(session, given | {t["id"] for t in new}, state_dir)
     return create_block(new)
 
 

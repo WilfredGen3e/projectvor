@@ -27,7 +27,7 @@ def inst(tmp_path):
 
 
 def write_questions(inst, text):
-    path = evals.eval_map(inst) / "questions.yaml"
+    path = evals.eval_dir(inst) / "questions.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
 

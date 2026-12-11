@@ -34,13 +34,13 @@ class UpdateError(RuntimeError):
     pass
 
 
-def state_map() -> Path:
+def state_dir() -> Path:
     base = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state"))
     return base / "vor"
 
 
 def status_path() -> Path:
-    return state_map() / "update.json"
+    return state_dir() / "update.json"
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> str:
@@ -163,10 +163,10 @@ def work_update(repo: Path, *, install=_install) -> Result:
     from_id = _git(repo, "rev-parse", "HEAD")
     changed = _git(repo, "diff", "--name-only", f"HEAD..origin/{BRANCH}").splitlines()
     _git(repo, "merge", "--ff-only", "--quiet", f"origin/{BRANCH}")
-    path = state_map() / "prior-version"
+    path = state_dir() / "prior-version"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(from_id + "\n", encoding="utf-8")
-    (state_map() / "migration.json").unlink(missing_ok=True)   # only the migration of this update can be reverted
+    (state_dir() / "migration.json").unlink(missing_ok=True)   # only the migration of this update can be reverted
     try:
         install(repo)
     except UpdateError:
@@ -179,7 +179,7 @@ def work_update(repo: Path, *, install=_install) -> Result:
 
 def back(repo: Path, *, install=_install) -> Result:
     """Go back to the version from before the latest `vor update`."""
-    path = state_map() / "prior-version"
+    path = state_dir() / "prior-version"
     if not path.exists():
         raise UpdateError("no previous version is known; no update has been done with `vor update` yet")
     prior = path.read_text(encoding="utf-8").strip()

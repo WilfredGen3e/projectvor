@@ -46,12 +46,12 @@ class Query:
     note: str = ""
 
 
-def eval_map(inst: dict) -> Path:
+def eval_dir(inst: dict) -> Path:
     return Path(inst["paths"]["state"]) / "evals"
 
 
 def read_questions(inst: dict) -> list[Query]:
-    path = eval_map(inst) / "questions.yaml"
+    path = eval_dir(inst) / "questions.yaml"
     if not path.exists():
         raise EvalError(f"{path} does not exist; create it with `vor eval new`")
     try:
@@ -69,7 +69,7 @@ def read_questions(inst: dict) -> list[Query]:
 
 
 def create_example(inst: dict) -> Path:
-    path = eval_map(inst) / "questions.yaml"
+    path = eval_dir(inst) / "questions.yaml"
     if path.exists():
         raise EvalError(f"{path} already exists; I overwrite nothing")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -162,7 +162,7 @@ def verdict_questions(rows: list[dict], *, entry=input, out=None) -> None:
 def store(inst: dict, mode: str, rows: list[dict], version: str, *, now: datetime | None = None,
            label: str = "") -> Path:
     now = now or datetime.now().astimezone()
-    path = eval_map(inst) / "results" / f"{now:%Y%m%d-%H%M%S}-{mode}.json"
+    path = eval_dir(inst) / "results" / f"{now:%Y%m%d-%H%M%S}-{mode}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"time": now.isoformat(timespec="seconds"), "version": version, "mode": mode,
                                "label": label, "questions": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -172,7 +172,7 @@ def store(inst: dict, mode: str, rows: list[dict], version: str, *, now: datetim
 
 def runs(inst: dict) -> list[dict]:
     out = []
-    for path in sorted((eval_map(inst) / "results").glob("*.json")):
+    for path in sorted((eval_dir(inst) / "results").glob("*.json")):
         try:
             d = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):

@@ -442,7 +442,7 @@ def cmd_update(args: argparse.Namespace) -> int:
 
     from . import update
 
-    repo = _repo(args) or apply_mod.repo_map()
+    repo = _repo(args) or apply_mod.repo_dir()
     if args.check:
         s = update.check(repo)
         if s.error:
@@ -509,7 +509,7 @@ def cmd_units(args: argparse.Namespace) -> int:
     from . import units
 
     inst = settings.load(_config_path(args))
-    repo = _repo(args) or apply_mod.repo_map()
+    repo = _repo(args) or apply_mod.repo_dir()
     res = units.sync(repo, Path(inst["paths"]["runtime"]), restart_bridge=args.restart_bridge)
     if not res.changed:
         print("systemd units: already up to date")
@@ -662,7 +662,7 @@ def cmd_brain_reset(args: argparse.Namespace) -> int:
     from . import reset
 
     inst = settings.load(_config_path(args))
-    repo = _repo(args) or apply_mod.repo_map()
+    repo = _repo(args) or apply_mod.repo_dir()
     brain = inst["paths"]["brain"]
     if args.confirm != "erase-all":
         print(f"This erases ALL notes, the journal and the history in {brain} and starts over with an empty brain.\n"
@@ -748,7 +748,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
             for v in questions:
                 print(f"{v.nr:>2}. {v.query}" + (f"  [{v.note}]" if v.note else ""))
             return 0
-        repo = _repo(args) or apply_mod.repo_map()
+        repo = _repo(args) or apply_mod.repo_dir()
         version = update.current_version(repo).commit
         if args.action == "search":
             rows = evals.measure_searching(_memory(args), questions)
