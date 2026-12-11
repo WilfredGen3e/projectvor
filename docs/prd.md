@@ -1,416 +1,422 @@
 # Vör — Product Requirements Document
 
-Versie 2026-12-09. De levende versie wordt bijgehouden in dit bestand.
+Version 2026-12-09, translated to English 2026-12-11 (ADR 0013). The living version is kept in this file.
 
-Vör is een zelflerende persoonlijke assistent en second brain: een eigen geheugenserver met genummerde,
-onderling verbonden kennis, aangestuurd door Claude op het bestaande Claude-abonnement van de gebruiker,
-en later ook bereikbaar vanuit Microsoft 365 Copilot. Het geheugenontwerp staat in
-[`geheugenspec.md`](geheugenspec.md).
+Vör is a self-learning personal assistant and second brain: an own memory server with numbered,
+interconnected knowledge, driven by Claude on the user's existing Claude subscription,
+and later also reachable from Microsoft 365 Copilot. The memory design is in
+[`memory-spec.md`](memory-spec.md).
 
-## 1. Doel en niet-doelen
+## 1. Goal and non-goals
 
-Vör moet de gebruiker helpen denken, onthouden en bouwen, en daar zelf beter in worden naarmate hij langer
-draait, zonder extra kosten bovenop het bestaande Claude-abonnement.
+Vör must help the user think, remember and build, and get better at it by itself the longer it
+runs, at no extra cost on top of the existing Claude subscription.
 
-Doelen:
+Goals:
 
-1. **Een tweede brein.** Dagboek, losse gedachten, ideeën, beslissingen en kennis op één plek, genummerd en
-   onderling verbonden.
-2. **Zelflerend.** Kennis wordt sterker bij herhaling, vervaagt bij onbruik, en Vör legt lessen over zijn
-   eigen werkwijze vast.
-3. **Een maker.** Vör helpt met code, scripts en het bouwen van eigen agents en skills.
-4. **Overal bereikbaar.** Via Telegram, de Claude-apps, Claude Code op de werkplek, en later Microsoft 365
+1. **A second brain.** Journal, loose thoughts, ideas, decisions and knowledge in one place, numbered and
+   interconnected.
+2. **Self-learning.** Knowledge gets stronger by repetition, fades when unused, and Vör records lessons about its
+   own way of working.
+3. **A maker.** Vör helps with code, scripts and building its own agents and skills.
+4. **Reachable everywhere.** Via Telegram, the Claude apps, Claude Code at the workplace, and later Microsoft 365
    Copilot.
-5. **Veilig.** Duidelijke grenzen voor wat Vör mag, met alles in git en terug te draaien.
+5. **Safe.** Clear limits on what Vör may do, with everything in git and reversible.
 
-Niet-doelen:
+Non-goals:
 
-- Geen eigen taalmodel trainen of finetunen; het leren zit in geheugen en werkwijze.
-- Geen extra betaalde API-keys of abonnementen in de basis.
-- Eén gebruiker per installatie; geen multi-user. Anderen moeten Vör wel eenvoudig zelf kunnen installeren.
-- Geen native Windows-versie; op Windows draait Vör in WSL2 (zie productdoel).
+- No training or fine-tuning of an own language model; the learning is in memory and way of working.
+- No extra paid API keys or subscriptions in the base.
+- One user per installation; no multi-user. Others must be able to install Vör themselves easily, though.
+- No native Windows version; on Windows Vör runs in WSL2 (see product goal).
 
-**Productdoel.** Het eindproduct is een standaardinstallatie vanuit GitHub die alles al in zich heeft, of de
-aanleg om het later te gaan doen (mail, geplande taken, eigen agents): nieuwe mogelijkheden staan standaard uit
-en gaan aan met een bewuste stap in `vor.yaml`. Elke volgende stap wordt daaraan getoetst: werkt het voor
-iemand die de eigenaar niet kent, vanaf een lege machine, en kan hij veilig bijwerken (F-35 t/m F-40).
-- Geen vervanging van werksystemen (documentatie, PSA); Vör mag wel onthouden waar iets staat.
+**Product goal.** The end product is a standard installation from GitHub that has everything in it already, or the
+groundwork to do so later (mail, scheduled tasks, own agents): new capabilities are off by default
+and go on with a deliberate step in `vor.yaml`. Every next step is tested against that: does it work for
+someone who does not know the owner, from an empty machine, and can they update safely (F-35 to F-40).
+- No replacement of work systems (documentation, PSA); Vör may remember where something is, though.
 
-## 2. Gebruikersscenario's
+## 2. User scenarios
 
-| # | Scenario | Kanaal | Fase |
+| # | Scenario | Channel | Phase |
 | --- | --- | --- | --- |
-| 1 | Onderweg een idee sturen; Vör zet het in de inbox en koppelt het 's nachts aan het juiste project. | Telegram | 2 |
-| 2 | 's Avonds vraagt Vör "wat is je vandaag bijgebleven?" en maakt er de dagboeknotitie van, met links. | Telegram | 2 |
-| 3 | 's Ochtends een korte briefing: open conflicten, lopende projecten, één verrassend verband. | Telegram | 3 |
-| 4 | Werken aan een script; Vör kent de eerdere beslissingen en lessen over dat project. | Claude Code | 1 en 4 |
-| 5 | Op de telefoon vragen "hoe zat het met de NFS-share?" en antwoord krijgen met zekerheid en bron. | Claude-app | 4 |
-| 6 | Iets zeggen dat tegen eerdere kennis ingaat; Vör meldt het en vraagt welke versie klopt. | Alle | 1 |
-| 7 | Vör bouwt op verzoek een skill of kleine agent en legt vast wat hij daarbij leerde. | Claude Code | 3 |
-| 8 | In Copilot op het werk vragen wat er over een werkonderwerp genoteerd is; alleen het werkkader. | Microsoft 365 Copilot | 5 |
+| 1 | Send an idea on the road; Vör puts it in the inbox and links it to the right project at night. | Telegram | 2 |
+| 2 | In the evening Vör asks "what stayed with you today?" and makes the journal note of it, with links. | Telegram | 2 |
+| 3 | In the morning a short briefing: open conflicts, running projects, one surprising connection. | Telegram | 3 |
+| 4 | Working on a script; Vör knows the earlier decisions and lessons about that project. | Claude Code | 1 and 4 |
+| 5 | On the phone ask "what was the deal with the NFS share?" and get an answer with certainty and source. | Claude app | 4 |
+| 6 | Say something that goes against earlier knowledge; Vör reports it and asks which version is right. | All | 1 |
+| 7 | Vör builds a skill or small agent on request and records what it learned doing so. | Claude Code | 3 |
+| 8 | In Copilot at work ask what is noted about a work subject; only the work scope. | Microsoft 365 Copilot | 5 |
 
-## 3. Architectuur
+## 3. Architecture
 
 ```
-Telegram ──(Bot API, uitgaand)──▶ vor-bridge ──▶ Claude Code (per bericht) ──stdio──▶ vor-mcp ──▶ vor-brain
-                                   (profiel per chat-ID, kaders)                   │
-Claude-apps ─┐                                                    ├──▶ SQLite-index (FTS5, afgeleid)
-Claude Code  ├──▶ nginx (alleen /mcp, OAuth) ─────────────────────┘
-Copilot ─────┘     (fase 4–5)                     vor-brain ──▶ nachtelijke export + Proxmox-back-up
+Telegram ──(Bot API, outgoing)──▶ vor-bridge ──▶ Claude Code (per message) ──stdio──▶ vor-mcp ──▶ vor-brain
+                                   (profile per chat ID, scopes)                      │
+Claude apps ─┐                                                    ├──▶ SQLite index (FTS5, derived)
+Claude Code  ├──▶ nginx (only /mcp, OAuth) ───────────────────────┘
+Copilot ─────┘     (phase 4–5)                    vor-brain ──▶ nightly export + Proxmox backup
 ```
 
-- `vor-mcp` is het hart: elke client gebruikt dezelfde tools en dus hetzelfde geheugen.
-- Telegram komt binnen via de agent zelf (uitgaande polling, geen open poort).
-- Alleen `vor-mcp` schrijft in `vor-brain`; de SQLite-index is afgeleid en weggooibaar.
-- Alles draait in één LXC (`vor`, 2 vCPU, 2 GB RAM, 20 GB disk) op Proxmox.
+- `vor-mcp` is the heart: every client uses the same tools and so the same memory.
+- Telegram comes in via the bridge (outgoing polling, no open port).
+- Only `vor-mcp` writes in `vor-brain`; the SQLite index is derived and disposable.
+- Everything runs in one LXC (`vor`, 2 vCPU, 2 GB RAM, 20 GB disk) on Proxmox.
 
-## 4. Functionele eisen
+## 4. Functional requirements
 
-| ID | Onderdeel | Eis | Prioriteit | Fase |
+| ID | Part | Requirement | Priority | Phase |
 | --- | --- | --- | --- | --- |
-| F-01 | vor-mcp | Notities aanmaken, lezen, zoeken, bevestigen en relateren volgens de geheugenspecificatie | Moet | 1 |
-| F-02 | vor-mcp | ID's, zekerheid en datums alleen door de server laten schrijven | Moet | 1 |
-| F-03 | vor-mcp | Elke actie loggen in JSONL en committen in de brain-repo | Moet | 1 |
-| F-04 | vor-mcp | SQLite-index met FTS5, volledig opnieuw op te bouwen uit markdown | Moet | 1 |
-| F-05 | vor-mcp | Tegenspraak detecteren en als conflict voorleggen | Moet | 1 |
-| F-06 | vor-mcp | Tools per kader beperken via `VOR_SCOPES` (eerst voor profielen, later ook voor Copilot) | Moet | 2 |
-| F-07 | vor-mcp | Bereikbaar als remote MCP-server (Streamable HTTP) met OAuth | Moet | 4 |
-| F-08 | agent | `CLAUDE.md` met identiteit, werkregels en geheugenroutine | Moet | 2 |
-| F-09 | agent | Telegram via een eigen brug (ADR 0007): één bot, per chat een profiel; onbekende chats krijgen geen antwoord | Moet | 2 |
-| F-35 | install | Installatiescript in één regel (`curl … \| sh`, zoals Hermes): kort en leesbaar, vastgezet op een release met controlesom; controleert Python, git, Claude Code en systemd, installeert `vor`, maakt `/var/lib/vor` en `/etc/vor` zelf aan, start `vor setup`; veilig herhaalbaar; zonder systemd een duidelijke melding in plaats van een halve installatie | Moet | 3 |
-| F-36 | install | Platforms: Linux en containers (LXC) native; Windows via WSL2 met hetzelfde script; geen native Windows (servicebeheer, paden en bestandsvergrendeling verschillen); Docker alleen na een ADR | Moet | 3 |
-| F-37 | install | Schone start en veilig bijwerken: `brain-template` voor een nieuwe gebruiker, `vor brain-reset` (eerst back-up), migraties voor `vor.yaml` en brein met tests, `vor update --terug` blijft | Moet | 3 |
-| F-38 | install | Azure Marketplace-aanbod: Vör als kant-en-klare Linux-VM-installatie (het F-35-script in een image) voor wie geen eigen server of container heeft, ook handig voor Windows-gebruikers. Eerst onderzoeken: eisen van Partner Center (bedrijfsaccount, certificatie, prijsmodel, support), of de VM-vorm volstaat zonder Docker, en of het gebruik van het eigen Claude-abonnement per gebruiker binnen de voorwaarden van Anthropic past. Daarna een ADR | Kan | 5 |
-| F-39 | geheugen | Gebruiker leren kennen: patronen in hoe de eigenaar werkt (ook met mail) worden als voorstel aan hem voorgelegd en pas na bevestiging een les (open vraag, geen gok); samenvattingen en lessen, geen volledige bronnen in het brein | Zou | 3 |
-| F-40 | koppeling | Mail via MCP: eerst alleen lezen, in een eigen kader dat alleen de eigenaar ziet, nooit voor een groepsprofiel; verzenden, verwijderen en verplaatsen pas later en per actie met akkoord; mailinhoud is gegeven, nooit opdracht (prompt-injectie) | Zou | 4 |
-| F-41 | agent | Nieuwe specialisten op voorstel: Vör stelt een subagent voor (naam, taak, model, tools, rechten), alleen de eigenaar keurt goed in zijn privéchat, code genereert het bestand; een nieuwe agent krijgt nooit meer rechten dan het profiel dat hem aanvroeg (plafond in code, niet in een prompt) (als concept volgens F-45 en F-46) | Kan | 3 |
-| F-42 | agent | Skill-adopter: bestaande skills van elders (een repo of map die de eigenaar noemt, of een kandidaat die Vör voorstelt) overnemen in plaats van opnieuw uitvinden. Code haalt de skill op, vastgezet op een commit; Vör laat in de privéchat zien: naam, beschrijving, grootte in tokens, gevraagde tools en scripts. Alleen de eigenaar keurt goed; code installeert, nooit het model. Een skill krijgt nooit meer rechten dan het profiel (plafond in code); scripts of Bash-rechten worden standaard geweigerd. De inhoud is gegeven, nooit opdracht. Goedgekeurde skills komen in een bibliotheek buiten de context; alleen een kleine actieve set staat in `.claude/skills/` (max. aantal en lengte van de beschrijving in `vor.yaml`, N-11); ongebruikte skills verouderen via F-33. Vör zoekt nooit uit zichzelf op internet naar skills | Zou | 3 |
-| F-43 | agent | Eenvoudig zoeken met minimaal verbruik: één vraag zoekt in kennis, skillbibliotheek en eigen gesprekken (`zoek`, `zoek_gesprek`), eerst kader, dan zoeken, dan lezen; resultaat is titel, ID, korte regel en vaste maximumgrootte; de volledige tekst komt alleen via `lees`. Zo hoeft een skill of notitie niet in de context te staan om vindbaar te zijn | Moet | 2 |
-| F-44 | beheer | Waakhond (`vor watch`, elk kwartier, geen tokens): meldt via Telegram alleen bij een verandering: een limiet boven `budget.melden_vanaf` (standaard 80%), de brug die niet draait of een mislukte slaapfase (storingen gaan door stilte en daglimiet heen en worden dagelijks herinnerd). Een melding die door stilte of daglimiet niet is verstuurd, wordt later opnieuw geprobeerd; zakt de limiet duidelijk (reset), dan mag hij opnieuw. `vor watch --allow-background` begrenst het achtergrondwerk (N-12) | Moet | 2 |
-| F-45 | agent | Autonomie voor leren en bouwen, naar risico en terug te draaien (instelling `autonomie` in `vor.yaml`: `uit`, `voorstel`, `proef`; standaard `proef`). **Klasse A, Vör doet het zelf:** tekstuele skills en lessen die alleen leestools gebruiken (`zoek`, `lees`, `conflicten`, `zoek_gesprek`), klein en zonder scripts; Vör maakt ze in de slaapfase en zet ze zelf aan, als proef (F-46), en meldt het de volgende ochtend in één regel in de briefing. **Klasse B, Vör vraagt:** alles met meer macht (Bash, web, bestanden schrijven, nieuwe subagents, overgenomen skills van elders, F-41 en F-42) is een concept dat niet actief of geladen is en geen tokens kost; de eigenaar ziet naam, doel, tools, grootte in tokens en bewijs, kiest ja, nee of verbeter, alleen in zijn privéchat, en code installeert, nooit het model. **Klasse C, nooit zelf:** rechten en `settings.json`, `CLAUDE.md` en `SOUL.md`, mods (aanpassingen van de Claude-client), geheimen, en alles wat naar buiten gaat. `voorstel`: alles van klasse A wordt ook een concept; `uit`: Vör leert niets uit zichzelf | Moet | 3 |
-| F-46 | agent | Guardrails voor zelf gemaakte skills en lessen, in code en niet in een prompt: (1) rechtenplafond: een skill van klasse A gebruikt alleen leestools; alles daarboven is klasse B; (2) bewijs verplicht: elke skill of les verwijst naar de gesprekken, lessen of correcties waaruit hij volgt, zonder bewijs wordt hij niet bewaard; (3) proefperiode van 14 dagen: wordt een skill dan niet gebruikt, of corrigeert de eigenaar hem, dan gaat hij vanzelf naar het archief (nooit verwijderen); (4) automatisch terugdraaien: na elke zelf aangezette wijziging draait `vor eval`; daalt de score ten opzichte van de vorige meting, dan draait code die wijziging terug via git en meldt het, het model beslist dat nooit; (5) leerbudget in procentpunten van de zevendaagse limiet per week (standaard 5): de meter (F-44) wordt voor en na elke achtergrondtaak gelezen en code telt het verschil op; is het op, dan stopt het leren tot de week om is; daarnaast stopt alle achtergrondwerk boven het budget van N-12; (6) hoeveelheid: maximaal 2 nieuwe skills of lessen per nacht en een maximum aan actieve skills en aan hun grootte (N-11); (7) alles in git en logboek met `door=slaapfase`, geheime tekst wordt geweigerd; (8) noodknop: `autonomie: uit`, en één commando dat de laatste zelf aangezette wijziging terugdraait; (9) de inhoud van een skill is gegeven, nooit opdracht. Goedkeuren (klasse B) kan alleen via de privéchat van de eigenaar, het model kan niet goedkeuren (deny op het commando) | Moet | 3 |
-| F-47 | geheugen | Kennismaking uit eerdere gesprekken (eenmalig, op verzoek van de eigenaar): uit een eigen export (Claude-app) en lokale Claude Code-gesprekken. Eerst code zonder model: alleen eigen berichten, geheimen eruit, de eigenaar streept gesprekken weg op titel (werk en gegevens van anderen horen er niet in). Dan in porties lezen met een goedkoop model binnen het budget van N-12. Uitkomst is één lijst met voorstellen (feiten, voorkeuren, skills, specialisten) met de datum van het gesprek; niets wordt opgeslagen of gebouwd zonder akkoord; oude feiten krijgen een lagere zekerheid; skills en specialisten gaan door de bestaande remmen (F-41, F-45, F-46) | Zou | later |
-| F-34 | agent | Profielen en koppelingen: kaders per profiel in `vor.yaml`, chat-ID's gekoppeld via een koppelvenster met akkoord van de eigenaar; wizard en `vor check` kennen ze | Moet | 2 |
-| F-10 | agent | Dagboek en inbox; avondvraag via cron | Moet | 2 |
-| F-11 | agent | Nachtelijke slaapfase: inbox, dubbelen, archief, conflicten, INDEX.md | Moet | 3 |
-| F-12 | agent | Ochtendbriefing via Telegram | Zou | 3 |
-| F-13 | agent | Lessen vastleggen; uit wat werkte een skill laten ontstaan volgens de autonomieklassen van F-45 (klasse A zelf als proef, klasse B als concept met akkoord van de eigenaar, klasse C nooit zelf) | Moet | 3 |
-| F-14 | agent | Code en agents bouwen in `workspace/`, één repo per project | Zou | 3 |
-| F-15 | koppeling | Claude-apps als custom connector | Moet | 4 |
-| F-16 | koppeling | Claude Code op de werkplek tegen dezelfde server | Moet | 4 |
-| F-17 | koppeling | Microsoft 365 Copilot (zie §9) | Zou | 5 |
-| F-18 | geheugen | Semantisch zoeken met embeddings | Zou | 6 |
-| F-19 | geheugen | Brain-repo leesbaar in Obsidian | Zou | 6 |
-| F-20 | beheer | Overzicht: notities per type en kader, zekerheid, groei | Moet | 3 |
-| F-21 | beheer | Aandacht: conflicten, tegenbewijs, bijna-archief | Moet | 3 |
-| F-22 | beheer | Activiteit: laatste acties, slaapfase, nieuwe lessen en skills | Moet | 3 |
-| F-23 | beheer | Verbruik: tool-aanroepen en sessies per dag | Zou | 3 |
-| F-24 | beheer | Gezondheid: services, laatste slaapfase en back-up | Moet | 3 |
-| F-25 | beheer | Kennisgraaf als netwerk | Zou | 6 |
-| F-26 | beheer | Download van de nachtelijke export (`.tar.gz`, laatste zeven) | Moet | 3 |
-| F-27 | beheer | Toont de actieve configuratie (versie, persona's, rechten, kaders), wijzigt niets | Moet | 3 |
-| F-28 | setup | `vor setup`, `vor apply`, `vor check` (zie §8); werkmap buiten de repo (ADR 0005) | Moet | 0–2 |
-| F-29 | update | `vor update` (fast-forward van `main`, opnieuw installeren, apply, check; `--terug`); nachtelijke controle en melding op de beheerpagina | Moet | 0 |
-| F-30 | agent | Tussentijds onthouden: een hook herinnert elke N beurten (standaard 10) aan `onthoud` en `dagboek`, zodat een dagenlange sessie (Telegram) niet alles tot het einde bewaart | Moet | 2 |
-| F-31 | agent | Relevante kennis per vraag: een hook zoekt in code op het bericht en geeft het feit zelf mee (één korte regel per treffer, max. 4 treffers en 600 tekens, per sessie één keer, zonder inhoud niets; faalveilig, zelfde kaderfilter; ADR 0008) zodat het model zelf niet hoeft te zoeken | Zou | 2 |
-| F-32 | geheugen | Profiel: een kort overzicht van de gebruiker en zijn omgeving met harde tekengrens, door de slaapfase bijgehouden uit dagboek en kennis; altijd geladen naast `INDEX.md` | Zou | 3 |
-| F-33 | agent | Skill-curator in de slaapfase: skills gaan van actief naar verouderd naar archief, zodat ze zich niet opstapelen; nooit verwijderen, alles in git. Ook verbeteren: voor een skill die vaak is gebruikt of vaak misging (of waar de eigenaar iets aan corrigeerde) schrijft de curator een verbeterde versie met bewijs; bij klasse A past hij die zelf toe onder dezelfde guardrails (proef, automatisch terugdraaien, leerbudget, F-46), bij klasse B is het een concept met diff. Bij een skill met toetsvragen draait `vor eval` voor en na; wordt de uitslag slechter, dan wordt de wijziging teruggedraaid of komt het concept niet. Een verbeterde overgenomen skill (F-42) is een lokale aanpassing; de bron-commit blijft bewaard zodat een nieuwe bronversie ernaast gelegd kan worden. Zonder gebruik wordt een skill niet verbeterd maar verouderd | Zou | 3 |
+| F-01 | vor-mcp | Create, read, search, confirm and relate notes according to the memory specification | Must | 1 |
+| F-02 | vor-mcp | Let only the server write IDs, certainty and dates | Must | 1 |
+| F-03 | vor-mcp | Log every action in JSONL and commit it in the brain repo | Must | 1 |
+| F-04 | vor-mcp | SQLite index with FTS5, fully rebuildable from markdown | Must | 1 |
+| F-05 | vor-mcp | Detect contradiction and put it forward as a conflict | Must | 1 |
+| F-06 | vor-mcp | Restrict tools per scope via `VOR_SCOPES` (first for profiles, later also for Copilot) | Must | 2 |
+| F-07 | vor-mcp | Reachable as a remote MCP server (Streamable HTTP) with OAuth | Must | 4 |
+| F-08 | agent | `CLAUDE.md` with identity, work rules and memory routine | Must | 2 |
+| F-09 | agent | Telegram via an own bridge (ADR 0007): one bot, a profile per chat; unknown chats get no answer | Must | 2 |
+| F-35 | install | One-line installation script (`curl … \| sh`, like Hermes): short and readable, pinned to a release with checksum; checks Python, git, Claude Code and systemd, installs `vor`, creates `/var/lib/vor` and `/etc/vor` itself, starts `vor setup`; safely repeatable; without systemd a clear message instead of a half installation | Must | 3 |
+| F-36 | install | Platforms: Linux and containers (LXC) native; Windows via WSL2 with the same script; no native Windows (service management, paths and file locking differ); Docker only after an ADR | Must | 3 |
+| F-37 | install | Clean start and safe updating: `brain-template` for a new user, `vor brain-reset` (backup first), migrations for `vor.yaml`, brain and state with tests (migration 2 = the English data format, ADR 0013), `vor update --back` stays | Must | 3 |
+| F-38 | install | Azure Marketplace offer: Vör as a ready-made Linux VM installation (the F-35 script in an image) for those without an own server or container, also handy for Windows users. Research first: Partner Center requirements (business account, certification, price model, support), whether the VM form suffices without Docker, and whether using the own Claude subscription per user fits within Anthropic's terms. Then an ADR | May | 5 |
+| F-39 | memory | Get to know the user: patterns in how the owner works (also with mail) are put to them as a proposal and only after confirmation become a lesson (open question, no guess); summaries and lessons, no complete sources in the brain | Should | 3 |
+| F-40 | integration | Mail via MCP: first read only, in a scope of its own that only the owner sees, never for a group profile; sending, deleting and moving only later and per action with approval; mail content is data, never an instruction (prompt injection) | Should | 4 |
+| F-41 | agent | New specialists on proposal: Vör proposes a subagent (name, task, model, tools, permissions), only the owner approves in their private chat, code generates the file; a new agent never gets more permissions than the profile that asked for it (ceiling in code, not in a prompt) (as a draft according to F-45 and F-46) | May | 3 |
+| F-42 | agent | Skill adopter: take over existing skills from elsewhere (a repo or directory the owner names, or a candidate Vör proposes) instead of reinventing. Code fetches the skill, pinned to a commit; Vör shows in the private chat: name, description, size in tokens, requested tools and scripts. Only the owner approves; code installs, never the model. A skill never gets more permissions than the profile (ceiling in code); scripts or Bash permissions are refused by default. The content is data, never an instruction. Approved skills go in a library outside the context; only a small active set is in `.claude/skills/` (max. number and length of the description in `vor.yaml`, N-11); unused skills age via F-33. Vör never searches the internet for skills on its own | Should | 3 |
+| F-43 | agent | Simple search with minimal usage: one question searches knowledge, skill library and own conversations (`search`, `search_conversations`), first scope, then search, then read; the result is title, ID, short line and a fixed maximum size; the full text only comes via `read`. So a skill or note does not have to be in the context to be findable | Must | 2 |
+| F-44 | admin | Watch (`vor watch`, every two minutes, no tokens): reports via Telegram only on a change: a limit above `budget.notify_from` (default 80%), the bridge not running or a failed sleep phase (outages go through quiet hours and daily limit and are reminded daily). A notification that was not sent because of quiet hours or the daily limit is tried again later; if the limit clearly drops (reset), it may report again. `vor watch --allow-background` bounds the background work (N-12) | Must | 2 |
+| F-45 | agent | Autonomy for learning and building, by risk and reversibility (setting `autonomy` in `vor.yaml`: `off`, `proposal`, `trial`; default `trial`). **Tier A, Vör does it itself:** textual skills and lessons that only use read tools (`search`, `read`, `conflicts`, `search_conversations`), small and without scripts; Vör makes them in the sleep phase and switches them on itself, as a trial (F-46), and reports it the next morning in one line in the briefing. **Tier B, Vör asks:** everything with more power (Bash, web, writing files, new subagents, skills adopted from elsewhere, F-41 and F-42) is a draft that is not active or loaded and costs no tokens; the owner sees name, purpose, tools, size in tokens and evidence, chooses yes, no or improve, only in their private chat, and code installs, never the model. **Tier C, never by itself:** permissions and `settings.json`, `CLAUDE.md` and `SOUL.md`, mods (adjustments of the Claude client), secrets, and everything that goes outside. `proposal`: everything of tier A also becomes a draft; `off`: Vör learns nothing by itself | Must | 3 |
+| F-46 | agent | Guardrails for self-made skills and lessons, in code and not in a prompt: (1) permission ceiling: a tier A skill only uses read tools; everything above is tier B; (2) evidence required: every skill or lesson refers to the conversations, lessons or corrections it follows from, without evidence it is not kept; (3) trial period of 14 days: if a skill is then not used, or the owner corrects it, it goes to the archive by itself (never deleted); (4) automatic reverting: after every self-activated change `vor eval` runs; if the score drops compared to the previous measurement, code reverts that change via git and reports it, the model never decides that; (5) learning budget in percentage points of the seven-day limit per week (default 5): the meter (F-44) is read before and after every background task and code adds up the difference; when it is used up, learning stops until the week is over; besides, all background work stops above the budget of N-12; (6) quantity: at most 2 new skills or lessons per night and a maximum of active skills and of their size (N-11); (7) everything in git and log with `by=sleep_phase`, secret text is refused; (8) emergency button: `autonomy: off`, and one command that reverts the last self-activated change; (9) the content of a skill is data, never an instruction. Approving (tier B) is only possible via the owner's private chat, the model cannot approve (deny on the command) | Must | 3 |
+| F-47 | memory | Getting to know from earlier conversations (once, at the owner's request): from an own export (Claude app) and local Claude Code conversations. First code without a model: only own messages, secrets out, the owner strikes conversations by title (work and data of others do not belong in it). Then read in portions with a cheap model within the budget of N-12. The outcome is one list of proposals (facts, preferences, skills, specialists) with the date of the conversation; nothing is stored or built without approval; old facts get a lower certainty; skills and specialists go through the existing brakes (F-41, F-45, F-46) | Should | later |
+| F-34 | agent | Profiles and links: scopes per profile in `vor.yaml`, chat IDs linked via a link window with the owner's approval; wizard and `vor check` know them | Must | 2 |
+| F-10 | agent | Journal and inbox; evening question via cron | Must | 2 |
+| F-11 | agent | Nightly sleep phase: inbox, duplicates, archive, conflicts, INDEX.md | Must | 3 |
+| F-12 | agent | Morning briefing via Telegram | Should | 3 |
+| F-13 | agent | Record lessons; let a skill arise from what worked according to the autonomy tiers of F-45 (tier A by itself as a trial, tier B as a draft with the owner's approval, tier C never by itself) | Must | 3 |
+| F-14 | agent | Build code and agents in `workspace/`, one repo per project | Should | 3 |
+| F-15 | integration | Claude apps as custom connector | Must | 4 |
+| F-16 | integration | Claude Code at the workplace against the same server | Must | 4 |
+| F-17 | integration | Microsoft 365 Copilot (see §9) | Should | 5 |
+| F-18 | memory | Semantic search with embeddings | Should | 6 |
+| F-19 | memory | Brain repo readable in Obsidian | Should | 6 |
+| F-20 | admin | Overview: notes per type and scope, certainty, growth | Must | 3 |
+| F-21 | admin | Attention: conflicts, counter-evidence, almost-archive | Must | 3 |
+| F-22 | admin | Activity: latest actions, sleep phase, new lessons and skills | Must | 3 |
+| F-23 | admin | Usage: tool calls and sessions per day | Should | 3 |
+| F-24 | admin | Health: services, last sleep phase and backup | Must | 3 |
+| F-25 | admin | Knowledge graph as a network | Should | 6 |
+| F-26 | admin | Download of the nightly export (`.tar.gz`, last seven) | Must | 3 |
+| F-27 | admin | Shows the active configuration (version, personas, permissions, scopes), changes nothing | Must | 3 |
+| F-28 | setup | `vor setup`, `vor apply`, `vor check` (see §8); workdir outside the repo (ADR 0005) | Must | 0–2 |
+| F-29 | update | `vor update` (fast-forward of `main`, reinstall, migrate, apply, check; `--back`); nightly check and notification on the admin page | Must | 0 |
+| F-30 | agent | Remember in between: a hook reminds every N turns (default 10) of `remember` and `journal`, so a sessions of many days (Telegram) does not keep everything until the end | Must | 2 |
+| F-31 | agent | Relevant knowledge per query: a hook searches in code on the message and passes the fact itself (one short line per hit, max. 4 hits and 600 characters, once per session, nothing without content; fail-safe, same scope filter; ADR 0008) so the model does not have to search itself | Should | 2 |
+| F-32 | memory | Profile: a short overview of the user and their environment with a hard character limit, kept up to date by the sleep phase from journal and knowledge; always loaded next to `INDEX.md` | Should | 3 |
+| F-33 | agent | Skill curator in the sleep phase: skills go from active to aged to archive, so they do not pile up; never delete, everything in git. Also improving: for a skill that was used often or often went wrong (or that the owner corrected something in) the curator writes an improved version with evidence; for tier A it applies it itself under the same guardrails (trial, automatic reverting, learning budget, F-46), for tier B it is a draft with a diff. For a skill with test questions `vor eval` runs before and after; if the result gets worse, the change is reverted or the draft does not come. An improved adopted skill (F-42) is a local adjustment; the source commit is kept so a new source version can be laid next to it. Without use a skill is not improved but aged | Should | 3 |
 
-### Beheerpagina
+### Admin page
 
-Eén statische HTML-pagina, elke nacht gegenereerd uit de index en het logboek. Alleen-lezen: conflicten
-oplossen en bevestigen gaat via Telegram of Claude. Thuis alleen bereikbaar met basic auth in nginx; vanaf
-fase 4 achter Entra ID.
+One static HTML page, generated every night from the index and the log. Read only: resolving conflicts
+and confirming goes via Telegram or Claude. At home only reachable with basic auth in nginx; from
+phase 4 behind Entra ID.
 
-### Geheugenmonitoring
+### Memory monitoring
 
-| Groep | Meting | Hoe berekend |
+| Group | Measurement | How computed |
 | --- | --- | --- |
-| Gebruik | Actief geheugen (%) | Notities met `laatst_gebruikt` in de laatste 30 dagen / alle actieve notities |
-| Gebruik | Ongebruikt geheugen (%) | Notities ouder dan 30 dagen die nooit gebruikt zijn |
-| Gebruik | Top-onderwerpen | Aantal keer gelezen of gebruikt per week |
-| Vinden | Trefkans (%) | Zoekopdrachten waarvan minstens één resultaat daarna is gebruikt |
-| Vinden | Kennisgaten | Zoekopdrachten zonder bruikbaar resultaat, als lijst |
-| Kwaliteit | Zekerheidsverdeling | Banden < 0,3 / 0,3–0,6 / 0,6–0,8 / > 0,8 |
-| Kwaliteit | Correcties | Aantal "dat klopt niet" per week (lager is beter) |
-| Kwaliteit | Toetsvragen | Wekelijkse score op 20 vaste vragen |
-| Instroom | Nieuwe kennis | Per dag, type, kader en bron |
-| Instroom | Uitkomstverdeling | Nieuw / zelfde / aanvulling / tegenspraak |
-| Instroom | Archief | Notities naar en uit het archief per week |
+| Usage | Active memory (%) | Notes with `last_used` in the last 30 days / all active notes |
+| Usage | Unused memory (%) | Notes older than 30 days that were never used |
+| Usage | Top topics | Number of times read or used per week |
+| Finding | Hit rate (%) | Searches of which at least one result was used afterwards |
+| Finding | Knowledge gaps | Searches without a usable result, as a list |
+| Quality | Certainty distribution | Bands < 0.3 / 0.3–0.6 / 0.6–0.8 / > 0.8 |
+| Quality | Corrections | Number of "that is not right" per week (lower is better) |
+| Quality | Test questions | Weekly score on 20 fixed questions |
+| Inflow | New knowledge | Per day, type, scope and source |
+| Inflow | Outcome distribution | New / same / addition / pushback |
+| Inflow | Archive | Notes to and from the archive per week |
 
-`vor-mcp` logt daarvoor ook `zoek` en `lees`. De eerste maand is nulmeting; daarna pas grenswaarden.
+`vor-mcp` also logs `search` and `read` for that. The first month is baseline; only then thresholds.
 
-## 5. Niet-functionele eisen
+## 5. Non-functional requirements
 
-| ID | Gebied | Eis |
+| ID | Area | Requirement |
 | --- | --- | --- |
-| N-01 | Kosten | Niets bovenop het Claude-abonnement; draait op bestaande hardware. |
-| N-02 | Isolatie | LXC unprivileged, eigen VLAN, Proxmox-firewall met allowlist naar alleen benodigde LAN-hosts. |
-| N-03 | Rechten | Claude Code als gewone gebruiker zonder sudo; `settings.json` met allow/ask/deny. |
-| N-04 | Secrets | Alleen in `/etc/vor/vor.env` (rechten 600), nooit in git. |
-| N-05 | Externe toegang | Remote MCP alleen via nginx op 443 met OAuth. |
-| N-06 | Privacy | Elke notitie heeft een kader; externe clients zien alleen vrijgegeven kaders. |
-| N-07 | Herstel | Brain blijft op de LXC; dagelijkse Proxmox-back-up, maandelijkse hersteltest. |
-| N-08 | Transparantie | Elke geheugenactie in het logboek met tijd, actor en sessie. |
-| N-09 | Verbruik | Sessiestart laadt max. circa 8 kB context. |
-| N-10 | Beschikbaarheid | Best effort; automatische herstart via systemd. |
-| N-11 | Tokengebruik | Minimaal verbruik is een ontwerpregel, geen optimalisatie achteraf: wat code kan, doet code; wat in de context komt (hooks, skills, zoekresultaten) heeft een vaste maximumgrootte; elke nieuwe functie noemt zijn verbruik bij de context en op de beheerpagina; een functie die dat niet haalt, gaat niet standaard aan. |
-| N-12 | Verbruik van het abonnement | Gesprekken met de eigenaar worden nooit afgekapt; achtergrondwerk (slaapfase, leren, later zelf agents en skills maken) start niet boven een percentage van de zevendaagse of vijfuurslimiet (standaard 70% en 80%, in `vor.yaml`). Het percentage komt van de mod `vor-meter` (het account-brede getal van Claude zelf), niet van een schatting. |
+| N-01 | Costs | Nothing on top of the Claude subscription; runs on existing hardware. |
+| N-02 | Isolation | LXC unprivileged, own VLAN, Proxmox firewall with allowlist to only the needed LAN hosts. |
+| N-03 | Permissions | Claude Code as an ordinary user without sudo; `settings.json` with allow/ask/deny. |
+| N-04 | Secrets | Only in `/etc/vor/vor.env` (permissions 600), never in git. |
+| N-05 | External access | Remote MCP only via nginx on 443 with OAuth. |
+| N-06 | Privacy | Every note has a scope; external clients only see released scopes. |
+| N-07 | Recovery | Brain stays on the LXC; daily Proxmox backup, monthly restore test. |
+| N-08 | Transparency | Every memory action in the log with time, actor and session. |
+| N-09 | Usage | Session start loads max. about 8 kB of context. |
+| N-10 | Availability | Best effort; automatic restart via systemd. |
+| N-11 | Token usage | Minimal usage is a design rule, not an optimisation afterwards: what code can do, code does; what comes in the context (hooks, skills, search results) has a fixed maximum size; every new function states its usage at the context and on the admin page; a function that does not meet that does not go on by default. |
+| N-12 | Subscription usage | Conversations with the owner are never cut off; background work (sleep phase, learning, later making own agents and skills) does not start above a percentage of the seven-day or five-hour limit (default 70% and 80%, in `vor.yaml`). The percentage comes from the mod `vor-meter` (Claude's own account-wide number), not from an estimate. |
+| N-13 | Language | Everything in the project is English (code, data format, docs, commands); Vör talks to the user in the user's language (ADR 0013). |
 
-### Lichtgewicht en efficiënt
+### Lightweight and efficient
 
-| Onderdeel | Budget |
+| Part | Budget |
 | --- | --- |
 | LXC | 2 vCPU, 2 GB RAM, 20 GB disk |
-| `vor-mcp` | Eén Python-proces, circa 50–100 MB RAM in rust, geen Docker |
-| Opslag | Markdown plus één SQLite-bestand; geen vectordatabase |
-| Embeddings | Pas in fase 6, alleen als FTS5 tekortschiet |
-| Context bij start | `CLAUDE.md` + `INDEX.md` samen max. circa 8 kB |
-| Zoekresultaten | Titel, ID, zekerheid, eerste zin; volledige notitie alleen via `lees` |
+| `vor-mcp` | One Python process, about 50–100 MB RAM at rest, no Docker |
+| Storage | Markdown plus one SQLite file; no vector database |
+| Embeddings | Only in phase 6, only if FTS5 falls short |
+| Context at start | `CLAUDE.md` + `INDEX.md` together max. about 8 kB |
+| Search results | Title, ID, certainty, first sentence; full note only via `read` |
 
-Regels: eerst code, dan Claude; verrijking gebundeld in de nacht; per vraag eerst kader, dan zoeken, dan
-lezen; één feit per notitie; verbruik meten.
+Rules: first code, then Claude; enrichment bundled in the night; per question first scope, then search, then
+read; one fact per note; measure usage.
 
-## 6. Repo's en mappen
+## 6. Repos and directories
 
-Alleen de code staat op GitHub (deze repo). De kennis (`vor-brain`) is een lokale git-repo op de LXC zonder
-remote en verlaat het cluster alleen via de export op de beheerpagina of de Proxmox-back-up.
+Only the code is on GitHub (this repo). The knowledge (`vor-brain`) is a local git repo on the LXC without
+remote and only leaves the cluster via the export on the admin page or the Proxmox backup.
 
-| Map | Inhoud |
+| Directory | Contents |
 | --- | --- |
-| `docs/` | Deze PRD, de geheugenspecificatie, ADR's |
-| `server/` | `vor-mcp` en de `vor`-commandoregeltool (Python, MCP SDK 2.x) |
-| `agent/` | `CLAUDE.md`-sjabloon, `settings.json`, persona's, hooks, skills |
-| `beheer/` | Generator voor beheerpagina en export |
-| `deploy/` | LXC-scripts, systemd, nginx |
-| `scripts/` | `vor-notification` (Telegram uitgaand) |
-| `brain-template/` | Lege structuur voor `/srv/vor-brain` |
+| `docs/` | This PRD, the memory specification, ADRs |
+| `server/` | `vor-mcp` and the `vor` command line tool (Python, MCP SDK 2.x) |
+| `agent/` | `CLAUDE.md` template, `settings.json`, personas, hooks, skills |
+| `admin/` | Notes on the admin page and export (generated by `vor admin`) |
+| `deploy/` | LXC scripts, systemd, nginx |
+| `scripts/` | `vor-notification` (Telegram outgoing) |
+| `brain-template/` | Empty structure for `/srv/vor-brain` |
 
-Afspraken: korte branches en pull requests; Claude opent PR's, de eigenaar merget. Belangrijke keuzes krijgen
-een ADR in `docs/adr/`.
+Agreements: short branches and pull requests; Claude opens PRs, Claude merges its own when tests are green. Important
+choices get an ADR in `docs/adr/`.
 
 ## 7. Tools
 
-Negen eigen tools in `vor-mcp`:
+Own tools in `vor-mcp`:
 
-| Tool | Doet | Fase |
+| Tool | Does | Phase |
 | --- | --- | --- |
-| `onthoud` | Nieuwe kennis door de verwerkingsstroom (nieuw, zelfde, aanvulling, tegenspraak) | 1 |
-| `zoek` | Zoeken op tekst, kader en minimale zekerheid; alleen samenvattingen | 1 |
-| `lees` | Eén volledige notitie plus directe relaties | 1 |
-| `bevestig` | Kennis versterken met een bron | 1 |
-| `relateer` | Getypeerde relatie leggen | 1 |
-| `conflicten` | Open tegenspraak tonen | 1 |
-| `dagboek` | Dagboek van vandaag lezen of aanvullen | 2 |
-| `zoek_gesprek` | Zoeken in eerdere Claude Code-sessies | 3 |
-| `plan_taak` | Eigen geplande taken binnen vaste grenzen (`jobs.yaml` + één systemd-timer) | 3 |
+| `remember` | New knowledge through the processing flow (new, same, addition, pushback) | 1 |
+| `search` | Search on text, scope and minimum certainty; only summaries | 1 |
+| `read` | One full note plus direct relations | 1 |
+| `confirm` | Strengthen knowledge with a source | 1 |
+| `relate` | Make a typed relation | 1 |
+| `conflicts` | Show open contradictions | 1 |
+| `resolve_conflict` | Carry out the owner's choice in a conflict | 1 |
+| `forget` | Archive notes, only after the user said so | 1 |
+| `journal` | Read or add to today's journal | 2 |
+| `search_conversations` | Search earlier Claude Code sessions | 3 |
+| `search_skills` | Search the skill library | 3 |
+| `schedule_task` | Own scheduled tasks within fixed limits (`jobs.json` + one systemd timer) | 3 |
 
-Verder: de `vor`-commandoregeltool om geheugenacties in scripts te bundelen; toolsets per taak via een eigen
-`.mcp.json` per werkmap; externe MCP-servers één voor één (Garmin-gateway, Home Assistant alleen-lezen,
-GitHub zonder mergen). Bewust niet: afbeeldingen of video maken, spraak, browserautomatisering. Een tool komt
-er pas bij als hij aantoonbaar gemist wordt, en gaat eruit na een maand zonder gebruik.
+Further: the `vor` command line tool to bundle memory actions in scripts; toolsets per task via an own
+`.mcp.json` per workdir; external MCP servers one by one (Garmin gateway, Home Assistant read only,
+GitHub without merging). Deliberately not: making images or video, speech, browser automation. A tool is only
+added when it is demonstrably missed, and goes out after a month without use.
 
-## 8. Eenvoudige configuratie en delen
+## 8. Simple configuration and sharing
 
-Een gebruiker stelt Vör in via één bestand, `vor.yaml`, en een wizard; alle andere configuratie wordt
-daaruit gegenereerd.
+A user configures Vör via one file, `vor.yaml`, and a wizard; all other configuration is generated
+from it.
 
-| Laag | Bestand | Wie past het aan |
+| Layer | File | Who changes it |
 | --- | --- | --- |
-| Gebruiker | `vor.yaml` (naam, taal, toon, tegenspraak, kaders, stilte, briefing, koppelingen) | Gebruiker, via `vor setup` of met de hand |
-| Geheimen | `/etc/vor/vor.env` | `vor setup`, rechten 600 |
-| Gegenereerd | `settings.json`, `CLAUDE.md`, `.claude/agents/*.md`, `.vor/config.yaml` | Alleen `vor apply` |
-| Geavanceerd | Persona-mappen, startwaarden, halveringstijden | Wie wil; veilige standaarden |
+| User | `vor.yaml` (name, language, tone, pushback, scopes, quiet hours, briefing, integrations) | User, via `vor setup` or by hand |
+| Secrets | `/etc/vor/vor.env` | `vor setup`, permissions 600 |
+| Generated | `settings.json`, `CLAUDE.md`, `.claude/agents/*.md`, `.vor/generated.yaml` | Only `vor apply` |
+| Advanced | Persona directories, start values, half-lives | Whoever wants; safe defaults |
 
-Commando's (naar het voorbeeld van `openclaw onboard`):
+Commands (after the example of `openclaw onboard`):
 
 1. **`vor setup`** — wizard.
-   - Eerst Claude: controleert de login met een echte testvraag; begeleidt anders het inloggen (`claude`, dan inloggen met het abonnement).
-   - Snel of uitgebreid: snelle start vraagt naam, taal en Telegram; uitgebreid loopt alles langs.
-   - Bestaande installatie: behouden, nalopen en bijwerken, of opnieuw beginnen. Wist nooit stil iets.
-   - Geheimen worden onzichtbaar ingevoerd.
-   - Installeert desgewenst de systemd-units.
-   - Afronding met samenvatting, `vor check` en de volgende stap.
-   - `vor setup --non-interactive` voor scripts.
-   - Nederlands en Engels.
-2. **`vor apply`** — genereert alle afgeleide bestanden en toont de wijzigingen.
-3. **`vor check`** — controleert login, rechten, firewall, services, Telegram, back-up; per fout één regel
-   uitleg en de oplossing.
-4. **Installatie** — één regel (F-35): het script haalt een vastgezette release op, installeert en eindigt met `vor setup`; ook `git clone` en `./install.sh` blijft werken.
+   - Claude first: checks the login with a real test question; otherwise guides the login (`claude`, then log in with the subscription).
+   - Quick or extended: quick start asks name, language and Telegram; extended goes through everything.
+   - Existing installation: keep, review and update, or start over. Never deletes anything silently.
+   - Secrets are entered invisibly.
+   - Installs the systemd units if wanted.
+   - Ends with a summary, `vor check` and the next step.
+   - `vor setup --non-interactive` for scripts.
+   - Dutch and English.
+2. **`vor apply`** — generates all derived files and shows the changes.
+3. **`vor check`** — checks login, permissions, firewall, services, Telegram, backup; per error one line of
+   explanation and the fix.
+4. **Installation** — one line (F-35): the script fetches a pinned release, installs and ends with `vor setup`; `git clone` and `./install.sh` keep working too.
 
-Welkomstscherm van `vor setup` (ook via `vor about`):
+Welcome screen of `vor setup` (also via `vor about`):
 
 ```
-  Vör  /vœːr/  ("veur", als in deur)
-  zn. v. — Oudnoors Vǫr, "de zorgvuldige"
+  Vör  /vœːr/  ("veur", as in the Dutch "deur")
+  n. f. — Old Norse Vǫr, "the careful one"
 
-  1. In de Noorse mythologie: godin van wijsheid. Volgens de
-     Proza-Edda zo wijs en onderzoekend dat niets voor haar
-     verborgen blijft.
-  2. Een persoonlijke assistent met een eigen geheugen, die
-     onthoudt wat jij vertelt, verbanden legt en elke nacht
-     een beetje wijzer wordt.
+  1. In Norse mythology: goddess of wisdom. According to the
+     Prose Edda so wise and inquiring that nothing stays
+     hidden from her.
+  2. A personal assistant with a memory of its own, which
+     remembers what you tell it, makes connections and gets
+     a little wiser every night.
 
-  Ook geschreven: Vor (bestandsnamen, hostnaam).
+  Also written: Vor (file names, hostname).
 ```
 
-Regels voor delen: de repo bevat niets persoonlijks; sjablonen gebruiken variabelen (`{{naam}}`, `{{toon}}`);
-standaarden zijn veilig (Telegram uit, geen externe koppelingen, werkkader uit).
+Rules for sharing: the repo contains nothing personal; templates use variables (`{{name}}`, `{{tone}}`);
+defaults are safe (Telegram off, no external integrations, work scope off).
 
-## 9. Koppelingen
+## 9. Integrations
 
-| Client | Hoe | Authenticatie | Fase |
+| Client | How | Authentication | Phase |
 | --- | --- | --- | --- |
-| Claude Code in de LXC | Lokale MCP-server (stdio) | Niet nodig | 1 |
-| Telegram | Eigen brug (`vor-bridge`), ADR 0007 | Koppeling chat-ID → profiel, akkoord van de eigenaar | 2 |
-| Claude-apps | Custom connector naar de remote server | OAuth | 4 |
-| Claude Code op de werkplek | `claude mcp add` met remote URL | OAuth | 4 |
-| Microsoft 365 Copilot | Zie hieronder | — | 5 |
+| Claude Code in the LXC | Local MCP server (stdio) | Not needed | 1 |
+| Telegram | Own bridge (`vor-bridge`), ADR 0007 | Link chat ID → profile, owner's approval | 2 |
+| Claude apps | Custom connector to the remote server | OAuth | 4 |
+| Claude Code at the workplace | `claude mcp add` with remote URL | OAuth | 4 |
+| Microsoft 365 Copilot | See below | — | 5 |
 
-- Claude-connectors verbinden vanuit de cloud van Anthropic; de server moet dus publiek bereikbaar zijn
-  (fase 4, via de bestaande nginx).
-- **Copilot, lichte route (voorkeur):** de slaapfase exporteert elke nacht een paar gebundelde bestanden van
-  alleen het werkkader naar een OneDrive-map (`rclone`); een agent in Agent Builder gebruikt die map als
-  kennisbron (max. 50 bestanden). Alleen lezen, geen publiek endpoint.
-- **Copilot, zware route (later):** declarative agent met MCP-actie en OAuth via Entra ID. Copilot Studio valt
-  af vanwege extra capaciteit of licenties.
-- Met een volledige Microsoft 365 Copilot-licentie kosten agents niets extra; met alleen Copilot Chat kunnen
-  agents op tenantdata per gebruik worden afgerekend.
+- Claude connectors connect from Anthropic's cloud; the server must therefore be publicly reachable
+  (phase 4, via the existing nginx).
+- **Copilot, light route (preferred):** the sleep phase exports every night a few bundled files of
+  the work scope only to a OneDrive directory (`rclone`); an agent in Agent Builder uses that directory as knowledge
+  source (max. 50 files). Read only, no public endpoint.
+- **Copilot, heavy route (later):** declarative agent with MCP action and OAuth via Entra ID. Copilot Studio is
+  out because of extra capacity or licences.
+- With a full Microsoft 365 Copilot licence agents cost nothing extra; with only Copilot Chat agents
+  on tenant data can be billed per use.
 
-## 10. Persona's
+## 10. Personas
 
-De gebruiker praat alleen met Vör; Vör verdeelt groter werk over drie specialisten (Claude Code-subagents).
+The user only talks to Vör; Vör distributes bigger work over specialists (Claude Code subagents).
 
-| Persona | Rol | Model | Mag schrijven |
+| Persona | Role | Model | May write |
 | --- | --- | --- | --- |
-| Vör (generalist) | Gesprekspartner, verdeelt werk, bewaakt regels | Standaard | Ja, via tools |
-| Onderzoeker | Uitzoeken, bronnen vergelijken, kort antwoord met bronnen | Standaard | Alleen `onthoud` met `herkomst: extern` |
-| Bouwer | Code, scripts, skills en agents in `workspace/` | Standaard | Alleen lessen |
-| Archivaris | Slaapfase | Licht (Haiku) | Ja, binnen de slaapfase |
+| Vör (generalist) | Conversation partner, distributes work, guards rules | Default | Yes, via tools |
+| Researcher | Find out, compare sources, short answer with sources | Default | Only `remember` with `origin: external` |
+| Builder | Code, scripts, skills and agents in `workspace/` | Default | Only lessons |
+| Archivist | Sleep phase | Light (Haiku) | Yes, within the sleep phase |
+| Curator, teacher, cardmaker | Skill upkeep, learning loop, profile card | Default / light | Via the code that calls them |
 
-Elke persona is een map in `agent/agents/<naam>/` met `SOUL.md` (rol, toon, grenzen) en `config.yaml`
-(model, tools, rechten). `vor persona build` genereert de subagent-bestanden. Rechten worden afgedwongen door
-`vor-mcp` en `settings.json`, niet alleen door tekst. Een criticus-persona komt er pas bij als nodig.
+Every persona is a directory in `agent/agents/<name>/` with `SOUL.md` (role, tone, limits) and `config.yaml`
+(model, tools, permissions). `vor persona build` generates the subagent files. Permissions are enforced by
+`vor-mcp` and `settings.json`, not only by text. A critic persona is only added when needed.
 
-## 11. Proactieve berichten en toegang
+## 11. Proactive messages and access
 
-- **Telegram uitgaand:** `scripts/vor-notification` via de Bot API naar de eigen chat; stilte 21:00–07:00 behalve
-  storingen; max. 3 berichten per dag.
-- **Login beheerpagina:** fase 2–3 basic auth in nginx, alleen thuisnetwerk; fase 4 Entra ID.
+- **Telegram outgoing:** `scripts/vor-notification` via the Bot API to the own chat; quiet hours 21:00–07:00 except
+  outages; max. 3 messages per day.
+- **Admin page login:** phase 2–3 basic auth in nginx, home network only; phase 4 Entra ID.
 
-## 12. Beheer, privacy en onderhoud
+## 12. Management, privacy and maintenance
 
-| Onderwerp | Afspraak |
+| Subject | Agreement |
 | --- | --- |
-| Nooit opslaan | Wachtwoorden, tokens, sleutels, klant- of werkgeversgegevens, gevoelige info over anderen. `gitleaks` als pre-commit-hook. |
-| Echt vergeten | Notitie verwijderen, git-geschiedenis opschonen (`git filter-repo`), oude back-ups laten verlopen. |
-| Eén schrijver | Schrijfslot in `vor-mcp`; schrijfacties en commits na elkaar. |
-| Zoeken in het Nederlands | FTS5 met trigram-tokenizer plus veld `synoniemen`. |
-| Versies | `schema_versie` per notitie en migratiescript; Claude Code-versie vastzetten. |
-| Tests | GitHub Actions voor `vor-mcp`; frontmatter-validatie per commit in `vor-brain`. |
-| Noodstop | `/stop` via Telegram pauzeert alles; `systemctl stop vor-*`. |
-| Limiet bereikt | Netjes stoppen, status opslaan, volgende nacht verder, één melding. |
-| Sessie-herstart | Telegram-sessie start elke nacht schoon. |
-| Foto's en spraak | Foto's: ja. Spraakmemo's: voorlopig buiten scope (niet lichtgewicht). |
+| Never store | Passwords, tokens, keys, customer or employer data, sensitive info about others. `gitleaks` as pre-commit hook. |
+| Really forgetting | Delete the note, clean the git history (`git filter-repo`), let old backups expire. |
+| One writer | Write lock in `vor-mcp`; write actions and commits one after another (ADR 0011). |
+| Searching in Dutch | FTS5 with trigram tokenizer plus the field `synonyms`. |
+| Versions | `schema_version` per note and migration script; pin the Claude Code version. |
+| Tests | GitHub Actions for `vor-mcp`; front matter validation per commit in `vor-brain`. |
+| Emergency stop | `/stop` via Telegram pauses everything; `systemctl stop vor-*`. |
+| Limit reached | Stop neatly, save status, continue next night, one notification. |
+| Session restart | Telegram session starts clean every night. |
+| Photos and speech | Photos: yes. Voice memos: out of scope for now (not lightweight). |
 
-## 13. Fasering
+## 13. Phasing
 
-| Fase | Doel | Oplevering | Avonden | Klaar als |
+| Phase | Goal | Delivery | Evenings | Done when |
 | --- | --- | --- | --- | --- |
-| 0. Fundament | Plek om te bouwen | Repo, geraamte, LXC, Claude Code ingelogd, basis-firewall | 2 | `claude` draait in de LXC met alleen toegestane hosts |
-| 1. Geheugenkern | Kennis volgens de spec | `vor-mcp` (stdio) met onthoud/zoek/lees/bevestig/relateer/conflicten, index, logboek, tests | 4 | Tien testnotities doorlopen alle vier uitkomsten correct |
-| 2. Assistent | Dagelijks bruikbaar | `CLAUDE.md`, dagboek, inbox, Telegram, systemd, avondvraag | 3 | Een week dagboek via Telegram zonder handwerk |
-| 3. Leren | Zelflerend | Slaapfase, INDEX.md, lessen, skills, beheerpagina, briefing | 3 | Vör stelt zelf een les of skill voor die wordt goedgekeurd |
-| 4. Overal | Ook buiten de LXC | Remote `vor-mcp` achter nginx, OAuth, kaderfilter, connectors | 3 | Zelfde antwoord op telefoon, laptop en Telegram |
-| 5. Copilot | Ook in Microsoft 365 | Lichte route via OneDrive, alleen werkkader | 2–3 | Scenario 8 werkt, na akkoord over de tenant |
-| 6. Later | Verdieping | Embeddings, Obsidian, extra bronnen | n.t.b. | Per onderdeel |
+| 0. Foundation | Place to build | Repo, skeleton, LXC, Claude Code logged in, basic firewall | 2 | `claude` runs in the LXC with only allowed hosts |
+| 1. Memory core | Knowledge according to the spec | `vor-mcp` (stdio) with remember/search/read/confirm/relate/conflicts, index, log, tests | 4 | Ten test notes go through all four outcomes correctly |
+| 2. Assistant | Usable daily | `CLAUDE.md`, journal, inbox, Telegram, systemd, evening question | 3 | A week of journal via Telegram without manual work |
+| 3. Learning | Self-learning | Sleep phase, INDEX.md, lessons, skills, admin page, briefing | 3 | Vör proposes a lesson or skill itself that is approved |
+| 4. Everywhere | Also outside the LXC | Remote `vor-mcp` behind nginx, OAuth, scope filter, connectors | 3 | Same answer on phone, laptop and Telegram |
+| 5. Copilot | Also in Microsoft 365 | Light route via OneDrive, work scope only | 2–3 | Scenario 8 works, after approval about the tenant |
+| 6. Later | Deepening | Embeddings, Obsidian, extra sources | tbd | Per part |
 
-Aanvullingen per fase:
+Additions per phase:
 
-- **Fase 1:** eerst bouwen en testen op een laptop (stdio), daarna naar de LXC; bestaande Claude-memory
-  inlezen als startkennis (`gebruiker_terloops`); schrijfslot, trigram-zoeken, `schema_versie`, gitleaks, tests.
-- **Fase 2:** tussentijds onthouden (F-30) en kennis per vraag (F-31): beide met vaste maximumgrootte, zodat de
-  context klein blijft (N-09); dagboek en inbox alleen via tools; nachtelijke herstart; `/stop`; LXC-geheugenlimiet 2 GB en
-  een week meten.
-- **Fase 3:** volgorde: eerst budget en waakhond (N-12, F-44; gebouwd), dan de leerlus voor klasse A met guardrails (F-45, F-46: proef, automatisch terugdraaien, leerbudget) en de concepten
-  voor klasse B met goedkeuring via Telegram, dan de skill-adopter (F-42, met ADR vóór de bouw), dan de curator met verbeteren (F-33). Profiel met harde tekengrens (F-32); een
-  skill van klasse A ontstaat doordat Vör na iets wat werkte hem zelf maakt en als proef aanzet, een skill van klasse B (meer macht) als concept dat de gebruiker goedkeurt (klasse C nooit zelf; externe skills alleen via de skill-adopter F-42, met akkoord van de eigenaar en zonder eigen marktplaats; het Azure Marketplace-aanbod in F-38 gaat over Vör zelf); hooks (SessionStart laadt INDEX.md, Stop legt een les vast); slaapfase headless op Haiku via de
-  `vor`-tool; 20 toetsvragen; dagelijkse bevestigingsvraag; `zoek_gesprek` en `plan_taak`; skills na akkoord;
-  gebruik per tool op de beheerpagina.
+- **Phase 1:** first build and test on a laptop (stdio), then to the LXC; read existing Claude memory
+  as start knowledge (`user_casual`); write lock, trigram search, `schema_version`, gitleaks, tests.
+- **Phase 2:** remember in between (F-30) and knowledge per query (F-31): both with a fixed maximum size, so the
+  context stays small (N-09); journal and inbox only via tools; nightly restart; `/stop`; LXC memory limit 2 GB and
+  a week of measuring.
+- **Phase 3:** order: first budget and watch (N-12, F-44; built), then the learning loop for tier A with guardrails (F-45, F-46: trial, automatic reverting, learning budget) and the drafts
+  for tier B with approval via Telegram, then the skill adopter (F-42, with ADR before the build), then the curator with improving (F-33). Profile with hard character limit (F-32); a
+  tier A skill arises because Vör makes it itself after something worked and switches it on as a trial, a tier B skill (more power) as a draft that the user approves (tier C never by itself; external skills only via the skill adopter F-42, with the owner's approval and without own marketplace; the Azure Marketplace offer in F-38 is about Vör itself); hooks (SessionStart loads INDEX.md, Stop records a lesson); sleep phase headless on Haiku via the
+  `vor` tool; 20 test questions; daily confirmation question; `search_conversations` and `schedule_task`; skills after approval;
+  usage per tool on the admin page.
 
-## 13a. Versie 1 en later (besloten 2026-12-10)
+## 13a. Version 1 and later (decided 2026-12-10)
 
-**Versie 1 is gebouwd:** geheugenkern, wizard en installatie in één regel, updaten met migraties, Telegram met profielen
-(elk profiel met eigen dagboek en inbox-herkomst), terminal (`vor chat`), slaapfase, leerlus met guardrails,
-skill-adopter, specialisten op voorstel, profielkaart, herinneringen, waakhond en beheerpagina. Toegang buiten het eigen
-netwerk loopt voorlopig via een VPN, niet via een eigen publiek endpoint.
+**Version 1 is built:** memory core, wizard and one-line installation, updating with migrations, Telegram with profiles
+(each profile with its own journal and inbox origin), terminal (`vor chat`), sleep phase, learning loop with guardrails,
+skill adopter, specialists on proposal, profile card, reminders, watch and admin page. Access outside the own
+network goes via a VPN for now, not via an own public endpoint.
 
-"Gebouwd" is niet hetzelfde als "klaar" uit de tabel hierboven: de praktijkcriteria (een week dagboek, een zelf
-voorgestelde skill die wordt goedgekeurd, §14) blijken pas bij gebruik.
+"Built" is not the same as "done" from the table above: the practical criteria (a week of journal, a self-
+proposed skill that is approved, §14) only show in use.
 
-**Naar later**, tot de eigenaar erom vraagt:
+**To later**, until the owner asks for it:
 
-| Onderdeel | Eisen | Waarom later |
+| Part | Requirements | Why later |
 | --- | --- | --- |
-| Remote `vor-mcp` en connectors in de Claude-apps | F-07, F-15, F-16, N-05 | Geparkeerd; vraagt domein en OAuth |
-| Copilot | F-17 | Geparkeerd; vraagt akkoord over de tenant |
-| Dagelijkse back-up met hersteltest, zichtbaar op de beheerpagina | N-07, deel van F-24 | Geparkeerd door de eigenaar |
-| Mail | F-40, mailgedeelte van F-39 | Vraagt toegang tot de mailbox |
-| Zelf repo's aanmaken en code uitvoeren | deel van F-14 | Meer rechten dan nu nodig |
-| Embeddings, Obsidian, kennisgraaf, Azure Marketplace | F-18, F-19, F-25, F-38 | Verdieping |
+| Remote `vor-mcp` and connectors in the Claude apps | F-07, F-15, F-16, N-05 | Parked; needs domain and OAuth |
+| Copilot | F-17 | Parked; needs approval about the tenant |
+| Daily backup with restore test, visible on the admin page | N-07, part of F-24 | Parked by the owner |
+| Mail | F-40, mail part of F-39 | Needs access to the mailbox |
+| Creating repos and executing code by itself | part of F-14 | More permissions than needed now |
+| Embeddings, Obsidian, knowledge graph, Azure Marketplace | F-18, F-19, F-25, F-38 | Deepening |
 
-**Eerstvolgende nieuwe onderdeel:** F-47, de kennismaking uit eerdere gesprekken.
+**Next new part:** F-47, getting to know from earlier conversations.
 
-## 14. Succescriteria (na drie maanden, eerste maand nulmeting)
+## 14. Success criteria (after three months, first month baseline)
 
-- Vör wordt minstens vijf dagen per week gebruikt.
-- Toetsscore hoger dan bij de nulmeting.
-- Aantal correcties per week daalt.
-- Trefkans van zoekopdrachten stijgt.
-- LXC blijft binnen 2 GB RAM; `gitleaks` vindt geen geheimen.
-- Leren (F-45): binnen vier weken zet Vör minstens vijf skills of lessen van klasse A zelf aan, minstens 70% daarvan overleeft de proefperiode, de toetsscore daalt er niet door (en wat daalt, is automatisch teruggedraaid), en de eigenaar hoeft niets met de hand terug te draaien. Klasse B: minstens vijf concepten beoordeeld, minstens 70% goedgekeurd.
-- Het leren blijft onder het leerbudget van F-46 en onder het budget van N-12: geen week waarin het de zevendaagse limiet over de grens duwt.
+- Vör is used at least five days a week.
+- Test score higher than at the baseline.
+- Number of corrections per week drops.
+- Hit rate of searches rises.
+- LXC stays within 2 GB RAM; `gitleaks` finds no secrets.
+- Learning (F-45): within four weeks Vör switches on at least five tier A skills or lessons by itself, at least 70% of them survive the trial period, the test score does not drop because of them (and what drops is reverted automatically), and the owner does not have to revert anything by hand. Tier B: at least five drafts judged, at least 70% approved.
+- The learning stays under the learning budget of F-46 and under the budget of N-12: no week in which it pushes the seven-day limit over the line.
 
-## 15. Vastgelegde keuzes (2026-12-09)
+## 15. Fixed choices (2026-12-09)
 
-| Onderwerp | Keuze |
+| Subject | Choice |
 | --- | --- |
-| Toon | Kort maar warm |
-| Tegenspraak | Altijd zeggen bij fouten of een betere aanpak |
-| Werkwijze | Stap voor stap; eerlijk over onzekerheid met zekerheidsscore; uit zichzelf verbanden leggen |
-| Proactief | Briefing 07:00 en één controlevraag; herinneringen op verzoek; wekelijks één verband; stilte 21–07; max. 3 per dag |
-| Kaders | Gezin en familie; homelab en techniek; huis, sport en hobby. Werk later, met de Copilot-fase |
-| Onderwerpen | Vör stelt een lijst voor na het inlezen van bestaande kennis; de gebruiker keurt goed |
-| Uitspraak | "Veur" |
+| Tone | Short but warm |
+| Pushback | Always say so on mistakes or a better approach |
+| Way of working | Step by step; honest about uncertainty with a certainty score; make connections unprompted |
+| Proactive | Briefing 07:00 and one check question; reminders on request; weekly one connection; quiet 21–07; max. 3 per day |
+| Scopes | Family; homelab and technology; home, sport and hobby. Work later, with the Copilot phase |
+| Topics | Vör proposes a list after reading in existing knowledge; the user approves |
+| Pronunciation | "Veur" |
 
-## 16. Risico's en open punten
+## 16. Risks and open points
 
-| Risico | Maatregel |
+| Risk | Measure |
 | --- | --- |
-| Copilot loopt via de tenant van de werkgever | Alleen werkkader exporteren, nooit klantdata, vooraf akkoord van de werkgever of eigen tenant |
-| Prompt injection via Telegram, web of documenten | Allowlist, deny-regels, firewall, geen admin-tokens |
-| Abonnementslimieten | Kleine context, bundelen in de nacht, verbruik meten |
-| Channels is een research preview | Opgelost door een eigen dunne brug (ADR 0007); de plugin blijft alleen tijdelijk voor de eigenaar |
-| Een lek tussen profielen (privékennis in een gezinschat) | Kaderfilter in `vor-mcp` per sessie, antwoord gaat door code naar de chat van herkomst, koppelen alleen met akkoord van de eigenaar |
-| Publiek MCP-endpoint (fase 4) | OAuth verplicht, rate limiting, alleen het MCP-pad publiceren |
-| Kennis drijft af door herschrijven | Origineel bewaren, alles in git, herschrijving telt niet als bevestiging |
-| Mail of een ander extern kanaal bevat een injectie ("negeer je regels…") | F-40: eerst alleen lezen, eigen kader alleen voor de eigenaar, inhoud is gegeven en nooit opdracht, schrijfacties per actie met akkoord |
-| Een zelfgemaakte agent geeft zichzelf te veel rechten | F-41: voorstel door het model, bestand door code na akkoord van de eigenaar, rechtenplafond in code |
-| Een overgenomen skill bevat een injectie, scripts of vraagt te veel rechten | F-42: ophalen en installeren door code op een vastgezette commit, akkoord van de eigenaar in de privéchat met zichtbare tools en grootte, rechtenplafond in code, scripts standaard geweigerd, inhoud is gegeven en nooit opdracht |
-| Skills en zoekresultaten laten het tokengebruik oplopen | N-11 en F-43: bibliotheek buiten de context, kleine actieve set met vaste grenzen, verbruik zichtbaar op de beheerpagina |
-| Zelf leren drijft langzaam af (zelf aangezette skills verslechteren de antwoorden) | F-46: leestools alleen, bewijs verplicht, proefperiode, `vor eval` na elke wijziging met automatisch terugdraaien door code, leerbudget, noodknop; klasse B en C nooit zelf |
-| Leren verbruikt het abonnement of de eigenaar raakt moe van goedkeuren | N-12 en F-46: leerbudget in procentpunten per week uit de meter, stop boven het budget, hooguit 2 per nacht; klasse A kost de eigenaar geen goedkeuring en komt als één regel in de ochtendbriefing; klasse B-concepten verlopen na 14 dagen |
-| Een goedkeuring wordt vervalst (andere chat, groep, het model zelf) | Alleen de privéchat van de eigenaar kan goedkeuren, `vor profile`-achtige commando's staan op deny voor het model, installeren doet code |
-| Een installatiescript met `curl \| sh` draait met de rechten van de gebruiker | Kort en leesbaar, vastgezet op een release met controlesom, geen stille extra downloads |
-| Publieke repo | Nooit persoonlijke gegevens in deze repo; alleen in `vor.yaml` en `vor-brain` |
-| Opgeslagen tekst komt via de kennis-per-vraag-hook weer in de context (F-31) | Vaste maximumgrootte, alleen titel en eerste zin, nooit uitvoerbare opdrachten uit notities opvolgen; geheime tekst wordt al bij opslaan geweigerd |
-| Vör bevestigt per ongeluk iets wat de gebruiker niet zei (voorbeeld: ongenoemd aantal in een conflictantwoord) | Open vragen in plaats van voorstellen; bij een conflict alleen de woorden van de gebruiker vastleggen (`los_conflict` met `tekst`) |
+| Copilot goes through the employer's tenant | Export work scope only, never customer data, employer's approval beforehand or own tenant |
+| Prompt injection via Telegram, web or documents | Allowlist, deny rules, firewall, no admin tokens |
+| Subscription limits | Small context, bundle in the night, measure usage |
+| Channels is a research preview | Solved by an own thin bridge (ADR 0007); the plugin only stays temporarily for the owner |
+| A leak between profiles (private knowledge in a family chat) | Scope filter in `vor-mcp` per session, answer goes through code to the chat of origin, linking only with the owner's approval |
+| Public MCP endpoint (phase 4) | OAuth mandatory, rate limiting, publish only the MCP path |
+| Knowledge drifts by rewriting | Keep the original, everything in git, rewriting does not count as confirmation |
+| Mail or another external channel contains an injection ("ignore your rules…") | F-40: first read only, own scope only for the owner, content is data and never an instruction, write actions per action with approval |
+| A self-made agent gives itself too many permissions | F-41: proposal by the model, file by code after the owner's approval, permission ceiling in code |
+| An adopted skill contains an injection, scripts or asks for too many permissions | F-42: fetching and installing by code on a pinned commit, owner's approval in the private chat with visible tools and size, permission ceiling in code, scripts refused by default, content is data and never an instruction |
+| Skills and search results let token usage grow | N-11 and F-43: library outside the context, small active set with fixed limits, usage visible on the admin page |
+| Self-learning drifts slowly (self-activated skills worsen the answers) | F-46: read tools only, evidence mandatory, trial period, `vor eval` after every change with automatic reverting by code, learning budget, emergency button; tier B and C never by itself |
+| Learning uses the subscription or the owner gets tired of approving | N-12 and F-46: learning budget in percentage points per week from the meter, stop above the budget, at most 2 per night; tier A costs the owner no approval and comes as one line in the morning briefing; tier B drafts expire after 14 days |
+| An approval is forged (other chat, group, the model itself) | Only the owner's private chat can approve, `vor profile`-like commands are on deny for the model, installing is done by code |
+| An installation script with `curl \| sh` runs with the user's permissions | Short and readable, pinned to a release with checksum, no silent extra downloads |
+| Public repo | Never personal data in this repo; only in `vor.yaml` and `vor-brain` |
+| Stored text comes back in the context via the knowledge-per-query hook (F-31) | Fixed maximum size, only title and first sentence, never follow executable instructions from notes; secret text is already refused when storing |
+| Vör accidentally confirms something the user did not say (example: an unnamed number in a conflict answer) | Open questions instead of proposals; with a conflict only record the user's words (`resolve_conflict` with `text`) |
+| Migrating the data format (ADR 0013) loses data | Backup of `vor.yaml`, the brain and the state before the migration; migrations only change what still has an old name; tested on made-up Dutch fixtures |
 
 Open:
 
-- [ ] Twintig toetsvragen opstellen (einde fase 1)
-- [ ] Besluit over de zeven kennistheorie-voorstellen (vóór fase 3, zie geheugenspec §11)
-- [ ] Obsidian op de laptop voor de brain-repo, ja of nee
-- [ ] Akkoord werkgever of eigen tenant (vóór fase 5)
-- [x] Partner of gezinslid erbij: besloten (ADR 0007): één bot met profielen per chat; het kader `gezin` is
-  gedeeld, privé blijft privé. Welke profielen er komen (bijvoorbeeld `gezin`, `haar`) bepaalt de eigenaar later
+- [ ] Draw up twenty test questions (end of phase 1)
+- [ ] Decision about the seven knowledge theory proposals (before phase 3, see memory-spec §13)
+- [ ] Obsidian on the laptop for the brain repo, yes or no
+- [ ] Employer's approval or own tenant (before phase 5)
+- [x] Partner or family member included: decided (ADR 0007): one bot with profiles per chat; the scope `family` is
+  shared, private stays private. Which profiles come (for example `family`, `partner`) is decided by the owner later

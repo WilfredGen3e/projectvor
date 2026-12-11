@@ -89,7 +89,7 @@ def test_example_file_is_valid():
 def test_check_finds_errors(inst):
     inst["name"] = ""
     inst["pushback"] = "sometimes"
-    inst["scopes"] = ["Met Spatie"]
+    inst["scopes"] = ["With Space"]
     inst["proactive"]["briefing"] = 420  # this is how YAML reads an unquoted 7:00
     errors = settings.check(inst)
     assert len(errors) == 4

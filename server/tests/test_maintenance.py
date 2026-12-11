@@ -148,7 +148,7 @@ def test_export_without_git_and_index_and_keeps_seven(g, brain, tmp_path):
     assert oct(path.stat().st_mode & 0o777) == "0o640"
 
 
-# ---------------------------------------------------------------- beheerpagina
+# ---------------------------------------------------------------- admin page
 
 
 def test_admin_measurements(g, clock):

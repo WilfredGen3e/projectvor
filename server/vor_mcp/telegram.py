@@ -20,7 +20,7 @@ from typing import Callable
 from .bridge import Answer, Message, Bridge
 
 MAX_CHAR = 4000            # Telegram refuses more than 4096 per message
-OLD_AFTER_SECONDEN = 15 * 60   # messages from before a standstill are no longer answered
+OLD_AFTER_SECONDS = 15 * 60   # messages from before a standstill are no longer answered
 TYPES_EVERY = 4.0
 REACTION = "👀"
 
@@ -150,7 +150,7 @@ class TelegramBridge:
             if b is None:
                 return
             m = update["message"]
-            if self.now() - m.get("date", self.now()) > OLD_AFTER_SECONDEN:
+            if self.now() - m.get("date", self.now()) > OLD_AFTER_SECONDS:
                 self.log(f"bridge: old message from {b.key} skipped")
                 return
             known = self.bridge.k.profile_of(b.channel, b.chat_id) is not None

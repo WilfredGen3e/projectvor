@@ -1,4 +1,4 @@
-"""Tests voor vor update: controleren, fast-forward, weigeren, terugzetten."""
+"""Tests for vor update: checking, fast-forward, refusing, restoring."""
 
 import json
 import subprocess
@@ -25,7 +25,7 @@ def commit(dir_, file, content, message):
 
 @pytest.fixture
 def repos(tmp_path, monkeypatch):
-    """Een 'GitHub' (bare), een ontwikkelkopie en de installatie in de LXC."""
+    """A 'GitHub' (bare), a development copy and the installation in the LXC."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     origin, dev, lxc = tmp_path / "origin.git", tmp_path / "dev", tmp_path / "lxc"
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
@@ -59,14 +59,14 @@ def test_update_available_and_update(repos):
 
     s = update.check(lxc)
     assert s.behind == 2 and s.new == ["Unit aangepast", "Fase 2: Telegram"]
-    assert (lxc / "server" / "x.py").exists() is False  # controleren verandert niets
+    assert (lxc / "server" / "x.py").exists() is False  # checking changes nothing
 
     nep_install.calls.clear()
     r = update.work_update(lxc, install=nep_install)
     assert (lxc / "server" / "x.py").exists()
     assert nep_install.calls == [lxc]
     assert r.titles == ["Unit aangepast", "Fase 2: Telegram"]
-    assert not any("systemd" in a for a in r.root_actions)  # de units gaan vanzelf (`vor units`)
+    assert not any("systemd" in a for a in r.root_actions)  # the units go by themselves (`vor units`)
     assert "deploy/systemd/vor-agent.service" in r.changed
     assert update.last_status()["behind"] == 0
 
@@ -78,7 +78,7 @@ def test_refuses_update_local_changes_and_other_branch(repos):
     dev, lxc = repos
     commit(dev, "a.txt", "1\n", "new")
     git(dev, "push", "-q", "origin", "main")
-    (lxc / "README.md").write_text("met de hand aangepast\n")
+    (lxc / "README.md").write_text("changed by hand\n")
     with pytest.raises(update.UpdateError, match="local changes"):
         update.work_update(lxc, install=nep_install)
     git(lxc, "checkout", "-q", "README.md")
@@ -103,6 +103,6 @@ def test_failed_installation_set_back(repos):
 
 def test_no_network_gives_clean_error(repos):
     _, lxc = repos
-    git(lxc, "remote", "set-url", "origin", "/bestaat/niet")
+    git(lxc, "remote", "set-url", "origin", "/does/not/exist")
     s = update.check(lxc)
     assert s.error and "fetch" in s.error

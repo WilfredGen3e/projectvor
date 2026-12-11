@@ -66,21 +66,21 @@ def test_autonomy_out_and_proposal(inst):
 
 
 def test_max_twee_per_night_and_a_name_is_unique(inst):
-    create(inst, "een-skill")
-    create(inst, "twee-skill")
+    create(inst, "one-skill")
+    create(inst, "two-skill")
     with pytest.raises(SkillError, match="already 2 new skills"):
-        create(inst, "drie-skill")
-    create(inst, "drie-skill", now=NOW + timedelta(hours=21))
+        create(inst, "three-skill")
+    create(inst, "three-skill", now=NOW + timedelta(hours=21))
     with pytest.raises(SkillError, match="already exists"):
-        create(inst, "een-skill", now=NOW + timedelta(days=3))
+        create(inst, "one-skill", now=NOW + timedelta(days=3))
 
 
 def test_maximum_actives_skills(inst, monkeypatch):
     monkeypatch.setattr(skills, "MAX_ACTIVE", 2)
     monkeypatch.setattr(skills, "MAX_PER_NIGHT", 99)
-    create(inst, "een-skill"); create(inst, "twee-skill")
+    create(inst, "one-skill"); create(inst, "two-skill")
     with pytest.raises(SkillError, match="active skills"):
-        create(inst, "drie-skill")
+        create(inst, "three-skill")
 
 
 def test_learn_budget_on_blocks_the_make(inst, tmp_path):
@@ -109,11 +109,11 @@ def test_drafts_expired_after_14_days(inst):
 
 
 def test_last_itself_made_change_becomes_reverted_and_the_runtime_follows(inst, tmp_path):
-    create(inst, "een-skill"); create(inst, "twee-skill")
+    create(inst, "one-skill"); create(inst, "two-skill")
     assert "by sleep_phase" in skills.revert(inst)
-    assert [s["name"] for s in skills.items(inst)] == ["een-skill"]
-    assert not (tmp_path / "runtime/.claude/skills/twee-skill").exists()
-    assert (tmp_path / "runtime/.claude/skills/een-skill/SKILL.md").exists()
+    assert [s["name"] for s in skills.items(inst)] == ["one-skill"]
+    assert not (tmp_path / "runtime/.claude/skills/two-skill").exists()
+    assert (tmp_path / "runtime/.claude/skills/one-skill/SKILL.md").exists()
 
 
 def test_sync_lets_someone_elses_skills_with_rust(inst, tmp_path):
@@ -152,7 +152,7 @@ def test_search_skill_finds_without_too_laden_also_in_the_archive(inst):
 
 def test_twee_changes_behind_each_other_revert_takes_steeds_the_next(inst):
     sha = skills.header(inst)
-    create(inst, "een-skill"); create(inst, "twee-skill")
+    create(inst, "one-skill"); create(inst, "two-skill")
     assert len(skills.own_changes_since(inst, sha)) == 2
     skills.revert(inst); skills.revert(inst)
     assert skills.items(inst) == [] and skills.own_changes_since(inst, sha) == []
@@ -180,7 +180,7 @@ def test_improve_asks_usage_reason_and_evidence_and_start_the_trial_again(inst):
     assert new in (skills.skill_store(inst) / "active" / "agreements" / "SKILL.md").read_text()
     with pytest.raises(SkillError, match="improved less than"):
         skills.improve(inst, "agreements", new + " ok", "once more", ["x"], now=NOW + timedelta(days=4))
-    assert "improved" in skills.revert(inst)           # terug naar de eerste versie
+    assert "improved" in skills.revert(inst)           # back to the first version
     assert TEXT in (skills.skill_store(inst) / "active" / "agreements" / "SKILL.md").read_text()
 
 
@@ -271,9 +271,9 @@ def test_rejected_of_reverted_comes_not_again(inst):
 
 
 def test_the_remember_of_a_refusal_blocks_the_revert_not(inst):
-    create(inst, "een-skill")
-    skills.remember_refused(inst, "iets", ["x"], "test", NOW)
-    assert "een-skill" in skills.revert(inst)
+    create(inst, "one-skill")
+    skills.remember_refused(inst, "something", ["x"], "test", NOW)
+    assert "one-skill" in skills.revert(inst)
 
 
 def test_adopter_follows_never_a_symlink_and_takes_no_secret_about(inst, tmp_path):

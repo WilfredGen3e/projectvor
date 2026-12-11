@@ -1,4 +1,4 @@
-"""Tests voor de waakhond: melden bij een verandering, nooit dubbel, niets afboeken wat niet verstuurd is."""
+"""Tests for the watch: report on a change, never twice, book off nothing that was not sent."""
 
 import json
 from datetime import datetime, timedelta, timezone
@@ -36,7 +36,7 @@ def good(unit, exists=False):
     return {"vor-bridge.service": "active", "vor-sleep-phase.service": "inactive"}.get(unit)
 
 
-def ronde(tmp_path, tg, now=NOW, active=good, **kw):
+def run_round(tmp_path, tg, now=NOW, active=good, **kw):
     out = SimpleNamespace(write=lambda *_: None, flush=lambda: None)
     return watch.watch(inst(tmp_path), now=now, send=tg, active=active, out=out, **kw)
 
@@ -44,44 +44,44 @@ def ronde(tmp_path, tg, now=NOW, active=good, **kw):
 def test_reports_a_limit_a_time_and_books_pas_off_if_the_sent_is(tmp_path):
     measure(tmp_path, seven_day=83, five_hour=20)
     tg = Telegram()
-    assert len(ronde(tmp_path, tg)) == 1
+    assert len(run_round(tmp_path, tg)) == 1
     assert "Your seven-day limit is at 83% (reset" in tg.messages[0][0] and tg.messages[0][1] is False
     assert "Background work" in tg.messages[0][0]  # 83 >= 70: background work already stands still
-    ronde(tmp_path, tg)
-    assert len(tg.messages) == 1  # geen herhaling elk kwartier
+    run_round(tmp_path, tg)
+    assert len(tg.messages) == 1  # no repetition every two minutes
 
     measure(tmp_path, seven_day=83)
-    broken = Telegram(works=False)  # stilte of daglimiet: niet verstuurd
+    broken = Telegram(works=False)  # quiet hours or daily limit: not sent
     (tmp_path / "watch.json").unlink()
-    ronde(tmp_path, broken)
-    ronde(tmp_path, broken)
-    assert len(broken.messages) == 2  # er wordt opnieuw geprobeerd, niets is als gemeld afgeboekt
+    run_round(tmp_path, broken)
+    run_round(tmp_path, broken)
+    assert len(broken.messages) == 2  # it is tried again, nothing is booked off as reported
 
 
 def test_again_notify_pas_after_a_clear_daling(tmp_path):
     tg = Telegram()
     measure(tmp_path, seven_day=82)
-    ronde(tmp_path, tg)
-    measure(tmp_path, seven_day=77)  # net onder de grens, binnen de hysterese van 5: nog niet "weer rustig"
-    ronde(tmp_path, tg)
+    run_round(tmp_path, tg)
+    measure(tmp_path, seven_day=77)  # just under the limit, within the hysteresis of 5: not yet "calm again"
+    run_round(tmp_path, tg)
     measure(tmp_path, seven_day=81)
-    ronde(tmp_path, tg)
+    run_round(tmp_path, tg)
     assert len(tg.messages) == 1
     measure(tmp_path, seven_day=40)  # reset: weer rustig
-    ronde(tmp_path, tg)
+    run_round(tmp_path, tg)
     measure(tmp_path, seven_day=85)
-    ronde(tmp_path, tg)
+    run_round(tmp_path, tg)
     assert len(tg.messages) == 2
 
 
 def test_former_of_missing_measurement_reports_nothing_and_books_nothing_off(tmp_path):
     tg = Telegram()
-    assert ronde(tmp_path, tg) == []  # geen bestand
+    assert run_round(tmp_path, tg) == []  # no file
     measure(tmp_path, seven_day=90)
-    ronde(tmp_path, tg)
+    run_round(tmp_path, tg)
     measure(tmp_path, minutes_ago=300, seven_day=90)  # oud
-    ronde(tmp_path, tg)
-    assert len(tg.messages) == 1 and watch.read_state(tmp_path)  # de melding blijft als gemeld staan
+    run_round(tmp_path, tg)
+    assert len(tg.messages) == 1 and watch.read_state(tmp_path)  # the notification stays as reported
 
 
 def test_outage_bridge_goes_by_quiet_hours_and_becomes_daily_reminded(tmp_path):
@@ -89,13 +89,13 @@ def test_outage_bridge_goes_by_quiet_hours_and_becomes_daily_reminded(tmp_path):
         return {"vor-bridge.service": "inactive" if not exists else "yes", "vor-sleep-phase.service": "inactive"}.get(unit)
 
     tg = Telegram()
-    ronde(tmp_path, tg, active=broken)
+    run_round(tmp_path, tg, active=broken)
     assert tg.messages[0][1] is True and "bridge is not running" in tg.messages[0][0]
-    ronde(tmp_path, tg, active=broken, now=NOW + timedelta(hours=2))
+    run_round(tmp_path, tg, active=broken, now=NOW + timedelta(hours=2))
     assert len(tg.messages) == 1
-    ronde(tmp_path, tg, active=broken, now=NOW + timedelta(hours=25))
+    run_round(tmp_path, tg, active=broken, now=NOW + timedelta(hours=25))
     assert len(tg.messages) == 2
-    ronde(tmp_path, tg, active=good, now=NOW + timedelta(hours=26))  # hersteld: staat opgeruimd
+    run_round(tmp_path, tg, active=good, now=NOW + timedelta(hours=26))  # recovered: state cleaned up
     assert watch.read_state(tmp_path) == {}
 
 
@@ -104,8 +104,8 @@ def test_bridge_die_net_restart_is_no_outage_and_without_systemd_nothing(tmp_pat
         return {"vor-bridge.service": "activating" if not exists else "yes"}.get(unit)
 
     tg = Telegram()
-    ronde(tmp_path, tg, active=restart)
-    ronde(tmp_path, tg, active=lambda unit, exists=False: None)
+    run_round(tmp_path, tg, active=restart)
+    run_round(tmp_path, tg, active=lambda unit, exists=False: None)
     assert tg.messages == []
 
 
@@ -118,13 +118,13 @@ def test_reset_moment_is_nederlands_and_in_the_timezone_of_the_owner():
 def test_dry_sends_nothing_and_keeps_nothing(tmp_path):
     measure(tmp_path, seven_day=90)
     tg = Telegram()
-    assert len(ronde(tmp_path, tg, dry=True)) == 1
+    assert len(run_round(tmp_path, tg, dry=True)) == 1
     assert tg.messages == [] and not (tmp_path / "watch.json").exists()
 
 
 def test_may_background(tmp_path):
     i = inst(tmp_path)
-    assert watch.may_background(i, NOW)[0] is True                     # geen meting: doorgaan
+    assert watch.may_background(i, NOW)[0] is True                     # no measurement: continue
     measure(tmp_path, seven_day=40, five_hour=30)
     assert watch.may_background(i, NOW)[0] is True
     measure(tmp_path, seven_day=71, five_hour=30)
@@ -133,7 +133,7 @@ def test_may_background(tmp_path):
     measure(tmp_path, seven_day=40, five_hour=81)
     assert watch.may_background(i, NOW)[0] is False
     measure(tmp_path, minutes_ago=300, seven_day=99)
-    assert watch.may_background(i, NOW)[0] is True                     # oude meting: we weten het niet
+    assert watch.may_background(i, NOW)[0] is True                     # old measurement: we do not know
 
 
 def test_budget_in_vor_yaml_becomes_checked():

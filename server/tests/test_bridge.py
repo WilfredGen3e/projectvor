@@ -26,7 +26,7 @@ class Clock:
         self.t += timedelta(**kw)
 
 
-class NepRunner:
+class FakeRunner:
     """Takes the place of Claude Code; keeps every call."""
 
     def __init__(self):
@@ -59,7 +59,7 @@ def scaffold(tmp_path, monkeypatch):
     clock = Clock()
     k = Links(tmp_path / "state", ["family"], now=clock)
     k.link_direct("me", "telegram", OWNER)
-    runner_ = NepRunner()
+    runner_ = FakeRunner()
     logs = []
     b = Bridge(inst, k, runner_, now=clock, log=logs.append)
     return b, k, runner_, clock, inst, logs

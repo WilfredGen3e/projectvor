@@ -1,41 +1,45 @@
 # Vör
 
-Zelflerende persoonlijke assistent en second brain. Vör draait als Claude Code op het eigen
-Claude-abonnement in een lichte LXC op het Proxmox-cluster, met een eigen geheugenserver (`vor-mcp`).
+Self-learning personal assistant and second brain. Vör runs as Claude Code on your own Claude subscription in a
+light LXC on a Proxmox cluster, with its own memory server (`vor-mcp`).
 
-> Vör is in de Noorse mythologie de godin van wijsheid: wijs en onderzoekend, niets blijft voor haar verborgen.
+> Vör is the goddess of wisdom in Norse mythology: wise and inquiring, nothing stays hidden from her.
 
 Website: <https://wilfredgen3e.github.io/projectvor/>
 
 ## Status
 
-Draait in een LXC met Telegram: geheugen, nachtelijk onderhoud, beheerpagina, herinneringen en een leerlus met skills.
-Wat er nog niet is en wat nog getest moet worden, staat in [`PROGRESS.md`](PROGRESS.md).
+Runs in an LXC with Telegram: memory, nightly maintenance, admin page, reminders and a learning loop with skills.
+What is not there yet and what still has to be tested is in [`PROGRESS.md`](PROGRESS.md).
 
-## Documentatie
+Everything in the project is English: commands, tools, data format, `vor.yaml` keys, code and docs
+([ADR 0012](docs/adr/0012-english-names-on-the-outside.md), [ADR 0013](docs/adr/0013-english-data-format.md)). Vör talks to you
+in the language set in `language` in `vor.yaml`, and answers in the language you write in.
 
-| Document | Inhoud |
+## Documentation
+
+| Document | Contents |
 | --- | --- |
-| [`docs/prd.md`](docs/prd.md) | Wat Vör is en moet kunnen: eisen, koppelingen, fasering |
-| [`docs/geheugenspec.md`](docs/geheugenspec.md) | Hoe het geheugen werkt: formaten, ID's, zekerheid, verval, slaapfase |
-| [`docs/installatie-lxc.md`](docs/installatie-lxc.md) | Installatie in een Proxmox-LXC, stap voor stap (ook uit te voeren door een Claude-sessie) |
-| [`docs/adr/`](docs/adr/) | Belangrijke ontwerpkeuzes, één bestand per besluit |
-| [`PROGRESS.md`](PROGRESS.md) | Waar we staan, wat er nog getest moet worden, volgende stap |
-| [`LESSONS.md`](LESSONS.md) | Wat we onderweg leerden |
+| [`docs/prd.md`](docs/prd.md) | What Vör is and must be able to do: requirements, connections, phasing |
+| [`docs/memory-spec.md`](docs/memory-spec.md) | How the memory works: formats, IDs, certainty, decay, sleep phase |
+| [`docs/install-lxc.md`](docs/install-lxc.md) | Installation in a Proxmox LXC, step by step (can also be done by a Claude session) |
+| [`docs/adr/`](docs/adr/) | Important design choices, one file per decision |
+| [`PROGRESS.md`](PROGRESS.md) | Where we stand, what still has to be tested, next step |
+| [`LESSONS.md`](LESSONS.md) | What we learned along the way |
 
-## Installeren
+## Installing
 
-Op Linux met systemd (een LXC, een VM, of WSL2 met systemd aan), als root:
+On Linux with systemd (an LXC, a VM, or WSL2 with systemd on), as root:
 
 ```bash
 curl -fsSL https://github.com/WilfredGen3e/projectvor/releases/latest/download/get-vor.sh | sudo bash
 ```
 
-Nodig: `git`, `curl`, Python 3.11 of nieuwer met `venv`. Ontbreekt er iets, dan zegt het script wat en verandert er niets.
-Het maakt de gebruiker `vor`, zet precies de versie van de laatste release neer, start de wizard en zet de timers aan.
-Daarna zelf: Claude Code installeren (als die er nog niet is) en één keer inloggen; het script zegt hoe.
+Needed: `git`, `curl`, Python 3.11 or newer with `venv`. If something is missing, the script says what and changes nothing.
+It creates the user `vor`, puts down exactly the version of the latest release, starts the wizard and switches on the timers.
+Afterwards you do: install Claude Code (if it is not there yet) and log in once; the script says how.
 
-Liever eerst lezen en controleren:
+To read and verify first:
 
 ```bash
 curl -fsSLO https://github.com/WilfredGen3e/projectvor/releases/latest/download/get-vor.sh
@@ -43,61 +47,60 @@ curl -fsSLO https://github.com/WilfredGen3e/projectvor/releases/latest/download/
 sha256sum -c get-vor.sh.sha256 && less get-vor.sh && sudo bash get-vor.sh
 ```
 
-## Praten vanaf je eigen computer
+## Talking from your own computer
 
-Op de Vör-machine zelf: `vor chat` (`vor chat -c` gaat verder met het vorige gesprek). Vanaf een andere computer in
-hetzelfde netwerk, met één keer instellen, daarna gewoon `vor`:
+On the Vör machine itself: `vor chat` (`vor chat -c` continues the previous conversation). From another computer on the
+same network, set up once, then just `vor`:
 
-- Mac of Linux: zet [`client/vor.sh`](client/vor.sh) als `vor` in een map op je pad en zorg dat `ssh vor` werkt.
-- Windows: `powershell -ExecutionPolicy Bypass -File client\vor.ps1 -Adres <ip-adres>` en zet de getoonde sleutel op de
-  Vör-machine.
+- Mac or Linux: put [`client/vor.sh`](client/vor.sh) as `vor` in a directory on your path and make sure `ssh vor` works.
+- Windows: `powershell -ExecutionPolicy Bypass -File client\vor.ps1 -Address <ip address>` and put the key it shows on the
+  Vör machine.
 
-De verbinding is SSH met een sleutel; er gaat geen extra poort open. Buiten je eigen netwerk: zet een VPN zoals
-[Tailscale](https://tailscale.com) op de Vör-machine en je laptop en gebruik het Tailscale-adres. In een LXC zonder
-`/dev/net/tun` zet je in `/etc/default/tailscaled`: `FLAGS="--tun=userspace-networking"`. Zet de SSH-poort niet open
-aan het internet.
+The connection is SSH with a key; no extra port opens. Outside your own network: put a VPN such as
+[Tailscale](https://tailscale.com) on the Vör machine and your laptop and use the Tailscale address. In an LXC without
+`/dev/net/tun` put in `/etc/default/tailscaled`: `FLAGS="--tun=userspace-networking"`. Do not open the SSH port
+to the internet.
 
-Een Proxmox-LXC helemaal vanaf nul: [`docs/installatie-lxc.md`](docs/installatie-lxc.md).
+A Proxmox LXC completely from scratch: [`docs/install-lxc.md`](docs/install-lxc.md).
 
-| Commando | Wat het doet |
+| Command | What it does |
 | --- | --- |
-| `vor setup` | Wizard; kan altijd opnieuw (behouden, nalopen of opnieuw beginnen) |
-| `vor apply` | Maakt de werkmap van Vör opnieuw uit `vor.yaml` (`--dry-run`, `--diff`) |
-| `vor check` | Controleert de installatie (`--deep` test ook de Claude-login) |
-| `vor update` | Bijwerken vanuit GitHub (`--check` alleen kijken, `--terug` vorige versie) |
-| `vor brain log`, `vor brain revert <commit>` | De geschiedenis van de brain bekijken of een commit terugdraaien |
-| `vor about` | Wat is Vör? |
-| `vor search`, `vor read` | In het geheugen zoeken en lezen |
-| `vor sleep`, `vor export`, `vor admin` | Nachtelijk onderhoud, export en beheerpagina (draait vanzelf via `vor-night`) |
-| `vor inbox`, `vor duplicates`, `vor conflicts`, `vor merge`, `vor rebuild` | Onderhoud met de hand |
+| `vor setup` | Wizard; can always be run again (keep, review or start over) |
+| `vor apply` | Rebuilds Vör's workdir from `vor.yaml` (`--dry-run`, `--diff`) |
+| `vor check` | Checks the installation (`--deep` also tests the Claude login) |
+| `vor update` | Update from GitHub (`--check` only look, `--back` previous version) |
+| `vor brain log`, `vor brain revert <commit>` | Look at the history of the brain or revert a commit |
+| `vor about` | What is Vör? |
+| `vor search`, `vor read` | Search and read the memory |
+| `vor sleep`, `vor export`, `vor admin` | Nightly maintenance, export and admin page (runs by itself via `vor-night`) |
+| `vor inbox`, `vor duplicates`, `vor conflicts`, `vor merge`, `vor rebuild` | Maintenance by hand |
 
-De commando's, acties en vlaggen zijn Engels (`vor chat`, `vor sleep`, `vor skill list`, `--dry-run`). De oude Nederlandse
-namen (`vor praat`, `vor slaapfase`, `--droog`) werken als alias; `vor --help` toont ze achter de nieuwe naam. Hoe Vör tegen je
-praat, volgt de `taal` in `vor.yaml`.
+Telegram commands are English too: `/yes`, `/no`, `/link`, `/stop`, `/resume`, `/new`, `/card`, `/skills`, `/view`,
+`/approve`, `/archive`, `/undo`, `/agents`.
 
-Alles wat je instelt staat in één bestand: `vor.yaml` (zie [`vor.yaml.example`](vor.yaml.example)). Vör
-draait vanuit een gegenereerde werkmap buiten de repo ([ADR 0005](docs/adr/0005-runtime-map-buiten-de-repo.md)).
+Everything you configure is in one file: `vor.yaml` (see [`vor.yaml.example`](vor.yaml.example)). Vör
+runs from a generated workdir outside the repo ([ADR 0005](docs/adr/0005-runtime-dir-outside-the-repo.md)).
 
-## Mappen
+## Directories
 
-| Map | Inhoud |
+| Directory | Contents |
 | --- | --- |
-| `docs/` | PRD, geheugenspecificatie, architectuurbeslissingen (ADR) |
-| `server/` | `vor-mcp`: geheugenserver (Python + MCP SDK 2.x) en de `vor`-commandoregeltool |
-| `agent/` | `CLAUDE.md`-sjabloon, `settings.json`, persona's, hooks, skills |
-| `beheer/` | Generator voor de statische beheerpagina en de nachtelijke export |
-| `deploy/` | LXC-script, systemd-units, nginx-configuratie |
-| `scripts/` | Hulpscripts, zoals `vor-notification` (Telegram uitgaand) |
-| `brain-template/` | Lege structuur voor `/srv/vor-brain` (de kennis zelf staat nooit in deze repo) |
+| `docs/` | PRD, memory specification, architecture decisions (ADR) |
+| `server/` | `vor-mcp`: memory server (Python + MCP SDK 2.x) and the `vor` command line tool |
+| `agent/` | `CLAUDE.md` template, `settings.json`, personas, hooks, skills |
+| `admin/` | Notes on the static admin page and the nightly export (generated by `vor admin`) |
+| `deploy/` | LXC scripts, systemd units, nginx configuration |
+| `scripts/` | Helper scripts such as `vor-notification` (outgoing Telegram) |
+| `brain-template/` | Empty structure for `/srv/vor-brain` (the knowledge itself is never in this repo) |
 
-## Belangrijke afspraken
+## Important agreements
 
-- De kennis (`vor-brain`) blijft op de LXC; alleen code staat op GitHub.
-- Alleen `vor-mcp` schrijft in `vor-brain`, met een schrijfslot.
-- Zekerheid, ID's en datums worden door code berekend, nooit door het model.
-- Wijzigingen via pull requests; Vör mag voorstellen, de gebruiker merget.
+- The knowledge (`vor-brain`) stays on the LXC; only code is on GitHub.
+- Only `vor-mcp` writes in `vor-brain`, with a write lock.
+- Certainty, IDs and dates are computed by code, never by the model.
+- Changes go through pull requests; Vör may propose, the user merges.
 
-## Snel testen (op de Mac of in de LXC)
+## Quick testing (on the Mac or in the LXC)
 
 ```bash
 cd server
@@ -106,4 +109,4 @@ pip install -e ".[dev]"
 pytest
 ```
 
-Koppelen aan Claude Code gebeurt automatisch: `vor apply` zet een `.mcp.json` in de werkmap.
+Connecting to Claude Code happens automatically: `vor apply` puts a `.mcp.json` in the workdir.
