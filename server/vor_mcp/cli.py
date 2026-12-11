@@ -821,7 +821,26 @@ def cmd_chat(args: argparse.Namespace) -> int:
         print(f"✗ {e}", file=sys.stderr)
         return 2
     os.chdir(runtime)
+    if sys.stdout.isatty() and not ({"-p", "--print"} & set(args.claude_options)):
+        try:
+            from . import terminal
+
+            print(terminal.banner(inst, colour=terminal.use_colour()))
+        except Exception:  # noqa: BLE001 - the welcome screen must never block the chat
+            pass
     os.execve(claude, argv, env)
+
+
+def cmd_statusline(args: argparse.Namespace) -> int:
+    """One line for the status bar of Claude Code (it passes JSON on stdin that we do not need)."""
+    from . import terminal
+
+    try:
+        inst = settings.load(_config_path(args))
+        print(terminal.status_line(inst, colour=True))
+    except Exception:  # noqa: BLE001
+        print("🧠 Vör")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -965,6 +984,7 @@ def main(argv: list[str] | None = None) -> int:
     wk.add_argument("--allow-background", dest="may_background", action="store_true",
                     help="may background work start now? exit 0 yes, 1 no (for vor-night)")
     wk.set_defaults(func=cmd_watch)
+    sub.add_parser("statusline", help="status line for the terminal chat").set_defaults(func=cmd_statusline)
     sub.add_parser("task-run", help="carry out scheduled runs that are due (Claude, read-only)").set_defaults(func=cmd_task_run)
     sub.add_parser("briefing", help="morning briefing via Telegram (only if there is something)").set_defaults(func=cmd_briefing)
     sub.add_parser("evening-question", help="the evening question via Telegram").set_defaults(func=cmd_evening_question)

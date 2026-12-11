@@ -17,7 +17,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture(autouse=True)
-def nep_claude(monkeypatch):
+def fake_claude(monkeypatch):
     """Tests must not depend on an installed Claude Code (CI has none)."""
     monkeypatch.setattr(check_mod, "claude_path", lambda: "/usr/local/bin/claude")
 
@@ -38,7 +38,7 @@ def inst(paths):
     return settings.supplement({"name": "Alex", "paths": paths})
 
 
-class NepAsker(wizard.Asker):
+class FakeAsker(wizard.Asker):
     """Plays fixed answers and keeps what the wizard says."""
 
     def __init__(self, answers, secrets=()):
@@ -222,7 +222,7 @@ def test_secrets_merge_keeps_other_lines(tmp_path):
 def test_wizard_quick(tmp_path, paths, monkeypatch):
     monkeypatch.setattr(settings, "DEFAULT", {**settings.DEFAULT, "paths": paths})
     config = tmp_path / "vor.yaml"
-    v = NepAsker(["1", "Alex", "", "", "n", "j"])  # quick, name, language and timezone default, no Telegram, save
+    v = FakeAsker(["1", "Alex", "", "", "n", "j"])  # quick, name, language and timezone default, no Telegram, save
     code = wizard.interactive(config, repo=REPO, without_claude=True, v=v)
     assert code == 0, "\n".join(v.said)
     assert settings.load(config)["name"] == "Alex"
@@ -233,14 +233,14 @@ def test_wizard_existing_again_makes_back_up(tmp_path, inst):
     config = tmp_path / "vor.yaml"
     settings.save(inst, config)
     # start over, quick, name, language, timezone, no Telegram, do not save
-    v = NepAsker(["3", "1", "Sam", "", "", "n", "n"])
+    v = FakeAsker(["3", "1", "Sam", "", "", "n", "n"])
     assert wizard.interactive(config, repo=REPO, without_claude=True, v=v) == 1
     assert list(tmp_path.glob("vor.yaml.bak-*"))
     assert settings.load(config)["name"] == "Alex"  # not saved = nothing changed
 
 
 def test_wizard_abort_saves_nothing_on(tmp_path):
-    v = NepAsker(["1"])  # then end of input
+    v = FakeAsker(["1"])  # then end of input
     assert wizard.interactive(tmp_path / "vor.yaml", repo=REPO, without_claude=True, v=v) == 130
     assert not (tmp_path / "vor.yaml").exists()
 
@@ -285,7 +285,7 @@ def test_apply_makes_timer_with_timezone(inst):
 
 def test_wizard_asks_again_update_unknown_timezone(tmp_path, paths, monkeypatch):
     monkeypatch.setattr(settings, "DEFAULT", {**settings.DEFAULT, "paths": paths})
-    v = NepAsker(["1", "Alex", "", "Mars/Olympus", "Europe/Brussels", "n", "j"])
+    v = FakeAsker(["1", "Alex", "", "Mars/Olympus", "Europe/Brussels", "n", "j"])
     assert wizard.interactive(tmp_path / "vor.yaml", repo=REPO, without_claude=True, v=v) == 0
     assert settings.load(tmp_path / "vor.yaml")["timezone"] == "Europe/Brussels"
 
@@ -401,7 +401,7 @@ def test_cli_profile_add_list_remove(tmp_path, inst, capsys):
 def test_wizard_profile_question_checks_scopes_and_name(paths):
     inst = settings.supplement({"name": "Alex", "paths": paths})
     # yes; name "me" is not allowed; "family" is; form of address; unknown scope; valid scope; no second profile
-    v = NepAsker(["j", "me", "family", "Family", "exists_not", "family", "n"])
+    v = FakeAsker(["j", "me", "family", "Family", "exists_not", "family", "n"])
     out = wizard.query_profiles(v, inst)
     assert out == {"family": {"name": "Family", "scopes": ["family"]}}
     said = "\n".join(v.said)
@@ -411,7 +411,7 @@ def test_wizard_profile_question_checks_scopes_and_name(paths):
 
 def test_wizard_without_extra_profile_lets_profiles_empty(paths):
     inst = settings.supplement({"name": "Alex", "paths": paths})
-    assert wizard.query_profiles(NepAsker(["n"]), inst) == {}
+    assert wizard.query_profiles(FakeAsker(["n"]), inst) == {}
 
 
 def test_apply_set_the_limit_meter_in_the_runtime_dir(inst, paths):
