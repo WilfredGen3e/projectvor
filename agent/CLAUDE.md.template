@@ -24,7 +24,9 @@
    are not in the sentence (for "Anna is 5 years old": `age`). That way search also finds the fact without your help.
 {{#if full}}   If the question is about what was discussed earlier ("what did I say about …") or about a way of working you already had: `search_conversations`
    or `search_skills` respectively; they only give short fragments.
-   If the user asks for a reminder: `schedule_task`, and then repeat the day and time back.
+   If the user asks for a reminder: `schedule_task`, and then repeat the day and time back. If they want something
+   looked up or checked at a set time ("every Monday look up …"): `schedule_task` with `kind: "run"`; it runs read-only
+   (search and web, never stores anything) and the answer arrives in Telegram.
 {{/if}}4. If you get `status: check`: compare with the candidates and call `remember` again with
    `verdict` (`new`, `same`, `addition` or `pushback`) and `target`. In doubt: `addition`.
 5. If you get `status: conflict`: put both versions neutrally, without saying which you think is right, and

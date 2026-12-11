@@ -1,0 +1,10 @@
+[Unit]
+Description=Vör scheduled runs, check every two minutes
+
+[Timer]
+OnBootSec=6min
+OnUnitActiveSec=2min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

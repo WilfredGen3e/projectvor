@@ -198,11 +198,14 @@ def search_skills(query: str, max: int = 5) -> dict:
 
 
 @mcp.tool(name="schedule_task")
-def schedule_task(action: str, when: str | None = None, instruction: str | None = None, number: int | None = None) -> dict:
-    """Reminders for the owner. action: 'create', 'show' or 'stop'.
+def schedule_task(action: str, when: str | None = None, instruction: str | None = None, number: int | None = None,
+                  kind: str = "reminder") -> dict:
+    """Scheduled tasks for the owner. action: 'create', 'show' or 'stop'.
 
-    create: `instruction` is the text the owner then receives; `when` is 'YYYY-MM-DD HH:MM', 'daily HH:MM' or
-    'weekly mon HH:MM' (their timezone). Only create if the owner asks, and name the moment back afterwards.
+    create: `when` is 'YYYY-MM-DD HH:MM', 'daily HH:MM' or 'weekly mon HH:MM' (their timezone). `kind` is 'reminder'
+    (default: `instruction` is the text the owner then receives) or 'run' (`instruction` is a task that is carried out
+    at that time, read-only with search and web, and the answer goes to the owner; it never stores anything).
+    Only create if the owner asks, and name the moment back afterwards.
     stop: give `number` from show.
     """
     from . import settings, tasks
@@ -212,7 +215,7 @@ def schedule_task(action: str, when: str | None = None, instruction: str | None 
     try:
         inst = settings.load(settings.default_path())
         if action == "create":
-            return {"status": "ok", "task": tasks.create(inst, instruction or "", when or "")}
+            return {"status": "ok", "task": tasks.create(inst, instruction or "", when or "", kind=kind)}
         if action == "show":
             return {"status": "ok", "tasks": tasks.show(inst)}
         if action == "stop" and number is not None:

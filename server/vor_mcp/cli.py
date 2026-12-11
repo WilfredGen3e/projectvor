@@ -551,6 +551,19 @@ def cmd_watch(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_task_run(args: argparse.Namespace) -> int:
+    """Carry out the scheduled runs that are due (its own unit: a Claude session takes minutes and memory)."""
+    from . import task_run, tasks, watch
+
+    inst = settings.load(_config_path(args))
+    if not inst["proactive"]["telegram"]:
+        return 0
+    for line in tasks.run_due(inst, lambda text: task_run.execute(inst, text), watch.send_reminder,
+                              lambda: watch.may_background(inst)):
+        print(f"task run: {line}")
+    return 0
+
+
 def cmd_learn_budget(args: argparse.Namespace) -> int:
     from . import learn_budget
 
@@ -952,6 +965,7 @@ def main(argv: list[str] | None = None) -> int:
     wk.add_argument("--allow-background", dest="may_background", action="store_true",
                     help="may background work start now? exit 0 yes, 1 no (for vor-night)")
     wk.set_defaults(func=cmd_watch)
+    sub.add_parser("task-run", help="carry out scheduled runs that are due (Claude, read-only)").set_defaults(func=cmd_task_run)
     sub.add_parser("briefing", help="morning briefing via Telegram (only if there is something)").set_defaults(func=cmd_briefing)
     sub.add_parser("evening-question", help="the evening question via Telegram").set_defaults(func=cmd_evening_question)
     br = sub.add_parser("brain-reset", help="clean start: backup, then an empty brain (for going into production)")

@@ -186,7 +186,7 @@ vor units    # installs the systemd units and switches new timers on
 ```
 
 Those are: the sleep phase (03:00, with the learning loop), the watch (every two minutes), the morning briefing and the evening question
-(times from `vor.yaml`): `vor-sleep-phase.timer`, `vor-watch.timer`, `vor-briefing.timer`, `vor-evening-question.timer`.
+(times from `vor.yaml`): `vor-sleep-phase.timer`, `vor-watch.timer`, `vor-task-run.timer`, `vor-briefing.timer`, `vor-evening-question.timer`.
 
 Telegram runs via `vor-bridge.service` (ADR 0007): make a bot at @BotFather, put `TELEGRAM_BOT_TOKEN` and
 `TELEGRAM_CHAT_ID` in `/etc/vor/vor.env` and switch the service on:

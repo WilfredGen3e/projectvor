@@ -1,0 +1,11 @@
+[Unit]
+Description=Vör scheduled runs (a read-only Claude session for each task that is due)
+
+[Service]
+Type=oneshot
+User=vor
+WorkingDirectory=/home/vor
+Environment=PATH=/home/vor/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/vor/.local/bin/vor task-run
+TimeoutStartSec=15min
+MemoryMax=1G
