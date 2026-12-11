@@ -8,6 +8,7 @@ valt vanzelf weg als een proces sterft.
 from __future__ import annotations
 
 import fcntl
+import os
 import threading
 import time
 from contextlib import contextmanager
@@ -29,9 +30,11 @@ def schrijfslot(vor_map: Path, timeout_s: float | None = STANDAARD_TIMEOUT_S):
     """Neem het schrijfslot. `timeout_s=None` wacht onbeperkt."""
     vor_map.mkdir(parents=True, exist_ok=True)
     bestand = vor_map / "schrijf.lock"
+    # Na een fork erft het kindproces deze administratie, maar niet het slot zelf: begin dan opnieuw.
     diepte = getattr(_vast, "diepte", None)
-    if diepte is None:
+    if diepte is None or getattr(_vast, "pid", None) != os.getpid():
         diepte = _vast.diepte = {}
+        _vast.pid = os.getpid()
     sleutel = str(bestand.resolve())
     if diepte.get(sleutel):
         diepte[sleutel] += 1
