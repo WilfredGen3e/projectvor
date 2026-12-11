@@ -6,5 +6,5 @@ Type=oneshot
 User=vor
 WorkingDirectory=/home/vor
 Environment=PATH=/home/vor/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=/home/vor/.local/bin/vor avondvraag
+ExecStart=/home/vor/.local/bin/vor evening-question
 TimeoutStartSec=2min

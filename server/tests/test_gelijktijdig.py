@@ -125,5 +125,6 @@ def test_schrijvers_en_lezers_door_elkaar(brain):
     assert len(list((brain / "kennis").glob("K-*.md"))) == 18  # geen verloren of dubbele ID's
     assert g.index.is_actueel()
     status = subprocess.run(["git", "-C", str(brain), "status", "--porcelain"], capture_output=True, text=True).stdout
-    assert status.strip() == ""  # alles gecommit
+    # Alles gecommit, behalve leesregels die lezers na de laatste schrijfactie in het logboek zetten.
+    assert [r for r in status.splitlines() if ".vor/log/" not in r] == []
     g.sluit()

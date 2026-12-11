@@ -173,7 +173,7 @@ dagen sinds `laatst_bevestigd` en *h* de halveringstijd.
 | Les | 240 dagen |
 | Inzicht | 120 dagen |
 
-Slaapfase, elke nacht 03:00 (`scripts/vor-nacht`). Stap 1, 3, 4 en 6 rekent `vor slaapfase` zonder model; de
+Slaapfase, elke nacht 03:00 (`scripts/vor-nacht`). Stap 1, 3, 4 en 6 rekent `vor sleep` zonder model; de
 archivaris (Haiku) doet alleen inbox en dubbelen, en wordt alleen gestart als daar werk voor is:
 
 1. Inbox verwerken.
@@ -210,7 +210,7 @@ Acties: `aanmaak`, `bevestig`, `aanvulling`, `conflict`, `besluit_conflict`, `sa
 `herstel`, `relateer`, plus `zoek` en `lees` voor de monitoring.
 
 Git: één commit per actie of per nachtelijke ronde (`vor: <actie> <ID>`); geen remote; `index.db` in
-`.gitignore`; `vor herbouw` maakt de index opnieuw; handmatige wijzigingen worden bij de volgende sessie
+`.gitignore`; `vor rebuild` maakt de index opnieuw; handmatige wijzigingen worden bij de volgende sessie
 ingelezen.
 
 Terugdraaien: `vor brain log` toont de historie (`--zoek slaapfase` voor alleen de nachtelijke rondes);
@@ -259,6 +259,6 @@ de nulmeting bijgesteld.
 notitie buiten het filter bestaat voor die sessie niet: `zoek`, `lees` (ook relaties), `onthoud` (kandidaten, `doel`,
 `volgt_uit`), `bevestig`, `relateer`, `los_conflict`, `vergeet`, `conflicten` en de index negeren haar, met dezelfde melding als
 bij een onbekend ID. Dagboek en bronnen kennen geen kader en zijn alleen voor de eigenaar. Niet gezet betekent alles;
-gezet maar leeg betekent niets; een onbekend kader is een fout. `vor index-tekst` maakt de index voor de startcontext
+gezet maar leeg betekent niets; een onbekend kader is een fout. `vor index-text` maakt de index voor de startcontext
 van zo'n sessie; het volledige `INDEX.md` blijft voor de eigenaar en wordt ook na een schrijfactie van een beperkte
 sessie volledig bijgewerkt.

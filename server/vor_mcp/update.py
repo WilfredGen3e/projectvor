@@ -1,6 +1,6 @@
 """`vor update`: Vör bijwerken vanuit de repo op GitHub.
 
-- `vor update --controleer` haalt alleen op (git fetch) en schrijft de status voor de beheerpagina.
+- `vor update --check` haalt alleen op (git fetch) en schrijft de status voor de beheerpagina.
 - `vor update` werkt bij: alleen fast-forward op `main`, alleen zonder lokale wijzigingen. Daarna het
   Python-pakket opnieuw installeren, `vor apply` en `vor check`.
 - `vor update --terug` gaat terug naar de versie van vóór de laatste update.

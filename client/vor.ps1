@@ -12,7 +12,7 @@ if (-not (Select-String -Path "$ssh\config" -Pattern '^Host vor$' -Quiet -ErrorA
     Add-Content "$ssh\config" "`nHost vor`n  HostName $Adres`n  User vor`n  IdentityFile ~/.ssh/vor_sleutel"
 }
 
-$functie = 'function vor { ssh -t -o LogLevel=ERROR vor (".local/bin/vor praat " + ($args -join " ")) }'
+$functie = 'function vor { ssh -t -o LogLevel=ERROR vor (".local/bin/vor chat " + ($args -join " ")) }'
 New-Item -ItemType File -Force:$(-not (Test-Path $PROFILE)) $PROFILE -ErrorAction SilentlyContinue | Out-Null
 if (-not (Select-String -Path $PROFILE -Pattern 'function vor ' -Quiet)) { Add-Content $PROFILE $functie }
 

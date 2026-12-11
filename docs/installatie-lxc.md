@@ -136,7 +136,7 @@ Wacht tot de gebruiker "gedaan" zegt.
 pct exec "$VMID" -- su - vor -c 'cd ~/runtime && claude mcp list'
 pct exec "$VMID" -- su - vor -c 'cd ~/runtime && claude -p --model haiku \
   "Roep de MCP-tool zoek aan met vraag \"installatietest\" en antwoord alleen met het getal uit het veld aantal."'
-pct exec "$VMID" -- su - vor -c 'vor check --diep'
+pct exec "$VMID" -- su - vor -c 'vor check --deep'
 pct exec "$VMID" -- su - vor -c 'tail -n 3 /srv/vor-brain/.vor/log/*.jsonl'
 ```
 
@@ -144,7 +144,7 @@ pct exec "$VMID" -- su - vor -c 'tail -n 3 /srv/vor-brain/.vor/log/*.jsonl'
 
 - `claude mcp list` toont `vor` als verbonden (niet "Pending approval").
 - Het tweede commando antwoordt `0`.
-- `vor check --diep` geeft `✓ claude-login`.
+- `vor check --deep` geeft `✓ claude-login`.
 - Het logboek bevat een regel met `"actie": "zoek"` en `"vraag": "installatietest"`. **Dit is het bewijs dat
   Claude Code in de werkmap de geheugenserver gebruikt.** Ontbreekt die regel, stop dan en meld het.
 
@@ -195,7 +195,7 @@ Telegram loopt via `vor-brug.service` (ADR 0007): maak een bot bij @BotFather, z
 sudo systemctl enable --now vor-brug.service
 ```
 
-Extra chats koppel je met `vor profiel koppel <profiel>` (zie `vor profiel --help`). Had je nog de oude
+Extra chats koppel je met `vor profile link <profiel>` (zie `vor profile --help`). Had je nog de oude
 `vor-agent.service` of de Telegram-plugin: zet ze uit (`sudo systemctl disable --now vor-agent.service` en
 `claude plugin disable telegram@claude-plugins-official`), een bot heeft één lezer. Kijk met `claude plugin list` of er
 andere plugins meeladen, ook gesynchroniseerde: die kosten context in elke sessie.
@@ -222,7 +222,7 @@ van het geheugen buiten de container (ADR 0002). Doe dit alleen na akkoord van d
 Als gebruiker `vor` in de container:
 
 ```bash
-vor update --controleer   # alleen kijken (gebeurt ook elke nacht; zichtbaar op de beheerpagina)
+vor update --check   # alleen kijken (gebeurt ook elke nacht; zichtbaar op de beheerpagina)
 vor update                # bijwerken: git pull (alleen fast-forward), pakket opnieuw, vor apply, vor check
 vor update --terug        # terug naar de versie van vóór de laatste update
 ```
@@ -239,7 +239,7 @@ Sluit af met:
 Vör geïnstalleerd
 - LXC: <VMID> op <node>, IP <ip>, template <naam>
 - Stap 6 (geheugentest): geslaagd / mislukt (+ melding)
-- vor check --diep: <aantal problemen>
+- vor check --deep: <aantal problemen>
 - Beheerpagina: http://<ip>:8080 (401 zonder wachtwoord: ja/nee)
 - Slaapfase-timer: volgende run <tijd>
 - Back-up: ingesteld / nog niet

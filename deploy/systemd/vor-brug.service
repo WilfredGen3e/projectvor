@@ -11,7 +11,7 @@ User=vor
 WorkingDirectory=/home/vor
 Environment=PATH=/home/vor/.local/bin:/usr/local/bin:/usr/bin:/bin
 EnvironmentFile=/etc/vor/vor.env
-ExecStart=/home/vor/.local/bin/vor brug start
+ExecStart=/home/vor/.local/bin/vor bridge start
 Restart=always
 RestartSec=10
 TimeoutStopSec=30

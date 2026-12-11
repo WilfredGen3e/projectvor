@@ -1,10 +1,10 @@
-"""`vor waak`: de waakhond. Gewone code, geen tokens: kijkt, vergelijkt en meldt alleen bij een verandering.
+"""`vor watch`: de waakhond. Gewone code, geen tokens: kijkt, vergelijkt en meldt alleen bij een verandering.
 
 - Limieten van het abonnement (de mod `vor-meter`, zie limiet.py): een Telegram-bericht als een venster de grens
   `budget.melden_vanaf` haalt. Het bericht komt één keer per overschrijding; zakt het percentage (reset), dan mag het
   later weer.
 - Storing: de brug draait niet meer, of de slaapfase is mislukt. Dat gaat door de stilte en de daglimiet heen.
-- `vor waak --mag-achtergrond`: mag achtergrondwerk (de archivaris in de slaapfase, later leren) nu starten? Nee boven
+- `vor watch --allow-background`: mag achtergrondwerk (de archivaris in de slaapfase, later leren) nu starten? Nee boven
   `budget.achtergrond_stopt_bij`. Gesprekken met de eigenaar worden hier nooit door afgekapt. Is de meting oud of
   ontbreekt hij, dan mag het (we weten het niet).
 - Een bericht dat door stilte of daglimiet niet is verstuurd, telt niet als gemeld en wordt later opnieuw geprobeerd.

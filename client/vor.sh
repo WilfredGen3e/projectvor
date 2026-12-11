@@ -5,4 +5,4 @@ set -euo pipefail
 opties=""
 for a in "$@"; do opties+=" $(printf '%q' "$a")"; done
 tty=-T; [[ -t 0 && -t 1 ]] && tty=-t
-exec ssh $tty -o LogLevel=ERROR "${VOR_HOST:-vor}" ".local/bin/vor praat$opties"
+exec ssh $tty -o LogLevel=ERROR "${VOR_HOST:-vor}" ".local/bin/vor chat$opties"

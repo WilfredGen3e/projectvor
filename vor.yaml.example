@@ -44,7 +44,7 @@ profielen: {}                  # extra profielen naast jezelf; elk ziet alleen d
 #  gezin:
 #    naam: Gezin                 # hoe Vör dit profiel aanspreekt
 #    kaders: [gezin]             # alleen deze kaders; dagboek, werkmap en web zijn er niet
-# Maak ze met `vor profiel toevoegen` of in `vor setup` (uitgebreid), daarna `vor apply`.
+# Maak ze met `vor profile add` of in `vor setup` (uitgebreid), daarna `vor apply`.
 
 koppelingen:                   # externe MCP-servers; standaard uit
   github: false
