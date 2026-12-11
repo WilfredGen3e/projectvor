@@ -15,6 +15,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import legacy
+
 SYSTEMD_MAP = Path("/etc/systemd/system")
 
 
@@ -23,6 +25,7 @@ class Result:
     changed: list[str] = field(default_factory=list)
     restart: list[str] = field(default_factory=list)
     enabled: list[str] = field(default_factory=list)
+    retired: list[str] = field(default_factory=list)   # units with a Dutch name from before ADR 0013, removed
     manual: list[str] = field(default_factory=list)  # commands if sudo is not possible
     error: str | None = None
 
@@ -62,6 +65,7 @@ def sync(repo: Path, runtime: Path, *, target: Path = SYSTEMD_MAP, run=subproces
         duplicate = " ".join(str(p) for p in deviates.values())
         res.manual = [f"sudo cp {duplicate} {target}/ && sudo systemctl daemon-reload"]
         return res
+    was_active = _retire_legacy(res, run, target)
     for name, source in deviates.items():
         r = run(["sudo", "-n", "install", "-m", "644", "-o", "root", "-g", "root", str(source), str(target / name)],
                 capture_output=True, text=True)
@@ -81,8 +85,29 @@ def sync(repo: Path, runtime: Path, *, target: Path = SYSTEMD_MAP, run=subproces
         active = run(["systemctl", "is-active", name], capture_output=True, text=True).stdout.strip() == "active"
         if active and run(["sudo", "-n", "systemctl", "try-restart", name], capture_output=True, text=True).returncode == 0:
             res.restart.append(name)
+    for old in res.retired:   # what ran under a Dutch name keeps running under the new one
+        new = legacy.UNITS[old]
+        if old in was_active and new.endswith(".service") and (new in deviates or (target / new).exists()):
+            if run(["sudo", "-n", "systemctl", "enable", "--now", new], capture_output=True, text=True).returncode == 0:
+                res.enabled.append(new)
     _restart_bridge(res, run, restart_bridge)
     return res
+
+
+def _retire_legacy(res: Result, run, target: Path) -> set[str]:
+    """Stop, disable and remove units that still have a Dutch name. Returns which of them were running."""
+    was_active: set[str] = set()
+    for old in legacy.UNITS:
+        if not (target / old).exists():
+            continue
+        if run(["systemctl", "is-active", old], capture_output=True, text=True).stdout.strip() == "active":
+            was_active.add(old)
+        run(["sudo", "-n", "systemctl", "disable", "--now", old], capture_output=True, text=True)
+        run(["sudo", "-n", "rm", "-f", str(target / old)], capture_output=True, text=True)
+        res.retired.append(old)
+    if res.retired:
+        run(["sudo", "-n", "systemctl", "daemon-reload"], capture_output=True, text=True)
+    return was_active
 
 
 def _restart_bridge(res: Result, run, wish: bool) -> None:

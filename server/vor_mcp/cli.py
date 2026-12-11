@@ -525,6 +525,8 @@ def cmd_units(args: argparse.Namespace) -> int:
             print(f"  → {c}")
         return 0
     print(f"✓ systemd units updated: {', '.join(res.changed)}")
+    if res.retired:
+        print(f"  removed (old names): {', '.join(res.retired)}")
     if res.enabled:
         print(f"  enabled: {', '.join(res.enabled)}")
     if res.restart:
@@ -818,7 +820,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="short status").set_defaults(func=cmd_status)
     sub.add_parser("about", help="what is Vör?").set_defaults(func=cmd_about)
-    sub.add_parser("migrate", help="convert vor.yaml and brain to the current version (vor update does this itself)").set_defaults(
+    sub.add_parser("migrate", aliases=["migreer"], help="convert vor.yaml and brain to the current version (vor update does this itself)").set_defaults(
         func=cmd_migrate)
     pt = sub.add_parser("chat", help="talk to Vör in this terminal (options after it go to claude, e.g. -c)")
     pt.set_defaults(func=cmd_chat)
@@ -943,7 +945,7 @@ def main(argv: list[str] | None = None) -> int:
     up.set_defaults(func=cmd_update)
     un = sub.add_parser("units", help="install or update Vör's systemd units (passwordless sudo)")
     un.add_argument("--repo", help=argparse.SUPPRESS)
-    un.add_argument("--restart-bridge", dest="restart_bridge", action="store_true", help="also restart vor-bridge (new code after an update)")
+    un.add_argument("--restart-bridge", "--herstart-brug", dest="restart_bridge", action="store_true", help="also restart vor-bridge (new code after an update)")
     un.set_defaults(func=cmd_units)
     wk = sub.add_parser("watch", help="watchdog: report limits and outages (plain code, no tokens)")
     wk.add_argument("--dry-run", dest="dry", action="store_true", help="show what would be reported, without sending")

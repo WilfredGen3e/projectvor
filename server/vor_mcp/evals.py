@@ -204,7 +204,7 @@ def consumption_total(run: dict) -> dict | None:
         values = [m[key] for m in metas if m.get(key) is not None]
         return round(sum(values) / len(values), 4) if values else None
 
-    return {k: avg(k) for k in ("turns", "output", "cache_read", "cache_made", "entry", "cost")} | {"n": len(metas)}
+    return {k: avg(k) for k in ("turns", "output", "cache_read", "cache_made", "input", "cost")} | {"n": len(metas)}
 
 
 def consumption_text(run: dict) -> str:

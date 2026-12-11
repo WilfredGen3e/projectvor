@@ -25,7 +25,7 @@ from .slot import SlotTimeout, write_lock
 
 VERDICTS = ("new", "same", "addition", "pushback")
 ORIGINS = ("user_explicit", "user_casual", "external", "derived")
-REVERSED_ = {
+INVERSE_KIND = {
     "belongs_to": "contains", "about": "mentioned_in", "supports": "supported_by",
     "contradicts": "contradicted_by", "follows_from": "leads_to", "complements": "supplemented_by",
     "replaces": "superseded_by", "decided_based_on": "basis_for", "source": "source_of",
@@ -400,7 +400,7 @@ class Memory:
             source = self.index.row(r["from_id"])
             if source and not self.visible(source["scope"], source["type"]):
                 continue
-            relations.append({"kind": REVERSED_.get(r["kind"], r["kind"]), "id": r["from_id"],
+            relations.append({"kind": INVERSE_KIND.get(r["kind"], r["kind"]), "id": r["from_id"],
                              "title": source["title"] if source else None})
         log.write(self.brain, "read", id=n.id, by="claude")
         self.index.used([n.id], self.today())

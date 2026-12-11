@@ -117,9 +117,9 @@ def test_consumption_becomes_recorded_and_average(inst):
 
     data = {"num_turns": 3, "total_cost_usd": 0.02, "usage": {"input_tokens": 5, "output_tokens": 40,
                                                               "cache_read_input_tokens": 9000}}
-    assert consumption(data) == {"turns": 3, "entry": 5, "cache_read": 9000, "cache_made": None,
+    assert consumption(data) == {"turns": 3, "input": 5, "cache_read": 9000, "cache_made": None,
                               "output": 40, "cost": 0.02}
-    assert consumption({}) == {k: None for k in ("turns", "entry", "cache_read", "cache_made", "output", "cost")}
+    assert consumption({}) == {k: None for k in ("turns", "input", "cache_read", "cache_made", "output", "cost")}
 
     class Nep:
         def execute(self, **kw):

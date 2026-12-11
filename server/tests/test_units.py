@@ -119,3 +119,18 @@ def test_bridge_becomes_after_a_update_restart_but_only_if_it_runs(tmp_path, mon
     assert units.sync(repo, runtime, target=target, run=run, restart_bridge=True).restart == []
     run = NepRun(active={"vor-bridge.service"})
     assert units.sync(repo, runtime, target=target, run=run).restart == []  # zonder de wens: niet
+
+
+def test_units_with_a_dutch_name_are_retired_and_the_bridge_keeps_running(tmp_path, monkeypatch):
+    monkeypatch.setattr(units.shutil, "which", lambda n: "/usr/bin/sudo")
+    repo, runtime, target = create(tmp_path)
+    (target / "vor-brug.service").write_text("old bridge\n")
+    (target / "vor-slaapfase.timer").write_text("old timer\n")
+    run = NepRun(active={"vor-brug.service"})
+    res = units.sync(repo, runtime, target=target, run=run)
+    assert res.retired == ["vor-brug.service", "vor-slaapfase.timer"]
+    assert ["sudo", "-n", "systemctl", "disable", "--now", "vor-brug.service"] in run.calls
+    assert ["sudo", "-n", "rm", "-f", str(target / "vor-brug.service")] in run.calls
+    assert ["sudo", "-n", "systemctl", "enable", "--now", "vor-bridge.service"] in run.calls   # it was running
+    assert run.calls.index(["sudo", "-n", "systemctl", "disable", "--now", "vor-brug.service"]) < run.calls.index(
+        ["sudo", "-n", "systemctl", "enable", "--now", "vor-bridge.service"])

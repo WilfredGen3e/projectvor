@@ -36,7 +36,7 @@ STEPS = [Migration(2, "tone converted", yaml=_rename), Migration(3, "brain marke
 def test_without_migrations_remains_alles_like_the_was(scaffold):
     config, *_ = scaffold
     before_ = config.read_text()
-    assert migrations.migrate(config) == [] and config.read_text() == before_
+    assert migrations.migrate(config, migrations=[]) == [] and config.read_text() == before_
     assert settings.load(config)["version"] == 1
 
 

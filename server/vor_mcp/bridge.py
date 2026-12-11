@@ -74,7 +74,7 @@ def consumption(data: dict) -> dict:
     u = data.get("usage") or {}
     return {
         "turns": data.get("num_turns"),
-        "entry": u.get("input_tokens"),
+        "input": u.get("input_tokens"),
         "cache_read": u.get("cache_read_input_tokens"),
         "cache_made": u.get("cache_creation_input_tokens"),
         "output": u.get("output_tokens"),

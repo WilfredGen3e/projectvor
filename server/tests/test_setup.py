@@ -420,3 +420,15 @@ def test_apply_set_the_limit_meter_in_the_runtime_dir(inst, paths):
     mod = Path(paths["runtime"]) / "mods" / "vor-meter"
     assert (mod / ".claude-plugin" / "plugin.json").exists() and (mod / "hooks" / "register.ts").exists()
     assert not list(mod.rglob("*.test.ts"))  # tests belong in the repo, not in the runtime
+
+
+def test_apply_removes_generated_files_with_the_old_dutch_names(inst, paths):
+    Path(paths["brain"], ".vor").mkdir(parents=True)
+    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    runtime = Path(paths["runtime"])
+    old_agent = runtime / ".claude" / "agents" / "archivaris.md"
+    old_agent.write_text("<!-- Gegenereerd door `vor apply` uit x. -->", encoding="utf-8")
+    old_timer = runtime / "systemd" / "vor-slaapfase.timer"
+    old_timer.write_text("old", encoding="utf-8")
+    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    assert not old_agent.exists() and not old_timer.exists()
