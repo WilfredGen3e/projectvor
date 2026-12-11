@@ -98,7 +98,8 @@ runs from a generated workdir outside the repo ([ADR 0005](docs/adr/0005-runtime
 - The knowledge (`vor-brain`) stays on the LXC; only code is on GitHub.
 - Only `vor-mcp` writes in `vor-brain`, with a write lock.
 - Certainty, IDs and dates are computed by code, never by the model.
-- Changes go through pull requests; Vör may propose, the user merges.
+- Vör learns locally: what it learns (notes, skills, lessons) is stored in the brain and the skill store on your own machine, in local git repos without a remote. Vör never opens pull requests and never changes its own code.
+- GitHub is only for the software and the installation. Changes to the code go through pull requests that are made while building Vör, not by Vör itself.
 
 ## Quick testing (on the Mac or in the LXC)
 
