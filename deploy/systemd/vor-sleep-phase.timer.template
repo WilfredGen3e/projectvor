@@ -1,5 +1,5 @@
 [Unit]
-Description=Vör slaapfase elke nacht om 03:00 ({{timezone}})
+Description=Vör sleep phase every night at 03:00 ({{timezone}})
 
 [Timer]
 OnCalendar=*-*-* 03:00:00 {{timezone}}

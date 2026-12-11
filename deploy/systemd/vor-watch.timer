@@ -1,5 +1,5 @@
 [Unit]
-Description=Vör waakhond (herinneringen en bewaking) elke twee minuten
+Description=Vör watch (reminders and monitoring) every two minutes
 
 [Timer]
 OnBootSec=5min

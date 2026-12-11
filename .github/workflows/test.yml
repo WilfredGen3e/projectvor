@@ -18,26 +18,26 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: pytest -q
 
-  installatie:
-    # Het installatiescript op een schone Ubuntu-machine met systemd, en de weigering zonder systemd.
+  install:
+    # The install script on a clean Ubuntu machine with systemd, and the refusal without systemd.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: Zonder systemd verandert er niets
+      - name: Without systemd nothing changes
         run: |
           docker run --rm -v "$PWD/scripts/get-vor.sh:/get-vor.sh:ro" -e VOR_REF=x ubuntu:24.04 bash -c '
-            if bash /get-vor.sh >uit.txt 2>&1; then echo "had moeten weigeren"; exit 1; fi
-            grep -q "Geen systemd" uit.txt && ! id vor 2>/dev/null && test ! -e /etc/vor'
-      - name: Installeren
+            if bash /get-vor.sh >out.txt 2>&1; then echo "should have refused"; exit 1; fi
+            grep -q "No systemd" out.txt && ! id vor 2>/dev/null && test ! -e /etc/vor'
+      - name: Install
         run: |
-          git clone -q --bare . /tmp/bron.git
-          git --git-dir=/tmp/bron.git update-ref refs/heads/main "$(git rev-parse HEAD)"
-          chmod -R a+rX /tmp/bron.git
+          git clone -q --bare . /tmp/source.git
+          git --git-dir=/tmp/source.git update-ref refs/heads/main "$(git rev-parse HEAD)"
+          chmod -R a+rX /tmp/source.git
           sudo git config --system --add safe.directory '*'
-          sudo env VOR_REPO_URL=/tmp/bron.git VOR_REF="$(git rev-parse HEAD)" VOR_NOT_INTERACTIVE=1 VOR_NAME=Test bash scripts/get-vor.sh
-      - name: Controleren
+          sudo env VOR_REPO_URL=/tmp/source.git VOR_REF="$(git rev-parse HEAD)" VOR_NOT_INTERACTIVE=1 VOR_NAME=Test bash scripts/get-vor.sh
+      - name: Verify
         run: |
           sudo runuser -l vor -c 'vor --version && vor skill list && vor learn-budget && test -f ~/runtime/CLAUDE.md'
           sudo runuser -l vor -c 'vor check' | tee check.txt || true
@@ -45,7 +45,7 @@ jobs:
           test "$(sudo stat -c %U:%a /etc/vor)" = vor:700
           test "$(sudo stat -c %U /srv/vor-brain/INDEX.md)" = vor
           sudo systemctl start vor-watch.service && ! systemctl is-failed vor-watch.service
-      - name: Nog een keer draaien is veilig
+      - name: Running again is safe
         run: |
-          sudo env VOR_REPO_URL=/tmp/bron.git VOR_REF="$(git rev-parse HEAD)" VOR_NOT_INTERACTIVE=1 VOR_NAME=Test bash scripts/get-vor.sh
+          sudo env VOR_REPO_URL=/tmp/source.git VOR_REF="$(git rev-parse HEAD)" VOR_NOT_INTERACTIVE=1 VOR_NAME=Test bash scripts/get-vor.sh
           sudo runuser -l vor -c 'git -C ~/vor status --porcelain' | { ! grep -v vor.yaml; }

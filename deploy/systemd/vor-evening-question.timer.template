@@ -1,5 +1,5 @@
 [Unit]
-Description=Vör avondvraag om {{evening_question}} ({{timezone}})
+Description=Vör evening question at {{evening_question}} ({{timezone}})
 
 [Timer]
 OnCalendar=*-*-* {{evening_question}}:00 {{timezone}}

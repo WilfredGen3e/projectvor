@@ -1,5 +1,5 @@
 [Unit]
-Description=Vör waakhond (limieten van het abonnement en storingen; meldt alleen bij een verandering)
+Description=Vör watch (subscription limits and outages; only reports on a change)
 
 [Service]
 Type=oneshot

@@ -1,5 +1,5 @@
 [Unit]
-Description=Vör briefing (een Telegram-bericht; gewone code, geen tokens)
+Description=Vör briefing (a Telegram message; plain code, no tokens)
 
 [Service]
 Type=oneshot

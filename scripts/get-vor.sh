@@ -1,134 +1,134 @@
 #!/usr/bin/env bash
-# Installeer Vör op een Linux-machine of LXC (ook WSL2 met systemd). Draai als root:
+# Install Vör on a Linux machine or LXC (also WSL2 with systemd). Run as root:
 #
 #   curl -fsSL https://github.com/WilfredGen3e/projectvor/releases/latest/download/get-vor.sh | sudo bash
 #
-# Wat het doet, in deze volgorde:
-#   1. controleert alles wat nodig is; ontbreekt er iets, dan verandert er niets;
-#   2. maakt de gebruiker `vor` en zijn mappen (bestaande mappen blijven zoals ze zijn);
-#   3. haalt precies de release-versie op (de commit wordt gecontroleerd) en installeert;
-#   4. start de instelwizard, zet de timers aan en zegt wat je nog zelf doet (inloggen bij Claude).
-# Nog eens draaien is veilig. Het geeft de gebruiker `vor` geen sudo-rechten.
+# What it does, in this order:
+#   1. checks everything that is needed; if something is missing, nothing changes;
+#   2. creates the user `vor` and its directories (existing directories stay as they are);
+#   3. fetches exactly the release version (the commit is verified) and installs it;
+#   4. starts the setup wizard, switches on the timers and says what you still do yourself (log in to Claude).
+# Running it again is safe. It gives the user `vor` no sudo rights.
 set -euo pipefail
 
-VERSIE="__VERSIE__"   # ingevuld door de release
+VERSION="__VERSION__"   # filled in by the release
 COMMIT="__COMMIT__"
 REPO_URL="${VOR_REPO_URL:-https://github.com/WilfredGen3e/projectvor.git}"
-GEBRUIKER=vor
-THUIS=/home/vor
-MAP="$THUIS/vor"
+USER_NAME=vor
+HOME_DIR=/home/vor
+DIR="$HOME_DIR/vor"
 
-zeg() { printf '%s\n' "$*"; }
-stop() { printf '✗ %s\n' "$*" >&2; exit 1; }
+say() { printf '%s\n' "$*"; }
+die() { printf '✗ %s\n' "$*" >&2; exit 1; }
 
-# Het pad hier zelf zetten: niet elk systeem neemt ~/.local/bin vanzelf mee.
-als_vor() { runuser -l "$GEBRUIKER" -c "export PATH=\"\$HOME/.local/bin:\$PATH\"; $1"; }
+# Set the path here ourselves: not every system includes ~/.local/bin by itself.
+as_vor() { runuser -l "$USER_NAME" -c "export PATH=\"\$HOME/.local/bin:\$PATH\"; $1"; }
 
-controleer() {
-  [[ "$(uname -s)" == "Linux" ]] || stop "Vör draait op Linux (op Windows: in WSL2)."
-  [[ $EUID -eq 0 ]] || stop "Draai dit als root:  curl -fsSL <adres> | sudo bash"
-  [[ -d /run/systemd/system ]] || stop "Geen systemd. Vör heeft systemd nodig voor de brug en de timers.
-  In WSL2: zet in /etc/wsl.conf  [boot]  systemd=true  en start WSL opnieuw (wsl --shutdown)."
-  local ontbreekt=()
-  command -v git >/dev/null || ontbreekt+=(git)
-  command -v curl >/dev/null || ontbreekt+=(curl)
-  command -v python3 >/dev/null || ontbreekt+=(python3)
-  command -v runuser >/dev/null || ontbreekt+=(util-linux)
+check() {
+  [[ "$(uname -s)" == "Linux" ]] || die "Vör runs on Linux (on Windows: in WSL2)."
+  [[ $EUID -eq 0 ]] || die "Run this as root:  curl -fsSL <address> | sudo bash"
+  [[ -d /run/systemd/system ]] || die "No systemd. Vör needs systemd for the bridge and the timers.
+  In WSL2: set in /etc/wsl.conf  [boot]  systemd=true  and restart WSL (wsl --shutdown)."
+  local missing=()
+  command -v git >/dev/null || missing+=(git)
+  command -v curl >/dev/null || missing+=(curl)
+  command -v python3 >/dev/null || missing+=(python3)
+  command -v runuser >/dev/null || missing+=(util-linux)
   if command -v python3 >/dev/null; then
-    python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || stop "Python 3.11 of nieuwer nodig."
-    python3 -c 'import venv, ensurepip' 2>/dev/null || ontbreekt+=(python3-venv)
+    python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || die "Python 3.11 or newer needed."
+    python3 -c 'import venv, ensurepip' 2>/dev/null || missing+=(python3-venv)
   fi
-  [[ ${#ontbreekt[@]} -eq 0 ]] || stop "Eerst installeren:  apt-get install -y ${ontbreekt[*]}"
-  if [[ "$VERSIE" == __*__ ]]; then
-    [[ -n "${VOR_REF:-}" ]] || stop "Dit is het sjabloon uit de repo; gebruik het script van een release (of zet VOR_REF)."
-    VERSIE="$VOR_REF"; COMMIT="$VOR_REF"
+  [[ ${#missing[@]} -eq 0 ]] || die "Install first:  apt-get install -y ${missing[*]}"
+  if [[ "$VERSION" == __*__ ]]; then
+    [[ -n "${VOR_REF:-}" ]] || die "This is the template from the repo; use the script from a release (or set VOR_REF)."
+    VERSION="$VOR_REF"; COMMIT="$VOR_REF"
   fi
 }
 
-maak_gebruiker_en_mappen() {
-  if ! id "$GEBRUIKER" >/dev/null 2>&1; then
-    useradd --create-home --home-dir "$THUIS" --shell /bin/bash "$GEBRUIKER"
-    zeg "✓ gebruiker $GEBRUIKER gemaakt"
+create_user_and_dirs() {
+  if ! id "$USER_NAME" >/dev/null 2>&1; then
+    useradd --create-home --home-dir "$HOME_DIR" --shell /bin/bash "$USER_NAME"
+    say "✓ user $USER_NAME created"
   fi
-  [[ "$(getent passwd "$GEBRUIKER" | cut -d: -f6)" == "$THUIS" ]] || stop "De gebruiker $GEBRUIKER bestaat met een andere thuismap dan $THUIS."
-  local pad rechten
-  for regel in /etc/vor:700 /var/lib/vor:750 /srv/vor-brain:700 /var/www/vor:750; do
-    pad="${regel%:*}"; rechten="${regel#*:}"
-    [[ -d "$pad" ]] || install -d -m "$rechten" -o "$GEBRUIKER" -g "$GEBRUIKER" "$pad"
+  [[ "$(getent passwd "$USER_NAME" | cut -d: -f6)" == "$HOME_DIR" ]] || die "The user $USER_NAME exists with a different home directory than $HOME_DIR."
+  local path perms
+  for entry in /etc/vor:700 /var/lib/vor:750 /srv/vor-brain:700 /var/www/vor:750; do
+    path="${entry%:*}"; perms="${entry#*:}"
+    [[ -d "$path" ]] || install -d -m "$perms" -o "$USER_NAME" -g "$USER_NAME" "$path"
   done
-  getent group www-data >/dev/null && chgrp www-data /var/www/vor || true   # nginx mag de beheerpagina lezen
-  # Ook voor wie zelf inlogt als vor. Bash leest .bash_profile of .bash_login in plaats van .profile als die bestaan.
-  local profiel
-  for profiel in .profile .bash_profile .bash_login; do
-    [[ "$profiel" == .profile || -f "$THUIS/$profiel" ]] || continue
-    grep -qs 'pad voor vor' "$THUIS/$profiel" && continue
-    echo 'export PATH="$HOME/.local/bin:$PATH"  # pad voor vor' >> "$THUIS/$profiel"
-    chown "$GEBRUIKER:$GEBRUIKER" "$THUIS/$profiel"
+  getent group www-data >/dev/null && chgrp www-data /var/www/vor || true   # nginx may read the admin page
+  # Also for whoever logs in as vor themselves. Bash reads .bash_profile or .bash_login instead of .profile if those exist.
+  local profile_file
+  for profile_file in .profile .bash_profile .bash_login; do
+    [[ "$profile_file" == .profile || -f "$HOME_DIR/$profile_file" ]] || continue
+    grep -qs 'path for vor' "$HOME_DIR/$profile_file" && continue
+    echo 'export PATH="$HOME/.local/bin:$PATH"  # path for vor' >> "$HOME_DIR/$profile_file"
+    chown "$USER_NAME:$USER_NAME" "$HOME_DIR/$profile_file"
   done
 }
 
-haal_op() {
-  if [[ -d "$MAP/.git" ]]; then
-    zeg "✓ $MAP bestaat al; die versie blijft (bijwerken doe je met: vor update)"
+fetch() {
+  if [[ -d "$DIR/.git" ]]; then
+    say "✓ $DIR already exists; that version stays (update with: vor update)"
   else
-    als_vor "git clone -q '$REPO_URL' '$MAP'"
-    als_vor "cd '$MAP' && git checkout -q -B main '$COMMIT' && git branch -q --set-upstream-to=origin/main main"
-    [[ "$(als_vor "git -C '$MAP' rev-parse HEAD")" == "$(als_vor "git -C '$MAP' rev-parse '$COMMIT^{commit}'")" ]] \
-      || stop "De opgehaalde versie klopt niet met de release ($COMMIT)."
-    zeg "✓ Vör $VERSIE opgehaald"
+    as_vor "git clone -q '$REPO_URL' '$DIR'"
+    as_vor "cd '$DIR' && git checkout -q -B main '$COMMIT' && git branch -q --set-upstream-to=origin/main main"
+    [[ "$(as_vor "git -C '$DIR' rev-parse HEAD")" == "$(as_vor "git -C '$DIR' rev-parse '$COMMIT^{commit}'")" ]] \
+      || die "The fetched version does not match the release ($COMMIT)."
+    say "✓ Vör $VERSION fetched"
   fi
-  als_vor "cd '$MAP' && VOR_NO_WIZARD=1 ./install.sh >/dev/null"
-  zeg "✓ geïnstalleerd"
+  as_vor "cd '$DIR' && VOR_NO_WIZARD=1 ./install.sh >/dev/null"
+  say "✓ installed"
 }
 
-stel_in() {
-  if [[ -f "$MAP/vor.yaml" ]]; then
-    als_vor "vor apply >/dev/null"
-    zeg "✓ bestaande instellingen toegepast"
+configure() {
+  if [[ -f "$DIR/vor.yaml" ]]; then
+    as_vor "vor apply >/dev/null"
+    say "✓ existing settings applied"
   elif [[ -z "${VOR_NOT_INTERACTIVE:-}" ]] && { : </dev/tty; } 2>/dev/null; then
-    als_vor "vor setup" </dev/tty || zeg "! De wizard is niet afgerond; draai later als $GEBRUIKER: vor setup"
-  elif [[ -n "${VOR_NAME:-}" ]]; then   # zonder vragen, bijvoorbeeld in een script
-    als_vor "vor setup --non-interactive --naam $(printf '%q' "$VOR_NAME")" || zeg "! Instellen is mislukt"
+    as_vor "vor setup" </dev/tty || say "! The wizard was not finished; run later as $USER_NAME: vor setup"
+  elif [[ -n "${VOR_NAME:-}" ]]; then   # without questions, for example in a script
+    as_vor "vor setup --non-interactive --name $(printf '%q' "$VOR_NAME")" || say "! Setup failed"
   else
-    zeg "! Geen toetsenbord om vragen te stellen (zet eventueel VOR_NAME)."
+    say "! No keyboard to ask questions (optionally set VOR_NAME)."
   fi
 }
 
-zet_diensten_aan() {
-  local f naam
-  for f in "$MAP"/deploy/systemd/vor-*.service "$MAP"/deploy/systemd/vor-*.timer "$THUIS"/runtime/systemd/vor-*.timer; do
+enable_services() {
+  local f name
+  for f in "$DIR"/deploy/systemd/vor-*.service "$DIR"/deploy/systemd/vor-*.timer "$HOME_DIR"/runtime/systemd/vor-*.timer; do
     [[ -f "$f" ]] && install -m 644 "$f" "/etc/systemd/system/$(basename "$f")"
   done
   systemctl daemon-reload
   for f in /etc/systemd/system/vor-*.timer; do
-    naam="$(basename "$f")"
-    systemctl enable -q --now "$naam" && zeg "✓ $naam"
+    name="$(basename "$f")"
+    systemctl enable -q --now "$name" && say "✓ $name"
   done
   if grep -qs '^TELEGRAM_BOT_TOKEN=.\+' /etc/vor/vor.env; then
-    systemctl enable -q --now vor-bridge.service && zeg "✓ vor-bridge.service (Telegram)"
+    systemctl enable -q --now vor-bridge.service && say "✓ vor-bridge.service (Telegram)"
   fi
 }
 
 main() {
-  controleer
-  maak_gebruiker_en_mappen
-  haal_op
-  stel_in
-  if [[ ! -f "$MAP/vor.yaml" ]]; then
-    zeg ""
-    zeg "Nog niet klaar: Vör is niet ingesteld. Draai als $GEBRUIKER  vor setup  en daarna dit script nog een keer."
+  check
+  create_user_and_dirs
+  fetch
+  configure
+  if [[ ! -f "$DIR/vor.yaml" ]]; then
+    say ""
+    say "Not done yet: Vör is not configured. Run as $USER_NAME  vor setup  and then this script once more."
     exit 1
   fi
-  zet_diensten_aan
-  zeg ""
-  zeg "Klaar. Nog zelf doen:"
-  if ! als_vor 'command -v claude >/dev/null || test -x "$HOME/.local/bin/claude"'; then
-    zeg "  1. Claude Code installeren:  su - $GEBRUIKER -c 'curl -fsSL https://claude.ai/install.sh | bash'"
+  enable_services
+  say ""
+  say "Done. Still to do yourself:"
+  if ! as_vor 'command -v claude >/dev/null || test -x "$HOME/.local/bin/claude"'; then
+    say "  1. Install Claude Code:  su - $USER_NAME -c 'curl -fsSL https://claude.ai/install.sh | bash'"
   fi
-  zeg "  • Inloggen en de werkmap vertrouwen:  su - $GEBRUIKER, dan  cd ~/runtime && claude   (daarna /exit)"
-  zeg "  • Controleren:  su - $GEBRUIKER -c 'vor check'"
-  zeg "  • Optioneel, zodat 'vor update' ook diensten bijwerkt: geef $GEBRUIKER sudo zonder wachtwoord (jouw keuze)."
+  say "  • Log in and trust the workdir:  su - $USER_NAME, then  cd ~/runtime && claude   (then /exit)"
+  say "  • Check:  su - $USER_NAME -c 'vor check'"
+  say "  • Optional, so that 'vor update' also updates services: give $USER_NAME passwordless sudo (your choice)."
 }
 
-# Alles staat in functies en wordt pas hier aangeroepen: een half gedownload script voert niets uit.
+# Everything is in functions and only called here: a half-downloaded script runs nothing.
 main "$@"

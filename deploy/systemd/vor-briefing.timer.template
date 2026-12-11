@@ -1,5 +1,5 @@
 [Unit]
-Description=Vör ochtendbriefing om {{briefing}} ({{timezone}})
+Description=Vör morning briefing at {{briefing}} ({{timezone}})
 
 [Timer]
 OnCalendar=*-*-* {{briefing}}:00 {{timezone}}

@@ -1,5 +1,5 @@
 [Unit]
-Description=Vör avondvraag (een Telegram-bericht; gewone code, geen tokens)
+Description=Vör evening question (a Telegram message; plain code, no tokens)
 
 [Service]
 Type=oneshot

@@ -1,8 +1,8 @@
 [Unit]
-Description=Vör brug (Telegram naar het juiste profiel, een Claude-sessie per bericht)
+Description=Vör bridge (Telegram to the right profile, one Claude session per message)
 After=network-online.target
 Wants=network-online.target
-# Eén lezer per bot: de plugin-agent en de brug mogen niet tegelijk draaien.
+# One reader per bot: the plugin agent and the bridge must not run at the same time.
 Conflicts=vor-agent.service
 
 [Service]
@@ -15,7 +15,7 @@ ExecStart=/home/vor/.local/bin/vor bridge start
 Restart=always
 RestartSec=10
 TimeoutStopSec=30
-# De Claude-sessies per bericht draaien binnen deze service.
+# The Claude sessions per message run inside this service.
 MemoryMax=1500M
 
 [Install]

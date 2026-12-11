@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Het `vor`-commando op je eigen Mac of Linux-computer: typ `vor` en je praat met je Vör.
-# `vor -c` gaat verder met het vorige gesprek. De verbinding is SSH; de naam `vor` staat in ~/.ssh/config.
+# The `vor` command on your own Mac or Linux computer: type `vor` and you talk to your Vör.
+# `vor -c` continues the previous conversation. The connection is SSH; the name `vor` is in ~/.ssh/config.
 set -euo pipefail
-opties=""
-for a in "$@"; do opties+=" $(printf '%q' "$a")"; done
+options=""
+for a in "$@"; do options+=" $(printf '%q' "$a")"; done
 tty=-T; [[ -t 0 && -t 1 ]] && tty=-t
-exec ssh $tty -o LogLevel=ERROR "${VOR_HOST:-vor}" ".local/bin/vor chat$opties"
+exec ssh $tty -o LogLevel=ERROR "${VOR_HOST:-vor}" ".local/bin/vor chat$options"

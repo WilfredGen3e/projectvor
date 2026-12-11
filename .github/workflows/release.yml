@@ -12,20 +12,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - name: Installatiescript vastzetten op deze versie
+      - name: Pin the install script to this version
         run: |
           mkdir dist
-          sed -e "s/^VERSIE=\"__VERSIE__\"/VERSIE=\"${GITHUB_REF_NAME}\"/" \
+          sed -e "s/^VERSION=\"__VERSION__\"/VERSION=\"${GITHUB_REF_NAME}\"/" \
               -e "s/^COMMIT=\"__COMMIT__\"/COMMIT=\"${GITHUB_SHA}\"/" scripts/get-vor.sh > dist/get-vor.sh
-          ! grep -E '^(VERSIE|COMMIT)="__' dist/get-vor.sh
+          ! grep -E '^(VERSION|COMMIT)="__' dist/get-vor.sh
           bash -n dist/get-vor.sh
           cd dist && sha256sum get-vor.sh > get-vor.sh.sha256
-      - name: Release maken
+      - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" dist/get-vor.sh dist/get-vor.sh.sha256 --title "Vör $GITHUB_REF_NAME" \
-            --notes "Installeren (als root, op Linux met systemd):
+            --notes "Install (as root, on Linux with systemd):
           \`curl -fsSL https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/get-vor.sh | sudo bash\`
 
-          Eerst controleren kan met het bestand \`get-vor.sh.sha256\`."
+          You can verify first with the file \`get-vor.sh.sha256\`."
