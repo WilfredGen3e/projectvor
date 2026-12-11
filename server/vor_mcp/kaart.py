@@ -13,6 +13,7 @@ from pathlib import Path
 
 from . import git_brain, logboek
 from .geheugen import lijkt_geheim
+from .slot import schrijfslot
 
 MAX_TEKENS = 1200
 MIN_TEKENS = 40
@@ -56,18 +57,20 @@ def schrijf(brain, tekst: str, *, door: str = "slaapfase", nu: datetime | None =
     nu = nu or datetime.now(timezone.utc)
     p = pad(brain)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(f"<!-- bijgewerkt: {nu.isoformat(timespec='seconds')} -->\n{tekst}\n", encoding="utf-8")
-    logboek.schrijf(Path(brain), "kaart", door=door, tekens=len(tekst))
-    git_brain.commit(Path(brain), f"kaart: bijgewerkt (door {door})")
+    with schrijfslot(Path(brain) / ".vor"):
+        p.write_text(f"<!-- bijgewerkt: {nu.isoformat(timespec='seconds')} -->\n{tekst}\n", encoding="utf-8")
+        logboek.schrijf(Path(brain), "kaart", door=door, tekens=len(tekst))
+        git_brain.commit(Path(brain), f"kaart: bijgewerkt (door {door})")
 
 
 def wis(brain, *, door: str = "gebruiker") -> bool:
     p = pad(brain)
-    if not p.exists():
-        return False
-    p.unlink()
-    logboek.schrijf(Path(brain), "kaart-wis", door=door)
-    git_brain.commit(Path(brain), f"kaart: gewist (door {door})")
+    with schrijfslot(Path(brain) / ".vor"):
+        if not p.exists():
+            return False
+        p.unlink()
+        logboek.schrijf(Path(brain), "kaart-wis", door=door)
+        git_brain.commit(Path(brain), f"kaart: gewist (door {door})")
     return True
 
 

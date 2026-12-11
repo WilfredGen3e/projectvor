@@ -242,6 +242,35 @@ def cmd_herbouw(args: argparse.Namespace) -> int:
     return 1 if uit["problemen"] else 0
 
 
+def cmd_brain(args: argparse.Namespace) -> int:
+    from . import git_brain
+    from .geheugen import GeheugenFout
+
+    try:
+        g = _geheugen(args)
+        if args.actie == "log":
+            rijen = git_brain.historie(g.brain, n=args.n, zoek=args.zoek)
+            if args.json:
+                _json({"commits": rijen})
+            for r in rijen if not args.json else []:
+                print(f"{r['commit']}  {r['tijd'][:16].replace('T', ' ')}  {r['onderwerp']}")
+            return 0
+        if not args.commit:
+            print("✗ geef de commit op: vor brain revert <commit> (zie `vor brain log`)", file=sys.stderr)
+            return 2
+        r = g.revert(args.commit, droog=args.dry_run)
+    except (GeheugenFout, git_brain.GitFout) as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 2
+    if args.dry_run:
+        print(f"Zou terugdraaien: {r['commit']}  {r['onderwerp']}")
+    else:
+        print(f"✓ Teruggedraaid: {r['commit']}  {r['onderwerp']}")
+        for p in r["problemen"]:
+            print(f"  ! {p}")
+    return 0
+
+
 def cmd_index_tekst(args: argparse.Namespace) -> int:
     """Druk de index af die bij de kaders van deze sessie hoort (VOR_KADERS); voor de SessionStart-hook."""
     from .geheugen import GeheugenFout
@@ -881,6 +910,15 @@ def main(argv: list[str] | None = None) -> int:
     le = sub.add_parser("lees", help="lees één notitie")
     le.add_argument("id")
     le.set_defaults(func=cmd_lees)
+
+    br = sub.add_parser("brain", help="de geschiedenis van de brain bekijken of een commit terugdraaien")
+    br.add_argument("actie", choices=["log", "revert"])
+    br.add_argument("commit", nargs="?", help="(revert) commit uit `vor brain log`")
+    br.add_argument("-n", type=int, default=20, help="(log) aantal commits")
+    br.add_argument("--zoek", help="(log) alleen commits met deze tekst in de boodschap, bijv. slaapfase")
+    br.add_argument("--dry-run", action="store_true", help="(revert) alleen laten zien wat er terugdraait")
+    br.add_argument("--json", action="store_true")
+    br.set_defaults(func=cmd_brain)
 
     sf = sub.add_parser("slaapfase", help="nachtelijk onderhoud (archief, gebruik, INDEX.md) en werklijst")
     sf.add_argument("--json", action="store_true", help="volledige werklijst als JSON (voor de archivaris)")

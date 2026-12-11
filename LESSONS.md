@@ -2,6 +2,18 @@
 
 Korte lessen uit het bouwen van Vör. Nieuwste bovenaan. Per les: wat er gebeurde, en wat we voortaan doen.
 
+## 2026-12-11
+
+- **Een `flock` op een nieuw bestandshandvat blokkeert ook je eigen proces.** Toen lezers (`zoek`) het schrijfslot gingen
+  nemen voor het herbouwen van de index, hing `onthoud` zichzelf vast: het houdt het slot en roept intern `zoek` aan. Het slot
+  is nu herbruikbaar binnen één thread (teller per slotbestand). Test het slot dus altijd met geneste aanroepen, en laat een
+  test het slot vasthouden vanuit een andere thread of ander proces; binnen dezelfde thread slaagt een tweede `schrijfslot` nu.
+- **Een lezer die de index "verouderd" vindt, kan een schrijver halverwege betrappen.** De schrijver zet de handtekening pas
+  na de notities. Herbouw als lezer daarom alleen onder het slot en controleer na het wachten opnieuw (ADR 0011).
+- **Bij een revert horen logboek en ID-teller niet mee terug.** Beide staan in git; een gewone `git revert` van een
+  aanmaak-commit zou het ID vrijgeven en het gebruik uit het logboek wissen. `vor brain revert` zet beide terug naar de stand van
+  vóór de revert. De allereerste commit en merges worden geweigerd.
+
 ## 2026-12-10
 
 - **Een installatiescript is pas getest op een schone machine.** De eerste echte run in CI vond dat `vor` voor de nieuwe

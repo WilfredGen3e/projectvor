@@ -21,7 +21,7 @@ from .config import Config, laad
 from .ids import MAPPEN, VOORVOEGSELS, Teller, dagboek_id
 from .index import Index
 from .notitie import ZONDER_ZEKERHEID, Notitie
-from .slot import schrijfslot
+from .slot import SlotTimeout, schrijfslot
 
 OORDELEN = ("nieuw", "zelfde", "aanvulling", "tegenspraak")
 HERKOMSTEN = ("gebruiker_expliciet", "gebruiker_terloops", "extern", "afgeleid")
@@ -96,9 +96,12 @@ class Geheugen:
 
     @contextmanager
     def _schrijven(self):
-        with schrijfslot(self.brain / ".vor"):
-            self.index.zorg_actueel()
-            yield
+        try:
+            with schrijfslot(self.brain / ".vor"):
+                self.index.zorg_actueel(onder_slot=True)
+                yield
+        except SlotTimeout:
+            raise GeheugenFout("het geheugen is bezig met een andere schrijfactie; probeer het zo opnieuw") from None
 
     def _klaar(self, bericht: str, gewijzigd: list[Notitie]) -> None:
         for n in gewijzigd:
@@ -643,6 +646,29 @@ class Geheugen:
             return {"status": "bijgewerkt", "id": id_}
 
     # ------------------------------------------------------------ onderhoud
+
+    def revert(self, commit: str, *, droog: bool = False) -> dict:
+        """Draai één commit in de brain terug (nieuwe commit, historie blijft). Logboek en teller blijven staan."""
+        from .index_md import schrijf_index_md
+
+        with self._schrijven():
+            try:
+                onderwerp = git_brain.revert_begin(self.brain, commit)
+            except git_brain.GitFout as e:
+                raise GeheugenFout(str(e)) from None
+            if droog:
+                git_brain.revert_afbreken(self.brain)
+                return {"status": "droog", "commit": commit, "onderwerp": onderwerp}
+            self.index.herbouw()
+            logboek.schrijf(self.brain, "revert", commit=commit, onderwerp=onderwerp, door="gebruiker")
+            schrijf_index_md(self)
+            self.index.bij_handtekening()
+            if not git_brain.commit(self.brain, f"vor: revert {commit} ({onderwerp})"):
+                git_brain.revert_afbreken(self.brain)
+                self.index.herbouw()
+                raise GeheugenFout(f"commit {commit} draaide niets terug")
+        return {"status": "teruggedraaid", "commit": commit, "onderwerp": onderwerp,
+                "problemen": self.index.problemen}
 
     def herbouw(self) -> dict:
         with schrijfslot(self.brain / ".vor"):

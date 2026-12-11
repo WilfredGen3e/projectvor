@@ -234,6 +234,16 @@ Verzameld om in één of twee avonden langs te lopen. Niets hiervan blokkeert he
 8. Slaapfase met de hand: `vor-nacht`; daarna de beheerpagina openen op poort 8080 (nginx met
    `htpasswd`) en een export downloaden.
 
+- 2026-12-11 — Gelijktijdigheid en terugdraaien (ADR 0011): lezers herbouwen de index alleen onder het slot, slot met
+  time-out en herbruikbaar binnen een thread, SQLite-time-out, `kaart` onder het slot, mislukte commits in het logboek
+  (`git-fout`). Nieuw: `vor brain log` en `vor brain revert <commit> [--dry-run]` (logboek en ID-teller blijven staan).
+  Test met drie schrijvende en twee lezende processen tegelijk.
+
+## Volgende stap
+
+- Engelse CLI-commando's en MCP-toolnamen (besluit van de eigenaar 2026-12-11): eerst een plan met oude namen als alias.
+  Gesprekstaal blijft die van de gebruiker (`taal` in `vor.yaml`).
+
 ## Nog niet gedaan uit PRD §8
 
 - Wizard in het Engels (nu alleen Nederlands).
