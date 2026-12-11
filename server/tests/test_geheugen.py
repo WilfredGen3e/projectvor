@@ -321,7 +321,7 @@ def test_tools_via_mcp(brain, monkeypatch):
 
 
 def test_vergeet_archiveert_zonder_te_wissen_en_heft_conflict_op(g, brain):
-    a = g.onthoud("Stefans hond heet Bram en is een labrador.", kader="gezin")["id"]
+    a = g.onthoud("Annas hond heet Bram en is een labrador.", kader="gezin")["id"]
     b = g.onthoud("De kat heet Mees en is zwart.", kader="gezin")["id"]
     g.relateer(a, "weerspreekt", b)
     uit = g.vergeet([a], "dat was testinhoud")
@@ -338,7 +338,7 @@ def test_vergeet_archiveert_zonder_te_wissen_en_heft_conflict_op(g, brain):
 
 
 def test_vergeet_meldt_wat_nog_verwijst_en_laat_dagboek_staan(g):
-    a = g.onthoud("Stefans hond heet Bram en is een labrador.", kader="gezin")["id"]
+    a = g.onthoud("Annas hond heet Bram en is een labrador.", kader="gezin")["id"]
     b = g.onthoud("De kat heet Mees en is zwart.", kader="gezin")["id"]
     g.relateer(b, "volgt_uit", a)
     uit = g.vergeet([a, a], "testinhoud")
@@ -350,7 +350,7 @@ def test_vergeet_meldt_wat_nog_verwijst_en_laat_dagboek_staan(g):
 
 
 def test_vergeet_vraagt_om_reden_en_geen_geheim(g):
-    a = g.onthoud("Stefans hond heet Bram en is een labrador.", kader="gezin")["id"]
+    a = g.onthoud("Annas hond heet Bram en is een labrador.", kader="gezin")["id"]
     with pytest.raises(GeheugenFout, match="reden ontbreekt"):
         g.vergeet([a], "  ")
     with pytest.raises(GeheugenFout, match="geheim"):

@@ -213,6 +213,11 @@ Git: één commit per actie of per nachtelijke ronde (`vor: <actie> <ID>`); geen
 `.gitignore`; `vor herbouw` maakt de index opnieuw; handmatige wijzigingen worden bij de volgende sessie
 ingelezen.
 
+Terugdraaien: `vor brain log` toont de historie (`--zoek slaapfase` voor alleen de nachtelijke rondes);
+`vor brain revert <commit>` draait één commit terug als nieuwe commit (`--dry-run` toont eerst wat er gebeurt). Logboek en
+ID-teller blijven staan, zodat gebruik niet verloren gaat en ID's nooit hergebruikt worden. Daarna wordt de index herbouwd.
+Een conflict met latere wijzigingen of ongecommitte handmatige wijzigingen breekt af zonder iets te veranderen.
+
 ## 12. Rechten
 
 | Actie | Claude | vor-mcp | Gebruiker |

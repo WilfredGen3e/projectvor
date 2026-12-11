@@ -14,6 +14,7 @@ from datetime import date
 from pathlib import Path
 
 from .notitie import Notitie, NotitieFout
+from .slot import schrijfslot
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (sleutel TEXT PRIMARY KEY, waarde TEXT);
@@ -74,7 +75,8 @@ class Index:
         self.brain = brain
         self.db_pad = brain / ".vor" / "index.db"
         self.db_pad.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(self.db_pad)
+        # Meerdere vor-mcp-processen delen deze database: wacht op elkaar in plaats van te falen.
+        self.db = sqlite3.connect(self.db_pad, timeout=30)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         self.problemen: list[str] = []
@@ -94,12 +96,23 @@ class Index:
     def is_actueel(self) -> bool:
         return self._meta("handtekening") == handtekening(self.brain)
 
-    def zorg_actueel(self) -> bool:
-        """Herbouw als er notities zijn veranderd buiten vor-mcp om. Geeft True als er herbouwd is."""
+    def zorg_actueel(self, *, onder_slot: bool = False) -> bool:
+        """Herbouw als er notities zijn veranderd buiten vor-mcp om. Geeft True als er herbouwd is.
+
+        Een schrijver in een ander proces werkt eerst de notities bij en zet daarna pas de handtekening;
+        daartussen lijkt de index verouderd. Daarom herbouwt een lezer alleen onder het schrijfslot en
+        kijkt na het wachten opnieuw. Wie het slot al heeft, geeft `onder_slot=True` mee.
+        """
         if self.is_actueel():
             return False
-        self.herbouw()
-        return True
+        if onder_slot:
+            self.herbouw()
+            return True
+        with schrijfslot(self.db_pad.parent):
+            if self.is_actueel():
+                return False
+            self.herbouw()
+            return True
 
     def _verwijder(self, id_: str) -> None:
         self.db.execute("DELETE FROM notities WHERE id = ?", (id_,))
