@@ -37,11 +37,11 @@ def repos(tmp_path, monkeypatch):
     return dev, lxc
 
 
-def nep_install(repo):
-    nep_install.calls.append(repo)
+def fake_install(repo):
+    fake_install.calls.append(repo)
 
 
-nep_install.calls = []
+fake_install.calls = []
 
 
 def test_no_update(repos):
@@ -61,16 +61,16 @@ def test_update_available_and_update(repos):
     assert s.behind == 2 and s.new == ["Unit aangepast", "Fase 2: Telegram"]
     assert (lxc / "server" / "x.py").exists() is False  # checking changes nothing
 
-    nep_install.calls.clear()
-    r = update.work_update(lxc, install=nep_install)
+    fake_install.calls.clear()
+    r = update.work_update(lxc, install=fake_install)
     assert (lxc / "server" / "x.py").exists()
-    assert nep_install.calls == [lxc]
+    assert fake_install.calls == [lxc]
     assert r.titles == ["Unit aangepast", "Fase 2: Telegram"]
     assert not any("systemd" in a for a in r.root_actions)  # the units go by themselves (`vor units`)
     assert "deploy/systemd/vor-agent.service" in r.changed
     assert update.last_status()["behind"] == 0
 
-    t = update.back(lxc, install=nep_install)
+    t = update.back(lxc, install=fake_install)
     assert t.to_id == r.from_id and not (lxc / "server" / "x.py").exists()
 
 
@@ -80,11 +80,11 @@ def test_refuses_update_local_changes_and_other_branch(repos):
     git(dev, "push", "-q", "origin", "main")
     (lxc / "README.md").write_text("changed by hand\n")
     with pytest.raises(update.UpdateError, match="local changes"):
-        update.work_update(lxc, install=nep_install)
+        update.work_update(lxc, install=fake_install)
     git(lxc, "checkout", "-q", "README.md")
     git(lxc, "checkout", "-q", "-b", "trial")
     with pytest.raises(update.UpdateError, match="branch"):
-        update.work_update(lxc, install=nep_install)
+        update.work_update(lxc, install=fake_install)
 
 
 def test_failed_installation_set_back(repos):

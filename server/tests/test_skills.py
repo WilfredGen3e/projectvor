@@ -247,13 +247,13 @@ def test_adopter_refuses_missing_header_duplicate_name_and_foreign_urls(inst, tm
 def test_adopt_url_used_a_shallow_clone_and_cleans_on(inst, tmp_path):
     called = []
 
-    def nep_clone(url, target):
+    def fake_clone(url, target):
         called.append(url)
         target.mkdir(parents=True)
         (target / "week-planning").mkdir()
         (target / "week-planning" / "SKILL.md").write_text(SOURCE_OK)
 
-    r = skills.adopt_url(inst, "https://github.com/example/skills", "week-planning", clone=nep_clone, now=NOW)
+    r = skills.adopt_url(inst, "https://github.com/example/skills", "week-planning", clone=fake_clone, now=NOW)
     assert called == ["https://github.com/example/skills"] and r["name"] == "week-planning"
     assert skills.items(inst, "drafts")[0]["origin"] == "https://github.com/example/skills#week-planning"
 
