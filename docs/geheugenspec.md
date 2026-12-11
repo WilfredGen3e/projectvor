@@ -2,6 +2,13 @@
 
 Versie 2026-12-09. Hoort bij [`prd.md`](prd.md).
 
+
+> **Toolnamen.** De MCP-tools heten Engels; deze spec gebruikt in de tekst nog de oude namen. Vertaling: `onthoud` = `remember`,
+> `zoek` = `search`, `lees` = `read`, `bevestig` = `confirm`, `relateer` = `relate`, `conflicten` = `conflicts`,
+> `los_conflict` = `resolve_conflict`, `vergeet` = `forget`, `dagboek` = `journal`, `zoek_gesprek` = `search_conversations`,
+> `zoek_skill` = `search_skills`, `plan_taak` = `schedule_task`; `inbox` blijft. Parameters en waarden zijn nog Nederlands
+> (ADR 0012).
+
 ## 1. Principes
 
 - **Markdown is de waarheid.** Databases en indexen zijn afgeleid en altijd opnieuw op te bouwen.

@@ -1,4 +1,4 @@
-"""Eigen geplande herinneringen (`plan_taak`, PRD §7): vastleggen door Vör, afleveren door gewone code.
+"""Eigen geplande herinneringen (`schedule_task`, PRD §7): vastleggen door Vör, afleveren door gewone code.
 
 - Een taak is een herinnering: een korte tekst die op een tijdstip in Telegram komt. Afleveren kost geen tokens; er draait
   geen model en er wordt niets uitgevoerd.

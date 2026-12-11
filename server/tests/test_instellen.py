@@ -121,7 +121,7 @@ def test_kennis_per_vraag_staat_aan_en_is_uit_te_zetten(inst, paden):
     settings = json.loads((runtime / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert settings["env"]["VOR_KENNIS_PER_VRAAG"] == "uit"
     claude = (runtime / "CLAUDE.md").read_text(encoding="utf-8")
-    assert "staat het geheugen dat erbij past" not in claude and "eerst `zoek` (met kader)" in claude
+    assert "staat het geheugen dat erbij past" not in claude and "eerst `search` (met kader)" in claude
 
 
 def test_apply_maakt_runtime_en_is_idempotent(inst, paden):
@@ -341,7 +341,7 @@ def test_profielmap_krijgt_alleen_eigen_kaders_en_een_eigen_dagboek(met_gezin):
     assert "Dit gesprek" in soul and "Proactief" not in soul
     # De eigenaar behoudt alles.
     eigen = plan.bestanden[Path(met_gezin["paden"]["runtime"]) / "CLAUDE.md"][0]
-    assert "dagboek" in eigen and "homelab" in eigen and "Dit gesprek" not in eigen
+    assert "journal" in eigen and "homelab" in eigen and "Dit gesprek" not in eigen
 
 
 def test_profiel_settings_en_mcp_zijn_beperkt(met_gezin):
@@ -353,7 +353,7 @@ def test_profiel_settings_en_mcp_zijn_beperkt(met_gezin):
     assert mcp["mcpServers"]["vor"]["env"]["VOR_KADERS"] == "gezin"
     allow = settings["permissions"]["allow"]
     assert allow and all(r.startswith("mcp__vor__") for r in allow)
-    assert "mcp__vor__dagboek" in allow and settings["permissions"]["ask"] == []
+    assert "mcp__vor__journal" in allow and settings["permissions"]["ask"] == []
     assert settings["env"]["VOR_PROFIEL"] == mcp["mcpServers"]["vor"]["env"]["VOR_PROFIEL"] == "gezin"
     assert settings["enabledPlugins"] == {"telegram@claude-plugins-official": False}
     deny = settings["permissions"]["deny"]

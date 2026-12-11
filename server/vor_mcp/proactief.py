@@ -84,4 +84,4 @@ def context_voor_antwoord(staat, nu: datetime | None = None) -> str:
     if nu - tijd > CONTEXT_GELDIG:
         return ""
     return (f"[Context: je stelde de eigenaar om {tijd.astimezone():%H:%M} deze avondvraag: \"{d['tekst']}\". "
-            "Het bericht hieronder is waarschijnlijk het antwoord: leg het vast met `onthoud` waar het een feit is en met `dagboek`.]\n")
+            "Het bericht hieronder is waarschijnlijk het antwoord: leg het vast met `remember` waar het een feit is en met `journal`.]\n")

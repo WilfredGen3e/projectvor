@@ -311,9 +311,9 @@ def test_tools_via_mcp(brain, monkeypatch):
         uit = asyncio.run(server.mcp.call_tool(naam, args))
         return json.loads(uit.content[0].text)
 
-    assert roep("onthoud", tekst=FEIT, kader="homelab")["id"] == "K-000001"
-    assert roep("zoek", vraag="NFS")["aantal"] == 1
-    assert roep("onthoud", tekst=FEIT, kader="werk")["status"] == "fout"
+    assert roep("remember", tekst=FEIT, kader="homelab")["id"] == "K-000001"
+    assert roep("search", vraag="NFS")["aantal"] == 1
+    assert roep("remember", tekst=FEIT, kader="werk")["status"] == "fout"
     monkeypatch.setattr(server, "_geheugen", None)
 
 

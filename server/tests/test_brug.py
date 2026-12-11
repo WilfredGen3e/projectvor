@@ -83,7 +83,7 @@ def test_eigenaar_routeert_naar_de_eigen_werkmap_zonder_kaderfilter(opzet):
     assert aanroep["cwd"] == Path(inst["paden"]["runtime"])
     assert "VOR_KADERS" not in aanroep["env"]            # ook niet uit de omgeving van de brug
     assert aanroep["prompt"] == "[telegram · Alex · privé]\nHoi Vör"
-    assert "mcp__vor__dagboek" in aanroep["toegestaan"]
+    assert "mcp__vor__journal" in aanroep["toegestaan"]
 
 
 def test_model_krijgt_de_geheimen_van_de_brug_niet(opzet):
@@ -114,7 +114,7 @@ def test_koppelflow_via_de_chat_van_de_eigenaar(opzet):
     assert aanroep["cwd"] == Path(inst["paden"]["profielen"]) / "gezin"
     assert aanroep["env"]["VOR_KADERS"] == "gezin"
     assert aanroep["prompt"].startswith("[telegram · Sam · groep]")
-    assert aanroep["env"]["VOR_PROFIEL"] == "gezin" and "mcp__vor__dagboek" in aanroep["toegestaan"]   # eigen dagboek
+    assert aanroep["env"]["VOR_PROFIEL"] == "gezin" and "mcp__vor__journal" in aanroep["toegestaan"]   # eigen dagboek
     assert all(r.startswith("mcp__vor__") for r in aanroep["toegestaan"])
 
 
@@ -222,11 +222,11 @@ def test_limiet_per_chat_met_een_enkele_waarschuwing(opzet):
 
 
 def test_bouw_opdracht():
-    cmd = bouw_opdracht("/bin/claude", "tekst", ["mcp__vor__zoek", "mcp__vor__lees"], "abc")
+    cmd = bouw_opdracht("/bin/claude", "tekst", ["mcp__vor__search", "mcp__vor__read"], "abc")
     assert cmd[:3] == ["/bin/claude", "-p", "--output-format"]
     assert cmd[cmd.index("--resume") + 1] == "abc"
     i = cmd.index("--allowedTools")
-    assert cmd[i + 1:i + 3] == ["mcp__vor__zoek", "mcp__vor__lees"]
+    assert cmd[i + 1:i + 3] == ["mcp__vor__search", "mcp__vor__read"]
     assert "--dangerously-skip-permissions" not in cmd and cmd[-2:] == ["--", "tekst"]
     assert "telegram@claude-plugins-official" in cmd[cmd.index("--settings") + 1]
     assert "--resume" not in bouw_opdracht("/bin/claude", "t", [], None)
@@ -250,7 +250,7 @@ def test_skillcommandos_alleen_voor_de_eigenaar(tmp_path):
     (tmp_path / "staat").mkdir()
     skills.maak(inst, "afspraken", "Gebruik bij vragen over vaste afspraken",
                 "Als er naar een vaste afspraak wordt gevraagd: zoek eerst op de naam, daarna op de dag. Noem de zekerheid.",
-                ["L-000001"], ["mcp__vor__zoek"])
+                ["L-000001"], ["mcp__vor__search"])
     brug = Brug.__new__(Brug)
     brug.inst = inst
     assert "concepten: afspraken" in brug._skillcommando("/skills", "")

@@ -16,7 +16,7 @@ def inst(tmp_path):
 
 
 def voorstel(inst, naam="fietsadviseur", **kw):
-    arg = dict(beschrijving="Adviseert over fietsen en onderdelen", tekst=TEKST, tools=["mcp__vor__zoek", "WebSearch"])
+    arg = dict(beschrijving="Adviseert over fietsen en onderdelen", tekst=TEKST, tools=["mcp__vor__search", "WebSearch"])
     arg.update(kw)
     return sp.voorstel(inst, naam, **arg)
 
@@ -39,7 +39,7 @@ def test_alleen_goedkeuring_maakt_hem_actief_en_archiveren_laat_niets_verdwijnen
 
 
 @pytest.mark.parametrize("wijziging, woord", [
-    ({"tools": ["Bash"]}, "niet toegestaan"), ({"tools": ["Edit", "mcp__vor__onthoud"]}, "niet toegestaan"),
+    ({"tools": ["Bash"]}, "niet toegestaan"), ({"tools": ["Edit", "mcp__vor__remember"]}, "niet toegestaan"),
     ({"tools": []}, "minstens"), ({"model": "opus"}, "model"), ({"tekst": "kort"}, "instructies"),
     ({"tekst": TEKST + " password: hunter2hunter2"}, "geheim"), ({"beschrijving": "x"}, "beschrijving"),
 ])

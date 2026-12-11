@@ -1,4 +1,4 @@
-"""Zoeken in eerdere Claude Code-sessies (PRD §7, `zoek_gesprek`).
+"""Zoeken in eerdere Claude Code-sessies (PRD §7, `search_conversations`).
 
 Claude Code bewaart elke sessie als JSONL onder `~/.claude/projects/<werkmap>/`. We lezen alleen de gewone
 tekst van gebruiker en assistent (geen tool-uitvoer, geen hooks, geen denkblokken) en zoeken daarin op

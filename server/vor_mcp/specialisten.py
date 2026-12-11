@@ -18,7 +18,7 @@ import yaml
 from .geheugen import lijkt_geheim
 
 TOEGESTAAN = {
-    "mcp__vor__zoek", "mcp__vor__lees", "mcp__vor__conflicten", "mcp__vor__zoek_gesprek", "mcp__vor__zoek_skill",
+    "mcp__vor__search", "mcp__vor__read", "mcp__vor__conflicts", "mcp__vor__search_conversations", "mcp__vor__search_skills",
     "Read", "Grep", "Glob", "WebSearch", "WebFetch",
 }
 RISICO = {"WebSearch", "WebFetch"}

@@ -36,7 +36,7 @@ def test_briefing_noemt_conflicten_inbox_en_skills(inst, monkeypatch):
     monkeypatch.setattr("vor_mcp.onderhoud.inbox_lijst", lambda g: [1, 2])
     skills.maak(inst, "afspraken", "Gebruik bij vragen over vaste afspraken",
                 "Als er naar een vaste afspraak wordt gevraagd: zoek eerst op de naam, daarna op de dag. Noem de zekerheid.",
-                ["L-000001"], ["mcp__vor__zoek"], nu=NU)
+                ["L-000001"], ["mcp__vor__search"], nu=NU)
     verstuurd = []
     proactief.briefing(inst, Geheugen(1), stuur=lambda t, s: verstuurd.append(t) or True, nu=NU, uit=lambda m: None)
     tekst = verstuurd[0]
@@ -48,7 +48,7 @@ def test_avondvraag_wordt_onthouden_en_geeft_eenmalig_context(inst):
     staat = inst["paden"]["staat"]
     assert proactief.avondvraag(inst, stuur=lambda t, s: True, nu=NU, uit=lambda m: None) is True
     regel = proactief.context_voor_antwoord(staat, NU + timedelta(minutes=30))
-    assert "avondvraag" in regel and "dagboek" in regel
+    assert "avondvraag" in regel and "journal" in regel
     assert proactief.context_voor_antwoord(staat, NU + timedelta(minutes=31)) == ""   # eenmalig
 
 

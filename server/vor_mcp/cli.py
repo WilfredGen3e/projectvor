@@ -667,7 +667,7 @@ def cmd_brain_reset(args: argparse.Namespace) -> int:
     if args.bevestig != "wis-alles":
         print(f"Dit wist ALLE notities, het dagboek en de geschiedenis in {brain} en begint opnieuw met een lege brain.\n"
               "Er komt eerst een back-up in <staat>/brain-backups/.\n"
-              "Doorgaan: vor brain-reset --bevestig wis-alles", file=sys.stderr)
+              "Doorgaan: vor brain-reset --confirm wis-alles", file=sys.stderr)
         return 1
     try:
         uit = reset.reset(inst, repo, ook_sessies=args.ook_sessies)
