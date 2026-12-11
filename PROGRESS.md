@@ -42,6 +42,7 @@ History in short; the details are in the git log and the merged PRs.
 - 2026-12-11 — Scheduled runs: `schedule_task` with `kind: run` carries out a read-only Claude session at the set time (search, read, web; never stores anything), answer to Telegram; own unit `vor-task-run` every two minutes; waits for the budget (N-12), skips after 12 hours; max 10 runs; costs booked in `task-runs.jsonl`.
 - 2026-12-11 — Terminal look: `vor chat` plays a short intro (a brain of blue digits that turns and settles, `VOR_NO_INTRO=1` switches it off) and shows a welcome screen (the brain, notes, conflicts, subscription use, skills, next task, last night round), the owner's Claude Code gets a status line (`vor statusline`) and own spinner texts, and Vör uses a few emoji signposts in terminal chats.
 - 2026-12-11 — Parallel subagents (F-48): hooks around the `Agent` tool allow at most three at once and refuse above the background budget; new cheap read-only persona `scout`; runs booked in `subagent-runs.jsonl`; work rule to start independent parts in one go.
+- 2026-12-11 — PRD: F-49 (sharper terminal look), F-50 (printer sound on the client), N-14 (guards against silent breakage and growth), three new risks (complexity, Claude Code internals, subscription terms); next steps reordered: guards and a bigger eval before new features.
 
 ## Not yet seen in practice
 
@@ -49,13 +50,14 @@ A reminder, briefing and evening question arriving; the learning loop over sever
 
 ## Next steps
 
-0. Optionally a full-screen TUI for `vor chat` if the current look is not enough.
 1. Run `vor update` on the LXC (migration 2), then `vor check`; restart sessions so they see the new tool parameters and Telegram commands.
 2. Remove the hidden aliases `migreer` / `--herstart-brug` and `legacy.py` once every installation is on version 2.
-3. Use it for a week; the learning budget on the LXC is temporarily 15, back to 5 around 2026-12-17.
-4. F-47 (getting to know from earlier conversations) once the export is there.
-5. Expand the test questions (now 12, mostly facts): the brake of the learning loop is as good as these questions.
-6. Later, on request: phase 4 (remote `vor-mcp`, domain, OAuth), mail (F-40), Copilot (phase 5), scheduled tasks that do research, Windows via WSL2, Azure, embeddings, Obsidian, knowledge graph.
+3. **N-14, guards against silent breakage and growth** (before new features): reference integrity test, `hook-errors.jsonl` visible in `vor check`/welcome screen/watch, `vor check --deep` runs every entry point and unit command, complexity ratchet in CI.
+4. **Expand the test questions to 50+** (now 12, mostly facts), with cases for updating, contradiction, forgetting and time: this is what proves phase 3 and what makes Vör different.
+5. Use it for a week; the learning budget on the LXC is temporarily 15, back to 5 around 2026-12-17.
+6. F-47 (getting to know from earlier conversations) once the export is there.
+7. F-49 sharper terminal look and F-50 printer sound (one branch, one evening), after step 3.
+8. Later, on request: phase 4 (remote `vor-mcp`, domain, OAuth), mail (F-40), Copilot (phase 5), scheduled tasks that do research, Windows via WSL2, Azure, embeddings, Obsidian, knowledge graph.
 
 ## Open decisions
 
@@ -63,3 +65,4 @@ A reminder, briefing and evening question arriving; the learning loop over sever
 - Seven knowledge theory proposals (before phase 3, memory-spec §13)
 - Obsidian on the laptop yes/no
 - Employer's approval or own tenant (before phase 5)
+- Subscription terms for background runs and profiles of others (before sharing Vör)
