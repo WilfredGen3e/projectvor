@@ -36,6 +36,6 @@ def test_decision_expires_not():
 
 
 def test_archive_only_update_weak_and_long_unused():
-    assert z.must_to_archive(0.1, date(2026, 1, 1), DEFAULT, today=date(2026, 12, 1))
-    assert not z.must_to_archive(0.1, date(2026, 11, 1), DEFAULT, today=date(2026, 12, 1))
-    assert not z.must_to_archive(0.5, date(2026, 1, 1), DEFAULT, today=date(2026, 12, 1))
+    assert z.should_archive(0.1, date(2026, 1, 1), DEFAULT, today=date(2026, 12, 1))
+    assert not z.should_archive(0.1, date(2026, 11, 1), DEFAULT, today=date(2026, 12, 1))
+    assert not z.should_archive(0.5, date(2026, 1, 1), DEFAULT, today=date(2026, 12, 1))

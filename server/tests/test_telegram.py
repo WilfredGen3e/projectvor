@@ -222,7 +222,7 @@ def test_send_that_failed_becomes_logged(tg):
     assert any("failed" in m for m in logs)
 
 
-def test_start_links_the_own_chat_out_the_environment_once(tmp_path, scaffold):
+def test_start_links_the_own_chat_from_the_environment_once(tmp_path, scaffold):
     bridge, k, runner_, clock, inst, logs = scaffold
     bridge.base_env["TELEGRAM_CHAT_ID"] = "4242"
     api = FakeApi()

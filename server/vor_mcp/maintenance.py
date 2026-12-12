@@ -118,7 +118,7 @@ def duplicates(g: Memory, *, threshold: float | None = None, max_: int = 20) -> 
     return pairs[:max_]
 
 
-def add_together(g: Memory, keep: str, drop: str) -> dict:
+def merge_notes(g: Memory, keep: str, drop: str) -> dict:
     """Merge two notes about the same thing. The oldest ID stays (spec §4)."""
     if keep == drop:
         raise MemoryFault("choose two different notes")
@@ -177,7 +177,7 @@ def archive(g: Memory) -> list[str]:
         if row["type"] in WITHOUT_CERTAINTY or row["certainty"] is None:
             continue
         last = _day(row["last_used"]) or _day(row["created"]) or g.today()
-        if certainty.must_to_archive(g.effective(row), last, g.inst, g.today()):
+        if certainty.should_archive(g.effective(row), last, g.inst, g.today()):
             n = Note.read(Path(row["path"]))
             n.status = "archived"
             g._save(n)

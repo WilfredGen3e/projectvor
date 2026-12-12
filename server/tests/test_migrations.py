@@ -35,31 +35,31 @@ STEPS = [Migration(2, "tone converted", yaml=_rename), Migration(3, "brain marke
 
 def test_without_migrations_remains_alles_like_the_was(scaffold):
     config, *_ = scaffold
-    before_ = config.read_text()
-    assert migrations.migrate(config, migrations=[]) == [] and config.read_text() == before_
+    before = config.read_text()
+    assert migrations.migrate(config, migrations=[]) == [] and config.read_text() == before
     assert settings.load(config)["version"] == 1
 
 
 def test_migrate_makes_back_ups_and_runs_a_time(scaffold):
     config, brain, tmp = scaffold
-    before_ = config.read_text()
+    before = config.read_text()
     assert migrations.migrate(config, migrations=STEPS) == ["tone converted", "brain marked"]
     inst = settings.load(config)
     assert inst["version"] == 3 and inst["tone"] == "Short" and (brain / "migrated.txt").exists()
     reserves = list((tmp / "state" / "migration-backups").iterdir())
-    assert any(r.name.startswith("vor.yaml.v1-") and r.read_text() == before_ for r in reserves)
+    assert any(r.name.startswith("vor.yaml.v1-") and r.read_text() == before for r in reserves)
     assert any(r.name.endswith(".tar.gz") for r in reserves)
     assert migrations.migrate(config, migrations=STEPS) == []
-    assert migrations.run_back() and config.read_text() == before_
+    assert migrations.run_back() and config.read_text() == before
     assert migrations.run_back() is False
 
 
 def test_a_migration_die_vor_yaml_piece_makes_becomes_not_stored(scaffold):
     config, *_ = scaffold
-    before_ = config.read_text()
+    before = config.read_text()
     with pytest.raises(MigrationError, match="Not saved"):
         migrations.migrate(config, migrations=[Migration(2, "error", yaml=lambda r: {**r, "name": ""})])
-    assert config.read_text() == before_
+    assert config.read_text() == before
 
 
 def test_a_newer_vor_yaml_becomes_refused(scaffold):

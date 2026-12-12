@@ -1,4 +1,4 @@
-"""Meerdere vor-mcp-processen (stdio per sessie) delen één brain: slot, index en commits."""
+"""Several vor-mcp processes (stdio per session) share one brain: lock, index and commits."""
 
 import multiprocessing as mp
 import shutil
@@ -11,7 +11,7 @@ import pytest
 
 from vor_mcp import card
 from vor_mcp.memory import Memory, MemoryFault
-from vor_mcp.slot import SlotTimeout, write_lock
+from vor_mcp.lock import LockTimeout, write_lock
 
 REPO = Path(__file__).resolve().parents[2]
 FACTS = [
@@ -75,7 +75,7 @@ def test_slot_timeout(tmp_path):
     t = threading.Thread(target=_keep_slot_fixed, args=(tmp_path / ".vor", fixed, resolve))
     t.start()
     fixed.wait(5)
-    with pytest.raises(SlotTimeout):
+    with pytest.raises(LockTimeout):
         with write_lock(tmp_path / ".vor", timeout_s=0.2):
             pass
     resolve.set()
@@ -98,7 +98,7 @@ def test_busy_slot_gives_clean_error(brain, monkeypatch):
     g.close()
 
 
-def test_card_wait_on_the_slot(brain):
+def test_card_waits_for_the_lock(brain):
     t0 = time.monotonic()
     with write_lock(brain / ".vor"):
         proces = mp.Process(target=card.write, args=(brain, CARD))

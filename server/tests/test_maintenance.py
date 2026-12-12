@@ -117,7 +117,7 @@ def test_merge_keeps_oldest_id_and_set_relations_to(g, brain):
     g.relate("K-000002", "belongs_to", "J-000001")
     g.remember("Pack bag for swimming lessons.", scope="family", verdict="new")
     g.relate("K-000003", "complements", "K-000002")
-    r = maintenance.add_together(g, "K-000002", "K-000001")  # order does not matter
+    r = maintenance.merge_notes(g, "K-000002", "K-000001")  # order does not matter
     assert r == {"status": "merged", "keep": "K-000001", "drop": "K-000002", "certainty": 0.65}
     keep = g.read("K-000001")
     assert "maandagmiddag" in keep["text"]
@@ -127,7 +127,7 @@ def test_merge_keeps_oldest_id_and_set_relations_to(g, brain):
     assert drop["status"] == "merged" and drop["superseded_by"] == "K-000001"
     assert list((brain / "archive").glob("K-000002-*.md"))
     with pytest.raises(MemoryFault, match="same type"):
-        maintenance.add_together(g, "K-000001", "J-000001")
+        maintenance.merge_notes(g, "K-000001", "J-000001")
 
 
 # ---------------------------------------------------------------- export

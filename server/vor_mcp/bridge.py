@@ -29,7 +29,7 @@ from zoneinfo import ZoneInfo
 from . import limit
 from .linking import OWNER, LinkError, Links
 
-TIMEOUT_SECONDEN = 240
+TIMEOUT_SECONDS = 240
 MAX_TURNS_PER_SESSION = 40
 LIMIT_MESSAGES = 20          # per chat ...
 LIMIT_MINUTES = 10            # ... per this many minutes
@@ -103,7 +103,7 @@ def build_instruction(claude: str, prompt: str, allowed: list[str], session: str
 
 
 class ClaudeRunner:
-    def __init__(self, claude: str | None = None, timeout: int = TIMEOUT_SECONDEN):
+    def __init__(self, claude: str | None = None, timeout: int = TIMEOUT_SECONDS):
         self.claude = claude
         self.timeout = timeout
 
@@ -141,7 +141,7 @@ class Sessions:
 
     def __init__(self, dir_: Path):
         self.path = Path(dir_) / "sessions.json"
-        self._slot = threading.Lock()
+        self._state_lock = threading.Lock()
 
     def _read(self) -> dict:
         try:
@@ -158,14 +158,14 @@ class Sessions:
         os.replace(temporary, self.path)
 
     def active(self, key: str, day: str) -> str | None:
-        with self._slot:
+        with self._state_lock:
             s = self._read().get(key)
         if s and s.get("day") == day and s.get("turns", 0) < MAX_TURNS_PER_SESSION:
             return s["id"]
         return None
 
     def store(self, key: str, session: str, day: str) -> None:
-        with self._slot:
+        with self._state_lock:
             data = self._read()
             old = data.get(key)
             turns = old["turns"] + 1 if old and old.get("id") == session and old.get("day") == day else 1
@@ -173,7 +173,7 @@ class Sessions:
             self._write(data)
 
     def clear(self, key: str) -> None:
-        with self._slot:
+        with self._state_lock:
             data = self._read()
             if data.pop(key, None) is not None:
                 self._write(data)
@@ -255,7 +255,7 @@ class Bridge:
             self._warned.add(b.key)
             return [self._answer(b.key, "Easy now; try again in a few minutes.")]
         with self._lock[b.key]:  # messages from one chat one after another, not interleaved
-            return [self._answer(b.key, self._query_model(b, profile))]
+            return [self._answer(b.key, self._ask_model(b, profile))]
 
     # ------------------------------------------------------------ unknown chats
 
@@ -349,11 +349,11 @@ class Bridge:
                           for kind in ("active", "drafts") for s in skills.items(self.inst, kind)]
                 return "\n".join(lines) or "There are no self-made skills yet."
             if cmd == "/undo":
-                before_ = {x["name"]: x.get("evidence", []) for x in skills.items(self.inst)}
+                before = {x["name"]: x.get("evidence", []) for x in skills.items(self.inst)}
                 r = skills.revert(self.inst)
                 if not r:
                     return "There is nothing to revert."
-                for name, evidence in before_.items():
+                for name, evidence in before.items():
                     if name not in {x["name"] for x in skills.items(self.inst)}:
                         skills.remember_refused(self.inst, name, evidence, "reverted by the owner")
                 return f"Reverted: {r}"
@@ -401,7 +401,7 @@ class Bridge:
             context = proactive.context_for_answer(self.state, self.now())
         return f"{context}[{b.channel} · {_clean(b.sender)} · {kind}]\n{b.text.strip()}"
 
-    def _query_model(self, b: Message, profile: str) -> str:
+    def _ask_model(self, b: Message, profile: str) -> str:
         try:
             cwd, env, allowed = self._environment(profile)
         except LinkError as e:

@@ -274,7 +274,7 @@ def test_manual_change_becomes_read_in(g, brain):
     assert g.search("Raspberry")["count"] == 1
 
 
-def test_rebuild_restores_usage_out_log(g, brain, clock):
+def test_rebuild_restores_usage_from_log(g, brain, clock):
     g.remember(FACT, scope="homelab")
     clock.day += timedelta(days=10)
     g.read("K-000001")

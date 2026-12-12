@@ -55,7 +55,7 @@ def scaffold(tmp_path, monkeypatch):
     settings.save(inst, config)
     from vor_mcp import apply as apply_mod
 
-    apply_mod.run_out(apply_mod.create_plan(inst, Path(__file__).resolve().parents[2]))
+    apply_mod.execute(apply_mod.create_plan(inst, Path(__file__).resolve().parents[2]))
     clock = Clock()
     k = Links(tmp_path / "state", ["family"], now=clock)
     k.link_direct("me", "telegram", OWNER)

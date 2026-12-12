@@ -20,8 +20,8 @@ def inst(state, cap=5):
     return {"paths": {"state": str(state)}, "budget": {"learning_per_week": cap}}
 
 
-def task(state, before_, after, name="skill", kind="learning", now=NOW, reset=RESET):
-    measure(state, before_, now, reset)
+def task(state, before, after, name="skill", kind="learning", now=NOW, reset=RESET):
+    measure(state, before, now, reset)
     learn_budget.start(state, name, kind, now)
     later = now + timedelta(minutes=10)
     measure(state, after, later, reset)

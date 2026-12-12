@@ -282,7 +282,7 @@ class Result:
         return len(self.new) + len(self.changed) + len(self.removed)
 
 
-def run_out(plan: Plan, *, dry: bool = False) -> Result:
+def execute(plan: Plan, *, dry: bool = False) -> Result:
     res = Result(notifications=list(plan.notifications))
     for path, (content, executable) in plan.files.items():
         if path.exists():

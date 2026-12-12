@@ -25,7 +25,7 @@ def _file(inst: dict) -> Path:
 
 
 @contextmanager
-def _slot(inst: dict):
+def _lock(inst: dict):
     _file(inst).parent.mkdir(parents=True, exist_ok=True)
     with open(_file(inst).with_suffix(".lock"), "w") as f:
         fcntl.flock(f, fcntl.LOCK_EX)
@@ -65,7 +65,7 @@ def gate(inst: dict, event: dict, may_background, now: datetime | None = None) -
     if not ok:
         return False, (f"No subagents now: the subscription budget is used up ({reason}). "
                        "Do the work yourself in this conversation, in a smaller form.")
-    with _slot(inst):
+    with _lock(inst):
         running = _read(inst, now)
         if len(running) >= MAX_PARALLEL:
             return False, (f"There are already {MAX_PARALLEL} subagents running. Wait for one to finish, "
@@ -78,7 +78,7 @@ def gate(inst: dict, event: dict, may_background, now: datetime | None = None) -
 def start(inst: dict, event: dict, now: datetime | None = None) -> None:
     """A subagent really started: its reservation (the oldest one) becomes a running entry."""
     now = now or datetime.now(timezone.utc)
-    with _slot(inst):
+    with _lock(inst):
         running = _read(inst, now)
         pending = sorted((k for k in running if k.startswith("p:")), key=lambda k: running[k]["started"])
         if pending:
@@ -90,7 +90,7 @@ def start(inst: dict, event: dict, now: datetime | None = None) -> None:
 def done(inst: dict, event: dict, now: datetime | None = None) -> None:
     """A subagent has finished: free its place and book the run."""
     now = now or datetime.now(timezone.utc)
-    with _slot(inst):
+    with _lock(inst):
         running = _read(inst, now)
         entry = running.pop(f"a:{event.get('agent_id', '')}", None)
         _write(inst, running)

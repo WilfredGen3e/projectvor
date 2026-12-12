@@ -26,7 +26,7 @@ TOOLS = [
 _memory: Memory | None = None
 
 
-def scopes_out_environment() -> list[str] | None:
+def scopes_from_environment() -> list[str] | None:
     """VOR_SCOPES="family,homelab" restricts this session to those scopes (ADR 0007). Not set: everything. Set but
     empty: nothing (a wrong setting must never grant more access)."""
     value = os.environ.get("VOR_SCOPES")
@@ -36,7 +36,7 @@ def scopes_out_environment() -> list[str] | None:
 def memory() -> Memory:
     global _memory
     if _memory is None:
-        _memory = Memory(os.environ.get("VOR_BRAIN"), scopes=scopes_out_environment(),
+        _memory = Memory(os.environ.get("VOR_BRAIN"), scopes=scopes_from_environment(),
                              profile=os.environ.get("VOR_PROFILE"))
     return _memory
 
@@ -186,7 +186,7 @@ def search_skills(query: str, max: int = 5) -> dict:
     """Search the skill library (also skills that are not loaded). Returns name, description and kind; no full text."""
     from . import settings, skills
 
-    if scopes_out_environment() is not None:      # a restricted profile does not see the owner's skills
+    if scopes_from_environment() is not None:      # a restricted profile does not see the owner's skills
         return {"status": "ok", "skills": []}
     inst = settings.load(settings.default_path())
     return skills.search(inst, query, max_=max)
@@ -205,7 +205,7 @@ def schedule_task(action: str, when: str | None = None, instruction: str | None 
     """
     from . import settings, tasks
 
-    if scopes_out_environment() is not None:
+    if scopes_from_environment() is not None:
         return {"status": "error", "error": "only the owner can schedule reminders"}
     try:
         inst = settings.load(settings.default_path())

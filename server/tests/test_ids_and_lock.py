@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 
 from vor_mcp.ids import Counter, journal_id
-from vor_mcp.slot import write_lock
+from vor_mcp.lock import write_lock
 
 
 def test_ids_run_on_and_are_not_reused(tmp_path):

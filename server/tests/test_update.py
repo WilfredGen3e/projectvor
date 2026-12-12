@@ -89,7 +89,7 @@ def test_refuses_update_local_changes_and_other_branch(repos):
 
 def test_failed_installation_set_back(repos):
     dev, lxc = repos
-    before_ = git(lxc, "rev-parse", "HEAD")
+    before = git(lxc, "rev-parse", "HEAD")
     commit(dev, "b.txt", "1\n", "broken")
     git(dev, "push", "-q", "origin", "main")
 
@@ -98,7 +98,7 @@ def test_failed_installation_set_back(repos):
 
     with pytest.raises(update.UpdateError):
         update.work_update(lxc, install=broken)
-    assert git(lxc, "rev-parse", "HEAD") == before_
+    assert git(lxc, "rev-parse", "HEAD") == before
 
 
 def test_no_network_gives_clean_error(repos):

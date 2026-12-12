@@ -45,7 +45,7 @@ def test_claude_login(claude: str, timeout: int = 90) -> tuple[bool, str]:
     return False, (r.stderr or text or f"exit code {r.returncode}").strip().splitlines()[-1][:200]
 
 
-def _env_reading(path: Path) -> dict[str, str]:
+def _parse_env(path: Path) -> dict[str, str]:
     out: dict[str, str] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         line = line.strip()
@@ -74,7 +74,7 @@ def checks(config_path: Path, *, deep: bool = False, repo: Path | None = None) -
 
     # 2. runtime up to date
     try:
-        res = apply_mod.run_out(apply_mod.create_plan(inst, repo), dry=True)
+        res = apply_mod.execute(apply_mod.create_plan(inst, repo), dry=True)
         if res.changes:
             out.append(Check("runtime", ERROR, f"{res.changes} file(s) are behind vor.yaml",
                                 "run `vor apply`"))
@@ -125,7 +125,7 @@ def checks(config_path: Path, *, deep: bool = False, repo: Path | None = None) -
             out.append(Check("secrets", OK, str(env)))
         if inst["proactive"]["telegram"]:
             try:
-                values = _env_reading(env)
+                values = _parse_env(env)
             except PermissionError:
                 values = None
             if values is None:
@@ -258,6 +258,6 @@ def show(items: list[Check], out=None) -> int:
     return 1 if errors else 0
 
 
-def env_reading(path: Path) -> dict[str, str]:
-    return _env_reading(path) if path.exists() else {}
+def read_env_file(path: Path) -> dict[str, str]:
+    return _parse_env(path) if path.exists() else {}
 

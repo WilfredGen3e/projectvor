@@ -47,7 +47,7 @@ def _path(inst: dict) -> Path:
 
 
 @contextmanager
-def _slot(inst: dict):
+def _lock(inst: dict):
     """The MCP server and the watchdog both write; one at a time."""
     _path(inst).parent.mkdir(parents=True, exist_ok=True)
     with open(_path(inst).with_suffix(".lock"), "w") as f:
@@ -111,7 +111,7 @@ def create(inst: dict, instruction: str, when: str, now: datetime | None = None,
         raise TaskError("that time has already passed")
     if moment - now > timedelta(days=366):
         raise TaskError("no more than a year ahead")
-    with _slot(inst):
+    with _lock(inst):
         tasks = _read(inst)
         if len(tasks) >= MAX_ACTIVE:
             raise TaskError(f"already {MAX_ACTIVE} scheduled tasks; stop one first")
@@ -128,7 +128,7 @@ def show(inst: dict) -> list[dict]:
 
 
 def stop(inst: dict, number: int) -> dict:
-    with _slot(inst):
+    with _lock(inst):
         tasks = _read(inst)
         drop = [t for t in tasks if t["id"] == number]
         if not drop:
@@ -141,7 +141,7 @@ def deliver(inst: dict, send, now: datetime | None = None) -> list[str]:
     """Send what is due. `send(text)` returns True if it was really sent. Returns the texts."""
     now = now or datetime.now(timezone.utc)
     sent = []
-    with _slot(inst):
+    with _lock(inst):
         tasks, remains = _read(inst), []
         for t in tasks:
             if t.get("kind", "reminder") != "reminder":
@@ -172,7 +172,7 @@ def run_due(inst: dict, execute, send, may_background, now: datetime | None = No
     now = now or datetime.now(timezone.utc)
     tz = _tz(inst)
     lines: list[str] = []
-    with _slot(inst):
+    with _lock(inst):
         tasks = _read(inst)
     due = [t for t in tasks if t.get("kind") == "run" and datetime.fromisoformat(t["next_run"]) <= now]
     for t in due:
@@ -199,7 +199,7 @@ def run_due(inst: dict, execute, send, may_background, now: datetime | None = No
                 else:
                     lines.append(f"{t['id']}: could not send; tries again")
         if outcome == "done":
-            with _slot(inst):
+            with _lock(inst):
                 current, remains = _read(inst), []
                 for c in current:
                     if c["id"] == t["id"]:
@@ -211,6 +211,6 @@ def run_due(inst: dict, execute, send, may_background, now: datetime | None = No
 
 
 def _mark_deferred(inst: dict, number: int) -> None:
-    with _slot(inst):
+    with _lock(inst):
         tasks = _read(inst)
         _write(inst, [{**c, "deferred": True} if c["id"] == number else c for c in tasks])

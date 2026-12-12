@@ -21,7 +21,7 @@ from .config import Config, load
 from .ids import DIRS, PREFIXES, Counter, journal_id
 from .index import Index
 from .note import WITHOUT_CERTAINTY, Note
-from .slot import SlotTimeout, write_lock
+from .lock import LockTimeout, write_lock
 
 VERDICTS = ("new", "same", "addition", "pushback")
 ORIGINS = ("user_explicit", "user_casual", "external", "derived")
@@ -98,9 +98,9 @@ class Memory:
     def _writing(self):
         try:
             with write_lock(self.brain / ".vor"):
-                self.index.ensure_current(under_slot=True)
+                self.index.ensure_current(under_lock=True)
                 yield
-        except SlotTimeout:
+        except LockTimeout:
             raise MemoryFault("the memory is busy with another write action; try again in a moment") from None
 
     def _ready(self, message: str, changed: list[Note]) -> None:
@@ -281,7 +281,7 @@ class Memory:
                 return {"status": "exists_already", "id": existing.id,
                         "explanation": f"{existing.id} already exists; use relate to link something to it"}
             if verdict == "same":
-                return self._confirm_within_slot(target, source or self._default_source(origin),
+                return self._confirm_locked(target, source or self._default_source(origin),
                                                   explicit=origin == "user_explicit", by_remember=True)
 
             old = self._get_visible(target) if target else None
@@ -344,9 +344,9 @@ class Memory:
 
     def confirm(self, id_: str, source: str | None = None, *, explicit: bool = False) -> dict:
         with self._writing():
-            return self._confirm_within_slot(id_, source, explicit=explicit)
+            return self._confirm_locked(id_, source, explicit=explicit)
 
-    def _confirm_within_slot(self, id_: str, source: str | None, *, explicit: bool,
+    def _confirm_locked(self, id_: str, source: str | None, *, explicit: bool,
                               by_remember: bool = False) -> dict:
         n = self._get_visible(id_)
         if n.type in WITHOUT_CERTAINTY:
@@ -355,7 +355,7 @@ class Memory:
             raise MemoryFault(f"{n.id} is {n.status} by {n.superseded_by}; confirm that note")
         if not explicit and not source:
             raise MemoryFault("give a source (independent confirmation), or explicit=true if the user confirms it themselves")
-        before_ = n.certainty
+        before = n.certainty
         source_id = self._source_id(source) if source else None
         new_source = source_id is not None and source_id not in n.sources
         if not explicit and not new_source:
@@ -376,9 +376,9 @@ class Memory:
             n.status = "active"
         self._save(n)
         log.write(self.brain, "restore" if restored else "confirm", id=n.id, source=source_id,
-                        certainty_before=before_, certainty_after=n.certainty, by="claude")
+                        certainty_before=before, certainty_after=n.certainty, by="claude")
         self._ready(f"vor: confirm {n.id}", [n])
-        out = {"status": "confirmed", "id": n.id, "certainty_before": before_, "certainty_after": n.certainty}
+        out = {"status": "confirmed", "id": n.id, "certainty_before": before, "certainty_after": n.certainty}
         if by_remember:
             out["explanation"] = "same fact: existing note confirmed, no new one made"
         if restored:
@@ -546,10 +546,10 @@ class Memory:
                 if n.type in ("journal", "source"):
                     raise MemoryFault(f"{n.id} is a {n.type}; that stays")
             drop = {n.id for n in notes}
-            changed, already_drop = [], []
+            changed, already_archived = [], []
             for n in notes:
                 if n.status == "archived":
-                    already_drop.append(n.id)
+                    already_archived.append(n.id)
                     continue
                 n.status = "archived"
                 self._save(n)
@@ -582,7 +582,7 @@ class Memory:
                 changed.append(alive[i])
             if changed:
                 self._ready(f"vor: forget {', '.join(sorted(drop))}", changed)
-        out = {"status": "forgotten", "forgotten": sorted(drop - set(already_drop)), "already_archived": already_drop}
+        out = {"status": "forgotten", "forgotten": sorted(drop - set(already_archived)), "already_archived": already_archived}
         if referrers:
             out["refer_still_to"] = referrers
         return out

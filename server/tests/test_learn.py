@@ -26,8 +26,8 @@ def rows(*verdicts):
 class Nep:
     """Fake for eval, judge and teacher: counts the calls."""
 
-    def __init__(self, inst, before_, after, makes=True):
-        self.inst, self.runs, self.makes, self.toetsen = inst, [before_, after], makes, 0
+    def __init__(self, inst, before, after, makes=True):
+        self.inst, self.runs, self.makes, self.toetsen = inst, [before, after], makes, 0
 
     def run_eval(self):
         self.toetsen += 1

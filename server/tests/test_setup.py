@@ -108,7 +108,7 @@ def test_save_and_laden_give_same(tmp_path, inst):
 def test_knowledge_per_query_state_on_and_is_out_too_put(inst, paths):
     Path(paths["brain"], ".vor").mkdir(parents=True)
     runtime = Path(paths["runtime"])
-    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    apply_mod.execute(apply_mod.create_plan(inst, REPO))
     settings = json.loads((runtime / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert settings["env"]["VOR_KNOWLEDGE_PER_QUERY"] == "on"
     assert settings["hooks"]["UserPromptSubmit"][0]["hooks"][0]["command"].endswith("hooks/prompt.sh")
@@ -117,7 +117,7 @@ def test_knowledge_per_query_state_on_and_is_out_too_put(inst, paths):
     assert stat.S_IMODE((runtime / ".claude" / "hooks" / "prompt.sh").stat().st_mode) == 0o755
 
     inst["knowledge_per_query"] = False
-    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    apply_mod.execute(apply_mod.create_plan(inst, REPO))
     settings = json.loads((runtime / ".claude" / "settings.json").read_text(encoding="utf-8"))
     assert settings["env"]["VOR_KNOWLEDGE_PER_QUERY"] == "off"
     claude = (runtime / "CLAUDE.md").read_text(encoding="utf-8")
@@ -126,7 +126,7 @@ def test_knowledge_per_query_state_on_and_is_out_too_put(inst, paths):
 
 def test_apply_makes_runtime_and_is_idempotent(inst, paths):
     Path(paths["brain"], ".vor").mkdir(parents=True)
-    res = apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    res = apply_mod.execute(apply_mod.create_plan(inst, REPO))
     runtime = Path(paths["runtime"])
     expected = {"SOUL.md", "CLAUDE.md", ".mcp.json", ".claude/settings.json", ".claude/agents/researcher.md",
                 ".claude/agents/builder.md", ".claude/agents/archivist.md", ".claude/hooks/session_start.sh",
@@ -138,7 +138,7 @@ def test_apply_makes_runtime_and_is_idempotent(inst, paths):
 
     soul = (runtime / "SOUL.md").read_text(encoding="utf-8")
     assert "Alex" in soul and "{{" not in soul
-    assert "Telegram" not in soul  # standaard uit
+    assert "Telegram" not in soul  # off by default
     assert (runtime / "CLAUDE.md").read_text(encoding="utf-8").count("@SOUL.md") == 1
 
     settings = json.loads((runtime / ".claude" / "settings.json").read_text(encoding="utf-8"))
@@ -147,25 +147,25 @@ def test_apply_makes_runtime_and_is_idempotent(inst, paths):
     assert json.loads((runtime / ".mcp.json").read_text())["mcpServers"]["vor"]["env"]["VOR_BRAIN"] == paths["brain"]
     assert stat.S_IMODE((runtime / ".claude" / "hooks" / "session_start.sh").stat().st_mode) == 0o755
 
-    second = apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    second = apply_mod.execute(apply_mod.create_plan(inst, REPO))
     assert second.changes == 0
 
 
 def test_apply_shows_change_and_dry_writes_nothing(inst):
-    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    apply_mod.execute(apply_mod.create_plan(inst, REPO))
     inst["name"] = "Sam"
-    res = apply_mod.run_out(apply_mod.create_plan(inst, REPO), dry=True)
+    res = apply_mod.execute(apply_mod.create_plan(inst, REPO), dry=True)
     soul = Path(inst["paths"]["runtime"], "SOUL.md")
     assert soul in res.changed and "+You are Vör" in res.diffs[soul]
     assert "Alex" in soul.read_text(encoding="utf-8")
 
 
 def test_apply_cleans_former_generated_persona_on(inst):
-    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    apply_mod.execute(apply_mod.create_plan(inst, REPO))
     agents = Path(inst["paths"]["runtime"], ".claude", "agents")
     (agents / "old.md").write_text(f"<!-- {apply_mod.MARKER}. -->", encoding="utf-8")
     (agents / "own.md").write_text("by hand", encoding="utf-8")
-    res = apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    res = apply_mod.execute(apply_mod.create_plan(inst, REPO))
     assert res.removed == [agents / "old.md"]
     assert (agents / "own.md").exists()
 
@@ -179,7 +179,7 @@ def test_apply_refuses_runtime_in_repo(inst):
 def test_scopes_come_in_memory_settings(inst, paths):
     Path(paths["brain"], ".vor").mkdir(parents=True)
     inst["scopes"] = ["family", "work"]
-    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    apply_mod.execute(apply_mod.create_plan(inst, REPO))
     assert load_memory(paths["brain"]).settings["scopes"] == ["family", "work"]
 
 
@@ -377,10 +377,10 @@ def test_profile_dir_may_not_in_the_workdir_of_the_owner(with_family, paths):
 
 
 def test_apply_reports_profile_dir_without_profile(with_family):
-    apply_mod.run_out(apply_mod.create_plan(with_family, REPO))
+    apply_mod.execute(apply_mod.create_plan(with_family, REPO))
     assert (Path(with_family["paths"]["profiles"]) / "family" / "CLAUDE.md").exists()
     without = {**with_family, "profiles": {}}
-    dry = apply_mod.run_out(apply_mod.create_plan(without, REPO), dry=True)
+    dry = apply_mod.execute(apply_mod.create_plan(without, REPO), dry=True)
     assert any("no longer in vor.yaml" in m for m in dry.notifications)
 
 
@@ -402,7 +402,7 @@ def test_wizard_profile_question_checks_scopes_and_name(paths):
     inst = settings.supplement({"name": "Alex", "paths": paths})
     # yes; name "me" is not allowed; "family" is; form of address; unknown scope; valid scope; no second profile
     v = FakeAsker(["j", "me", "family", "Family", "exists_not", "family", "n"])
-    out = wizard.query_profiles(v, inst)
+    out = wizard.ask_profiles(v, inst)
     assert out == {"family": {"name": "Family", "scopes": ["family"]}}
     said = "\n".join(v.said)
     assert "not 'me'" in said and "at least one scope" in said
@@ -411,12 +411,12 @@ def test_wizard_profile_question_checks_scopes_and_name(paths):
 
 def test_wizard_without_extra_profile_lets_profiles_empty(paths):
     inst = settings.supplement({"name": "Alex", "paths": paths})
-    assert wizard.query_profiles(FakeAsker(["n"]), inst) == {}
+    assert wizard.ask_profiles(FakeAsker(["n"]), inst) == {}
 
 
 def test_apply_set_the_limit_meter_in_the_runtime_dir(inst, paths):
     Path(paths["brain"], ".vor").mkdir(parents=True)
-    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    apply_mod.execute(apply_mod.create_plan(inst, REPO))
     mod = Path(paths["runtime"]) / "mods" / "vor-meter"
     assert (mod / ".claude-plugin" / "plugin.json").exists() and (mod / "hooks" / "register.ts").exists()
     assert not list(mod.rglob("*.test.ts"))  # tests belong in the repo, not in the runtime
@@ -424,11 +424,11 @@ def test_apply_set_the_limit_meter_in_the_runtime_dir(inst, paths):
 
 def test_apply_removes_generated_files_with_the_old_dutch_names(inst, paths):
     Path(paths["brain"], ".vor").mkdir(parents=True)
-    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    apply_mod.execute(apply_mod.create_plan(inst, REPO))
     runtime = Path(paths["runtime"])
     old_agent = runtime / ".claude" / "agents" / "archivaris.md"
     old_agent.write_text("<!-- Gegenereerd door `vor apply` uit x. -->", encoding="utf-8")
     old_timer = runtime / "systemd" / "vor-slaapfase.timer"
     old_timer.write_text("old", encoding="utf-8")
-    apply_mod.run_out(apply_mod.create_plan(inst, REPO))
+    apply_mod.execute(apply_mod.create_plan(inst, REPO))
     assert not old_agent.exists() and not old_timer.exists()

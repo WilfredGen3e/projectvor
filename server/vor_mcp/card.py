@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import git_brain, log
 from .memory import looks_secret
-from .slot import write_lock
+from .lock import write_lock
 
 MAX_CHARS = 1200
 MIN_CHARS = 40
