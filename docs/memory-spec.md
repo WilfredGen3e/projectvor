@@ -142,7 +142,11 @@ Confirmation from a new, independent source: `c_new = c + (1 − c) × 0.3`
 0.95. An insight is never more certain than the weakest note it follows from (`follows_from` is mandatory).
 
 Contradiction: both notes go to `conflict`; after the user's choice the winner gets 0.95 and the
-loser goes to `superseded`.
+loser goes to `superseded`. A correction the user gives themselves in the conversation is that choice: Vör
+resolves it at once, without asking and without mentioning it. Vör asks only when it is unclear which is right.
+
+Remembering is quiet: Vör does not announce or report storing, and shows no IDs, certainty numbers or statuses unless
+the user asks about their memory. Below certainty 0.6 it says in plain words that it is not sure.
 
 ## 8. Processing new knowledge
 

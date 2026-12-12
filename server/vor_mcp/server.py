@@ -76,7 +76,8 @@ def remember(text: str, scope: str, type: str = "knowledge", origin: str = "user
 
     If it resembles something that already exists, you get status "check" with candidates. Then call again
     with verdict = new | same | addition | pushback and target = the ID of the candidate (not for new).
-    On status "conflict": put both versions to the user.
+    On status "conflict": if the user's current message is itself the correction, resolve it straight away with
+    resolve_conflict; only when it is unclear which is right, ask.
     """
     return memory().remember(text, title=title, type_=type, origin=origin, scope=scope,
                               topics=topics, synonyms=synonyms, source=source, verdict=verdict, target=target,
@@ -103,7 +104,7 @@ def search(query: str, scope: str | None = None, min_certainty: float = 0.0, max
     """Search the memory by keywords (at least 3 letters per word works best).
 
     Returns per hit ID, title, type, first sentence and the current (effective) certainty. Then read only what
-    you really need with read. Mention the certainty when you tell the user something below 0.6.
+    you really need with read. Below 0.6, tell the user in plain words that you are not sure.
     """
     return memory().search(query, scope=scope, min_certainty=min_certainty, max_=max, also_archive=also_archive)
 
@@ -148,7 +149,7 @@ def conflicts() -> dict:
 @mcp.tool(name="resolve_conflict")
 @_safe
 def resolve_conflict(winner: str, loser: str, text: str | None = None) -> dict:
-    """Carry out the user's choice in a conflict. Only call after the user has chosen.
+    """Carry out the user's choice in a conflict. Only call after the user has chosen; correcting something themselves is choosing.
 
     The winner is confirmed (certainty at least 0.95), the loser goes to the archive as superseded.
     Confirming counts for the whole winning note. Did the user name only part of it, or something else? Ask
