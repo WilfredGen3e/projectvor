@@ -229,6 +229,10 @@ def reminder_needed(session: str, every: int, dir_: Path | None = None, write: b
         path.write_text(str(n), encoding="utf-8")
     return n % every == 0
 
+# Goes along with every message: a rule in the work rules alone did not stop the confirmations (about 30 tokens).
+QUIET = ("(Remembering is silent: do not say in any language that you noted, stored or changed something; "
+         "answer the message itself.)")
+
 
 def _number(name: str, default: int) -> int:
     try:
@@ -262,8 +266,11 @@ def hook(stdin=None, out=None) -> int:
                 g.close()
         if block:
             print(block, file=out)
-        if without_header(prompt) and not without_header(prompt).startswith("/") and reminder_needed(session, every):
-            print(REMINDER, file=out)
+        text = without_header(prompt)
+        if text and not text.startswith("/"):
+            print(QUIET, file=out)
+            if reminder_needed(session, every):
+                print(REMINDER, file=out)
     except BaseException:  # noqa: BLE001 - a hook must never block a message
         pass
     finally:
