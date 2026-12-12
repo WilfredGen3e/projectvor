@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import functools
 import os
+import threading
 
 from mcp.server.mcpserver import MCPServer
 
@@ -41,13 +42,18 @@ def memory() -> Memory:
     return _memory
 
 
+# Tool calls arrive on different worker threads and share one Memory with one database connection: one at a time.
+_one_at_a_time = threading.Lock()
+
+
 def _safe(fn):
-    """Errors become an answer Claude can explain, not a crash of the server."""
+    """One memory tool at a time. Errors become an answer Claude can explain, not a crash of the server."""
 
     @functools.wraps(fn)
     def wrapper(*args, **kwargs):
         try:
-            return fn(*args, **kwargs)
+            with _one_at_a_time:
+                return fn(*args, **kwargs)
         except (MemoryFault, NoteError) as e:
             return {"status": "error", "error": str(e)}
 
