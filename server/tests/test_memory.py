@@ -4,6 +4,7 @@ import asyncio
 import json
 import shutil
 import subprocess
+import threading
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -357,3 +358,16 @@ def test_forget_asks_to_reason_and_no_secret(g):
         g.forget([a], "password=hunter2hunter2hunter2")
     with pytest.raises(MemoryFault, match="does not exist"):
         g.forget(["K-999999"], "drop")
+
+
+def test_tools_work_from_another_thread(brain, monkeypatch):
+    """The MCP server runs every tool call on a worker thread, not always the one that opened the index."""
+    monkeypatch.setenv("VOR_BRAIN", str(brain))
+    monkeypatch.setattr(server, "_memory", None)
+    assert server.remember(text=FACT, scope="homelab")["id"] == "K-000001"
+    out = []
+    thread = threading.Thread(target=lambda: out.append(server.search(query="NFS")))
+    thread.start()
+    thread.join()
+    assert out and out[0]["count"] == 1
+    monkeypatch.setattr(server, "_memory", None)

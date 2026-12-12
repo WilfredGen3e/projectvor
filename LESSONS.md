@@ -5,6 +5,10 @@ Short lessons from building Vör. Newest on top. Per lesson: what happened, and 
 
 ## 2026-12-12
 
+- **The MCP server runs every tool call on a worker thread, and not always the same one.** The index connection was bound
+  to the thread that opened it, so a memory tool could fail at random (`SQLite objects created in a thread ...`). It
+  showed up as one red run on `main` while the same code was green on the PR. The connection is now shared and the tools
+  run one at a time; test from a second thread. A test that fails "sometimes" is a bug until proven otherwise.
 - **CI tested only a newer Python than the install script accepts.** An f-string with the same quotes inside (allowed
   from 3.12) broke the setup wizard on 3.11 without any test noticing. CI now also runs on the oldest version that
   `install.sh` accepts; raise both together.

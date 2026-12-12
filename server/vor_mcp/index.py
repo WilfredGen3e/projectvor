@@ -76,7 +76,8 @@ class Index:
         self.db_path = brain / ".vor" / "index.db"
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         # Several vor-mcp processes share this database: wait for each other instead of failing.
-        self.db = sqlite3.connect(self.db_path, timeout=30)
+        # The MCP server runs tool calls on worker threads; it serialises them itself (server.py).
+        self.db = sqlite3.connect(self.db_path, timeout=30, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         self.problems: list[str] = []
