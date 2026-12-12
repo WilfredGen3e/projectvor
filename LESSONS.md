@@ -5,6 +5,9 @@ Short lessons from building Vör. Newest on top. Per lesson: what happened, and 
 
 ## 2026-12-12
 
+- **A rule in the work rules alone did not stop the model from confirming what it stored.** After two sharper versions
+  it still opened with "noted". One short line with every message (the knowledge hook) did. For behaviour that must
+  hold in every answer: replay a real conversation on a throwaway brain and judge the answers, do not trust the text.
 - **The MCP server runs every tool call on a worker thread, and not always the same one.** The index connection was bound
   to the thread that opened it, so a memory tool could fail at random (`SQLite objects created in a thread ...`). It
   showed up as one red run on `main` while the same code was green on the PR. The connection is now shared and the tools

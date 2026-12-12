@@ -43,6 +43,7 @@ History in short; the details are in the git log and the merged PRs.
 - 2026-12-11 — Terminal look: `vor chat` plays a short intro (a brain of blue digits that turns and settles, `VOR_NO_INTRO=1` switches it off) and shows a welcome screen (the brain, notes, conflicts, subscription use, skills, next task, last night round), the owner's Claude Code gets a status line (`vor statusline`) and own spinner texts, and Vör uses a few emoji signposts in terminal chats.
 - 2026-12-11 — Parallel subagents (F-48): hooks around the `Agent` tool allow at most three at once and refuse above the background budget; new cheap read-only persona `scout`; runs booked in `subagent-runs.jsonl`; work rule to start independent parts in one go.
 - 2026-12-12 — Cleanup without new behaviour: a Python 3.11 syntax error and Dutch leftovers in the setup summary fixed, dead code removed, awkward translated names renamed (`slot.py` is now `lock.py`), `cli.py` split into the package `vor_mcp/cli/`; CI now runs ruff and also tests Python 3.11, and `test_complexity.py` holds a ceiling on function complexity and module size (part 4 of N-14 in PR #78). Running on the LXC since 2026-12-12 (`vor update`, `vor check --deep`, memory search smoke test).
+- 2026-12-12 — Quiet memory: Vör no longer announces storing, shows no IDs or two versions, and applies the user's own correction without asking; a short line with every message (about 30 tokens) holds it to that. Tried by replaying a conversation on a throwaway brain.
 
 ## Not yet seen in practice
 

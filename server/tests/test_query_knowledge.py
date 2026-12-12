@@ -206,4 +206,5 @@ def test_hook_gives_the_reminder_also_without_knowledge_per_query(tmp_path, monk
         out = io.StringIO()
         knowledge.hook(stdin=io.StringIO(j.dumps({"prompt": text, "session_id": "s"})), out=out)
         output.append(out.getvalue())
-    assert output[0] == "" and "Reminder" in output[1] and output[2] == ""
+    assert output[0] == knowledge.QUIET + "\n"                  # every message: remember silently
+    assert "Reminder" in output[1] and output[2] == ""
