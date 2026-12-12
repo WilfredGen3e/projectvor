@@ -239,14 +239,14 @@ def query_secrets(v: Asker, inst: dict, existing: dict[str, str]) -> dict[str, s
 def summary(inst: dict) -> list[str]:
     pro = inst["proactive"]
     lines = [
-        f"  Naam:        {inst['name']}",
-        f"  Taal:        {inst['language']}",
+        f"  Name:        {inst['name']}",
+        f"  Language:    {inst['language']}",
         f"  Timezone:    {inst['timezone']}",
-        f"  Tone:        {inst["tone"]} (pushback: {inst['pushback']})",
+        f"  Tone:        {inst['tone']} (pushback: {inst['pushback']})",
         f"  Scopes:      {', '.join(inst['scopes'])}",
-        *([f"  Profiles:    " + "; ".join(f"{k} ({', '.join(p['scopes'])})" for k, p in inst["profiles"].items())]
+        *(["  Profiles:    " + "; ".join(f"{k} ({', '.join(p['scopes'])})" for k, p in inst["profiles"].items())]
           if inst["profiles"] else []),
-        f"  Telegram:    {'on' if pro['telegram'] else 'out'}",
+        f"  Telegram:    {'on' if pro['telegram'] else 'off'}",
     ]
     if pro["telegram"]:
         lines.append(

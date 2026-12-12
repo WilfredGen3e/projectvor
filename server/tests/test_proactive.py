@@ -1,6 +1,5 @@
 """Briefing and evening question: only report when there is something, and the answer to the evening question gets context."""
 
-import json
 from datetime import datetime, timedelta, timezone
 
 import pytest

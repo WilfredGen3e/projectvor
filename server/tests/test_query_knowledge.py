@@ -155,7 +155,6 @@ def test_hook_works_of_begin_until_end(g, monkeypatch, tmp_path):
 
 def _hook_script(tmp_path, *, on_path: bool, via_vor: bool):
     """Run agent/hooks/prompt.sh with a fake `vor-hook` that returns its input."""
-    import os
     import stat
 
     venv, bin_ = tmp_path / "venv" / "bin", tmp_path / "bin"

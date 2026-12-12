@@ -1,9 +1,7 @@
 """Linking chats to profiles with the owner's approval (ADR 0007)."""
 
-import json
 import stat
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 

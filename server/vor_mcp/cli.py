@@ -811,11 +811,6 @@ def cmd_eval(args: argparse.Namespace) -> int:
         return 2
 
 
-def cmd_not_ready(args: argparse.Namespace) -> int:
-    print(f"'{args.command}' is not implemented yet.", file=sys.stderr)
-    return 2
-
-
 def chat_instruction(inst: dict, extra: list[str], environment: dict) -> tuple[str, list[str], dict, str]:
     """What `vor chat` starts: Claude Code in Vör's workdir, with the same environment as the bridge and the night round."""
     runtime = Path(inst["paths"]["runtime"])

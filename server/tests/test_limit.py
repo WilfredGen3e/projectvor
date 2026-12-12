@@ -1,7 +1,6 @@
 """Tests for the limit meter: reading, old, check, and that the mod goes to the runtime folder and the sessions."""
 
 import json
-import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 

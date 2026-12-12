@@ -1,6 +1,6 @@
 """The profile card: hard limit, no secrets, and only update with enough new knowledge."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
