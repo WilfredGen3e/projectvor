@@ -16,7 +16,8 @@ follows their language (Dutch); see the agreements below.
 
 - Claude builds all the code; the owner does not touch the code.
 - One branch and one PR per part; never push directly to `main`.
-- Tests in `server/` must pass (`pytest`) before a PR is opened.
+- Tests in `server/` must pass (`pytest`) before a PR is opened, and `ruff check vor_mcp tests` must be clean.
+- Functions and modules may not grow past the ceiling in `server/tests/test_complexity.py`; only lower it.
 - Claude may merge its own PRs when the tests pass and the personal data check is clean (the owner
   is the only contributor). Vör itself never merges.
 - Explaining to the owner: in Dutch, short, step by step (one step, wait for "done").

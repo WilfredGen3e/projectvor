@@ -225,4 +225,4 @@ def banner(inst: dict, now: datetime | None = None, colour: bool = True) -> str:
     height = max(len(art), len(right))
     art += [" " * BRAIN_WIDTH] * (height - len(art))
     right += [""] * (height - len(right))
-    return "\n".join(f"  {a}   {r}" for a, r in zip(art, right)) + "\n"
+    return "\n".join(f"  {a}   {r}" for a, r in zip(art, right, strict=True)) + "\n"
