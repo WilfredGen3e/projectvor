@@ -1,4 +1,6 @@
 import asyncio
+import subprocess
+import sys
 from pathlib import Path
 
 from vor_mcp import cli
@@ -42,3 +44,10 @@ def test_cli_conflicts(tmp_path, capsys):
     assert cli.main(["--brain", str(brain), "conflicts"]) == 0
     out = capsys.readouterr().out
     assert "K-000001" in out and "May" in out and "June" in out and "1 open" in out
+
+
+def test_cli_runs_as_a_module():
+    """`vor update` calls `python -m vor_mcp.cli` in a new process."""
+    r = subprocess.run([sys.executable, "-m", "vor_mcp.cli", "--version"], capture_output=True, text=True,
+                       cwd=Path(__file__).resolve().parents[1])
+    assert r.returncode == 0 and r.stdout.startswith("vor "), r.stderr

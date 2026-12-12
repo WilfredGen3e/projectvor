@@ -3,6 +3,12 @@
 Short lessons from building Vör. Newest on top. Per lesson: what happened, and what we do from now on.
 (Command, tool and file names in older lessons are the English ones now, ADR 0013; the dates are when the lesson was learned.)
 
+## 2026-12-12
+
+- **CI tested only a newer Python than the install script accepts.** An f-string with the same quotes inside (allowed
+  from 3.12) broke the setup wizard on 3.11 without any test noticing. CI now also runs on the oldest version that
+  `install.sh` accepts; raise both together.
+
 ## 2026-12-11
 
 - **Commands in `~/.local/bin` are links that only `install.sh` made.** After renaming `vor-melding` to `vor-notification` and `vor-nacht` to `vor-night` the links on the LXC dangled, so every Telegram message and the night round would have failed silently (found by the first real scheduled run). `vor update` now makes the links again and removes dangling ones. After a rename: run every command that a unit, hook or script calls on the real machine.

@@ -1,5 +1,7 @@
 """`vor chat`: Claude Code in the workdir, with Vör's environment; options pass through, elsewhere not."""
 
+import shutil
+
 import pytest
 
 from vor_mcp import cli
@@ -10,7 +12,7 @@ def inst(tmp_path, monkeypatch):
     runtime = tmp_path / "runtime"
     (runtime / "mods" / "vor-meter").mkdir(parents=True)
     (runtime / "CLAUDE.md").write_text("x")
-    monkeypatch.setattr(cli.shutil, "which", lambda n: "/bin/sh")
+    monkeypatch.setattr(shutil, "which", lambda n: "/bin/sh")
     return {"paths": {"runtime": str(runtime), "brain": "/srv/brein"}}
 
 

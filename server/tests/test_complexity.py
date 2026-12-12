@@ -18,14 +18,13 @@ COMPLEX = {
     "apply.py:create_plan": 18,
     "bridge.py:_command": 20,
     "check.py:checks": 25,
-    "cli.py:cmd_skill": 17,
+    "cli/learning.py:cmd_skill": 17,
     "memory.py:forget": 21,
     "settings.py:check": 31,
 }
 
 MAX_LINES = 600
 LARGE = {
-    "cli.py": 1073,
     "memory.py": 685,
 }
 
@@ -39,7 +38,7 @@ def test_no_function_gets_more_complex():
     found = {}
     for problem in json.loads(r.stdout):
         name, value = re.match(r"`(.+)` is too complex \((\d+)", problem["message"]).groups()
-        found[f"{Path(problem['filename']).name}:{name}"] = int(value)
+        found[f"{Path(problem['filename']).relative_to(SERVER / 'vor_mcp').as_posix()}:{name}"] = int(value)
     too_complex = {k: v for k, v in found.items() if v > COMPLEX.get(k, MAX_COMPLEXITY)}
     assert not too_complex, f"split these functions up: {too_complex}"
     outdated = {k: v for k, v in COMPLEX.items() if found.get(k, 0) < v}

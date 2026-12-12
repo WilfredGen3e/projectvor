@@ -42,6 +42,7 @@ History in short; the details are in the git log and the merged PRs.
 - 2026-12-11 — Scheduled runs: `schedule_task` with `kind: run` carries out a read-only Claude session at the set time (search, read, web; never stores anything), answer to Telegram; own unit `vor-task-run` every two minutes; waits for the budget (N-12), skips after 12 hours; max 10 runs; costs booked in `task-runs.jsonl`.
 - 2026-12-11 — Terminal look: `vor chat` plays a short intro (a brain of blue digits that turns and settles, `VOR_NO_INTRO=1` switches it off) and shows a welcome screen (the brain, notes, conflicts, subscription use, skills, next task, last night round), the owner's Claude Code gets a status line (`vor statusline`) and own spinner texts, and Vör uses a few emoji signposts in terminal chats.
 - 2026-12-11 — Parallel subagents (F-48): hooks around the `Agent` tool allow at most three at once and refuse above the background budget; new cheap read-only persona `scout`; runs booked in `subagent-runs.jsonl`; work rule to start independent parts in one go.
+- 2026-12-12 — Cleanup without new behaviour: a Python 3.11 syntax error and Dutch leftovers in the setup summary fixed, dead code removed, awkward translated names renamed (`slot.py` is now `lock.py`), `cli.py` split into the package `vor_mcp/cli/`; CI now runs ruff and also tests Python 3.11, and `test_complexity.py` holds a ceiling on function complexity and module size (part 4 of N-14 in PR #78). Not yet run on the LXC.
 
 ## Not yet seen in practice
 
