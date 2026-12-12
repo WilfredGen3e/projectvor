@@ -1,6 +1,6 @@
 """Reminders: times, limits, delivery once (or repeated) and nothing lost when sending fails."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest

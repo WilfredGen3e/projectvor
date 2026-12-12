@@ -2,10 +2,9 @@
 
 import json
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from types import SimpleNamespace
 
-from vor_mcp import settings, limit, units, watch
+from vor_mcp import settings, watch
 
 BUDGET = {"notify_from": 80, "background_stops_at": {"seven_day": 70, "five_hour": 80}}
 NOW = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)

@@ -377,7 +377,7 @@ def test_profile_dir_may_not_in_the_workdir_of_the_owner(with_family, paths):
 
 
 def test_apply_reports_profile_dir_without_profile(with_family):
-    res = apply_mod.run_out(apply_mod.create_plan(with_family, REPO))
+    apply_mod.run_out(apply_mod.create_plan(with_family, REPO))
     assert (Path(with_family["paths"]["profiles"]) / "family" / "CLAUDE.md").exists()
     without = {**with_family, "profiles": {}}
     dry = apply_mod.run_out(apply_mod.create_plan(without, REPO), dry=True)

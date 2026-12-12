@@ -12,7 +12,6 @@ import os
 
 from mcp.server.mcpserver import MCPServer
 
-from . import __version__
 from .memory import Memory, MemoryFault
 from .note import NoteError
 
@@ -53,10 +52,6 @@ def _safe(fn):
             return {"status": "error", "error": str(e)}
 
     return wrapper
-
-
-def _not_ready(tool: str, phase: int) -> dict:
-    return {"status": "not_implemented", "tool": tool, "phase": phase, "version": __version__}
 
 
 @mcp.tool(name="remember")
