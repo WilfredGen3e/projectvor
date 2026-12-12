@@ -169,7 +169,7 @@ def questions(v: Asker, current: dict, *, extended: bool) -> dict:
                 inst["scopes"] = scopes
                 break
             v.say("  Use short names with letters, digits and _, for example: family, homelab")
-        inst["profiles"] = query_profiles(v, inst)
+        inst["profiles"] = ask_profiles(v, inst)
 
     v.say("\n5. Telegram" if extended else "\n3. Telegram")
     pro = copy.deepcopy(current["proactive"])
@@ -197,7 +197,7 @@ def questions(v: Asker, current: dict, *, extended: bool) -> dict:
     return inst
 
 
-def query_profiles(v: Asker, inst: dict) -> dict:
+def ask_profiles(v: Asker, inst: dict) -> dict:
     """Extra profiles besides yourself, for example for the family. Each sees only the scopes you choose."""
     profiles = copy.deepcopy(inst.get("profiles") or {})
     if profiles:
@@ -224,7 +224,7 @@ def query_profiles(v: Asker, inst: dict) -> dict:
     return profiles
 
 
-def query_secrets(v: Asker, inst: dict, existing: dict[str, str]) -> dict[str, str]:
+def ask_secrets(v: Asker, inst: dict, existing: dict[str, str]) -> dict[str, str]:
     if not inst["proactive"]["telegram"]:
         return {}
     v.say("  Make a bot via @BotFather in Telegram and copy the token. You get your chat ID via @userinfobot.")
@@ -337,7 +337,7 @@ def finish(v: Asker, inst: dict, config_path: Path, secrets: dict[str, str], rep
 
     v.say("\nGenerating files (vor apply):")
     try:
-        res = apply_mod.run_out(apply_mod.create_plan(inst, repo))
+        res = apply_mod.execute(apply_mod.create_plan(inst, repo))
         apply_mod.show(res)
     except (ValueError, PermissionError) as e:
         v.say(f"  ✗ {e}")
@@ -394,7 +394,7 @@ def interactive(config_path: Path, *, repo: Path | None = None, without_claude: 
             "quick (name, language, Telegram; the rest default)",
         ).startswith("extended")
         inst = questions(v, current, extended=extended)
-        secrets = query_secrets(v, inst, check_mod.env_reading(Path(inst["paths"]["env"])))
+        secrets = ask_secrets(v, inst, check_mod.read_env_file(Path(inst["paths"]["env"])))
 
         v.say("\nSummary:")
         for line in summary(inst):

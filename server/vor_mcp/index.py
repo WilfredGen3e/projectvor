@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 
 from .note import Note, NoteError
-from .slot import write_lock
+from .lock import write_lock
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -96,16 +96,16 @@ class Index:
     def is_current(self) -> bool:
         return self._meta("signature") == signature(self.brain)
 
-    def ensure_current(self, *, under_slot: bool = False) -> bool:
+    def ensure_current(self, *, under_lock: bool = False) -> bool:
         """Rebuild if notes have changed outside vor-mcp. Returns True if it was rebuilt.
 
         A writer in another process first updates the notes and only then sets the signature;
         in between the index looks outdated. So a reader only rebuilds under the write lock and
-        looks again after waiting. Whoever already holds the lock passes `under_slot=True`.
+        looks again after waiting. Whoever already holds the lock passes `under_lock=True`.
         """
         if self.is_current():
             return False
-        if under_slot:
+        if under_lock:
             self.rebuild()
             return True
         with write_lock(self.db_path.parent):
@@ -119,7 +119,7 @@ class Index:
         self.db.execute("DELETE FROM relations WHERE from_id = ?", (id_,))
         self.db.execute("DELETE FROM searchtext WHERE id = ?", (id_,))
 
-    def _add_toe(self, n: Note) -> None:
+    def _add(self, n: Note) -> None:
         self._remove(n.id)
         self.db.execute(
             "INSERT INTO notes VALUES (?,?,?,?,?,?,?,?,?,?,?)",
@@ -137,7 +137,7 @@ class Index:
     def update_note(self, n: Note) -> None:
         """Update one note after a write action by vor-mcp."""
         old_usage = self.db.execute("SELECT last_used FROM notes WHERE id = ?", (n.id,)).fetchone()
-        self._add_toe(n)
+        self._add(n)
         if old_usage and old_usage["last_used"]:
             self._usage_max(n.id, old_usage["last_used"])
         self.db.commit()  # the signature follows in update_signature(), once per write action
@@ -164,9 +164,9 @@ class Index:
                 self.problems.append(f"{n.id} appears twice: {seen[n.id].name} and {path.name}")
                 continue
             seen[n.id] = path
-            self._add_toe(n)
+            self._add(n)
             count += 1
-        for id_, day in self._usage_out_log().items():
+        for id_, day in self._usage_from_log().items():
             self._usage_max(id_, day)
         self._set_meta("signature", signature(self.brain))
         self.db.commit()
@@ -174,7 +174,7 @@ class Index:
 
     # ------------------------------------------------------------ usage
 
-    def _usage_out_log(self) -> dict[str, str]:
+    def _usage_from_log(self) -> dict[str, str]:
         out: dict[str, str] = {}
         log_dir = self.brain / ".vor" / "log"
         if not log_dir.is_dir():

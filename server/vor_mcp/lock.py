@@ -21,7 +21,7 @@ DEFAULT_TIMEOUT_S = 120.0
 _fixed = threading.local()
 
 
-class SlotTimeout(TimeoutError):
+class LockTimeout(TimeoutError):
     """The write lock stayed busy for too long."""
 
 
@@ -54,7 +54,7 @@ def write_lock(vor_dir: Path, timeout_s: float | None = DEFAULT_TIMEOUT_S):
                     break
                 except BlockingIOError:
                     if time.monotonic() >= ending:
-                        raise SlotTimeout(f"the write lock was still busy after {timeout_s:g} s") from None
+                        raise LockTimeout(f"the write lock was still busy after {timeout_s:g} s") from None
                     time.sleep(0.05)
         depth[key] = 1
         try:

@@ -39,7 +39,7 @@ def effective(certainty: float, last_confirmed: date, type_: str, settings: dict
     return round(certainty * 0.5 ** (days / half_life), 4)
 
 
-def must_to_archive(effective_certainty: float, last_used: date, settings: dict,
+def should_archive(effective_certainty: float, last_used: date, settings: dict,
                       today: date | None = None) -> bool:
     archive = settings["archive"]
     days = ((today or date.today()) - last_used).days

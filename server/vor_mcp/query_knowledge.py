@@ -167,7 +167,7 @@ def already_given(session: str, dir_: Path | None = None) -> set[str]:
         return set()
 
 
-def store_given(session: str, ids: set[str], dir_: Path | None = None) -> None:
+def save_given(session: str, ids: set[str], dir_: Path | None = None) -> None:
     path = state_path(session, dir_)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(sorted(ids)), encoding="utf-8")
@@ -200,12 +200,12 @@ def block_for(memory, prompt: str, session: str, *, state_dir: Path | None = Non
 
         log.write(memory.brain, "search", query=text[:200], ids=[t["id"] for t in new], by="hook")
         memory.index.used([t["id"] for t in new], memory.today())
-        store_given(session, given | {t["id"] for t in new}, state_dir)
+        save_given(session, given | {t["id"] for t in new}, state_dir)
     return create_block(new)
 
 
-def _scopes_out_environment() -> list[str] | None:
-    """Like `server.scopes_out_environment` (without loading the MCP SDK): not set = everything, empty = nothing."""
+def _scopes_from_environment() -> list[str] | None:
+    """Like `server.scopes_from_environment` (without loading the MCP SDK): not set = everything, empty = nothing."""
     value = os.environ.get("VOR_SCOPES")
     return None if value is None else [k.strip() for k in value.split(",") if k.strip()]
 
@@ -255,7 +255,7 @@ def hook(stdin=None, out=None) -> int:
         if knowledge_on:
             from .memory import Memory
 
-            g = Memory(os.environ.get("VOR_BRAIN"), scopes=_scopes_out_environment())
+            g = Memory(os.environ.get("VOR_BRAIN"), scopes=_scopes_from_environment())
             try:
                 block = block_for(g, prompt, session)
             finally:

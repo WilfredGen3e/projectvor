@@ -132,13 +132,13 @@ def test_unknown_of_empty_filter_fails_closed(brain, owner):
         empty.close()
 
 
-def test_scopes_out_environment(monkeypatch):
+def test_scopes_from_environment(monkeypatch):
     monkeypatch.delenv("VOR_SCOPES", raising=False)
-    assert server.scopes_out_environment() is None
+    assert server.scopes_from_environment() is None
     monkeypatch.setenv("VOR_SCOPES", "")
-    assert server.scopes_out_environment() == []
+    assert server.scopes_from_environment() == []
     monkeypatch.setenv("VOR_SCOPES", "family, homelab")
-    assert server.scopes_out_environment() == ["family", "homelab"]
+    assert server.scopes_from_environment() == ["family", "homelab"]
 
 
 def test_cli_index_text_follows_vor_scopes(brain, owner, monkeypatch, capsys):

@@ -129,7 +129,7 @@ def _skill_md(name: str, description: str, text: str, tools: list[str]) -> str:
 
 
 REFUSED_VALID = timedelta(days=60)
-_NEGEER_UPDATE_REVERT = ("skill usage updated", "skill refusal remembered")
+_IGNORED_BY_REVERT = ("skill usage updated", "skill refusal remembered")
 
 
 def _refused(inst: dict, now: datetime) -> list[dict]:
@@ -396,7 +396,7 @@ def revert(inst: dict) -> str | None:
     done = _reverted(w)
     for line in log:
         sha, _, topic = line.partition(" ")
-        if topic.startswith("Revert") or sha in done or topic in _NEGEER_UPDATE_REVERT:
+        if topic.startswith("Revert") or sha in done or topic in _IGNORED_BY_REVERT:
             continue
         if "by sleep_phase" not in topic:
             return None        # the owner intervened afterwards (approving, archiving): do not revert through that

@@ -132,12 +132,12 @@ def learn_loop(inst: dict, *, run_eval, judge, teacher, curator=None, now: datet
     if not may:
         return say(f"learning skipped: {reason}")
 
-    before_ = baseline(inst, now)
-    if before_ is None:
+    before = baseline(inst, now)
+    if before is None:
         rows = run_eval()
         automatic_verdict(rows, judge)
         evals.store(inst, "run", rows, "learn_loop", now=now.astimezone(), label="learn-loop-baseline")
-        before_ = {"questions": rows}
+        before = {"questions": rows}
     sha_before = skills.header(inst)
 
     learn_budget.start(state, "teacher", "learning", now)
@@ -160,7 +160,7 @@ def learn_loop(inst: dict, *, run_eval, judge, teacher, curator=None, now: datet
     after_rows = run_eval()
     automatic_verdict(after_rows, judge)
     evals.store(inst, "run", after_rows, "learn_loop", now=datetime.now().astimezone(), label="learn-loop-after-" + "+".join(names))
-    g_before, n_before = good(before_)
+    g_before, n_before = good(before)
     g_after, n_after = good({"questions": after_rows})
     if n_after and g_after < g_before:
         # keep the evidence before reverting: afterwards new skills no longer exist
@@ -194,14 +194,14 @@ def card_round(inst: dict, memory, *, cardmaker, now: datetime | None = None, ou
         if not port[0]:
             print(f"card skipped: {port[1]}", file=out)
             return "skipped"
-    before_, _ = card.read(memory.brain)
+    before, _ = card.read(memory.brain)
     learn_budget.start(state, "cardmaker", "learning", now)
     try:
         cardmaker()
     finally:
         learn_budget.stop(state, datetime.now(timezone.utc))
     after, _ = card.read(memory.brain)
-    if after and after != before_:
+    if after and after != before:
         announce(state, f"I updated your profile card ({len(after)} characters). View it with /card; /card erase removes it.", now)
         print("card: updated", file=out)
         return "updated"

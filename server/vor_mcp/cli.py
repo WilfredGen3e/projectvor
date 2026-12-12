@@ -53,7 +53,7 @@ def cmd_apply(args: argparse.Namespace) -> int:
     except ValueError as e:
         print(f"✗ {e}", file=sys.stderr)
         return 2
-    res = apply_mod.run_out(plan, dry=args.dry)
+    res = apply_mod.execute(plan, dry=args.dry)
     apply_mod.show(res, diff=args.diff, dry=args.dry)
     return 0
 
@@ -210,13 +210,13 @@ def cmd_persona_build(args: argparse.Namespace) -> int:
 
 def _memory(args: argparse.Namespace):
     from .memory import Memory
-    from .server import scopes_out_environment
+    from .server import scopes_from_environment
 
-    return Memory(args.brain or _brain_out_config(args), scopes=scopes_out_environment(),
+    return Memory(args.brain or _brain_from_config(args), scopes=scopes_from_environment(),
                     profile=os.environ.get("VOR_PROFILE"))
 
 
-def _brain_out_config(args: argparse.Namespace) -> str | None:
+def _brain_from_config(args: argparse.Namespace) -> str | None:
     try:
         return settings.load(_config_path(args))["paths"]["brain"]
     except (FileNotFoundError, settings.InvalidSettings):
@@ -403,7 +403,7 @@ def cmd_inbox(g, args: argparse.Namespace) -> int:
 
 
 @_with_memory
-def cmd_conflicten(g, args: argparse.Namespace) -> int:
+def cmd_conflicts(g, args: argparse.Namespace) -> int:
     """Show open pushback. You resolve it in a conversation: Vör asks which version is right."""
     out = g.conflicts()
     if args.json:
@@ -428,7 +428,7 @@ def cmd_duplicates(g, args: argparse.Namespace) -> int:
 def cmd_merge(g, args: argparse.Namespace) -> int:
     from . import maintenance
 
-    _json(maintenance.add_together(g, args.keep, args.drop))
+    _json(maintenance.merge_notes(g, args.keep, args.drop))
     return 0
 
 
@@ -1055,7 +1055,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("duplicates", help="possible duplicate notes").set_defaults(func=cmd_duplicates)
     cf = sub.add_parser("conflicts", help="notes that contradict each other")
     cf.add_argument("--json", action="store_true")
-    cf.set_defaults(func=cmd_conflicten)
+    cf.set_defaults(func=cmd_conflicts)
     sv = sub.add_parser("merge", help="merge two notes about the same thing (oldest ID stays)")
     sv.add_argument("keep")
     sv.add_argument("drop")

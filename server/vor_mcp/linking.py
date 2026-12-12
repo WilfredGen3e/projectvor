@@ -53,17 +53,17 @@ class Links:
     overwrite each other."""
 
     def __init__(self, state_dir: str | Path, profiles: set[str] | list[str], *, now=_now):
-        self.map = Path(state_dir)
-        self.path = self.map / "links.json"
+        self.dir = Path(state_dir)
+        self.path = self.dir / "links.json"
         self.profiles = set(profiles) | {OWNER}
         self.now = now
 
     # ------------------------------------------------------------ storage
 
     @contextmanager
-    def _slot(self):
-        self.map.mkdir(parents=True, exist_ok=True)
-        with open(self.map / "links.lock", "a") as f:
+    def _lock(self):
+        self.dir.mkdir(parents=True, exist_ok=True)
+        with open(self.dir / "links.lock", "a") as f:
             fcntl.flock(f, fcntl.LOCK_EX)
             try:
                 yield
@@ -107,13 +107,13 @@ class Links:
 
     def profile_of(self, channel: str, id_: str | int) -> str | None:
         """The profile of a chat, or None if it is not linked (then it gets no answer)."""
-        with self._slot():
+        with self._lock():
             data = self._read()
         k = data["links"].get(_key(channel, id_))
         return k["profile"] if k and k["profile"] in self.profiles else None
 
     def chats_of(self, profile: str) -> list[str]:
-        with self._slot():
+        with self._lock():
             data = self._read()
         return [s for s, k in data["links"].items() if k["profile"] == profile]
 
@@ -127,7 +127,7 @@ class Links:
                 "waiting": data.get("waiting")}
 
     def overview(self) -> dict:
-        with self._slot():
+        with self._lock():
             data = self._read()
             if self._expired(data):
                 self._write(data)
@@ -140,7 +140,7 @@ class Links:
         self._check_profile(profile)
         if profile == OWNER:
             raise LinkError("an extra chat for yourself you link with `link-direct`; the link window is for other profiles")
-        with self._slot():
+        with self._lock():
             data = self._read()
             self._expired(data)
             data["window"] = {"profile": profile, "until": _time(self.now() + timedelta(minutes=minutes))}
@@ -152,7 +152,7 @@ class Links:
         """An unknown chat wrote to the bot. Returns {"status": "unknown"} (do not answer) or
         {"status": "wait", "code", "profile", "label"} (ask the owner for approval)."""
         key = _key(channel, id_)
-        with self._slot():
+        with self._lock():
             data = self._read()
             if self._expired(data):
                 self._write(data)
@@ -174,7 +174,7 @@ class Links:
 
     def approve(self, code: str) -> dict:
         """The owner approves the waiting chat. Closes the link window."""
-        with self._slot():
+        with self._lock():
             data = self._read()
             self._expired(data)
             w = data["waiting"]
@@ -190,7 +190,7 @@ class Links:
 
     def reject(self) -> dict:
         """The owner refuses the waiting chat. The link window closes too."""
-        with self._slot():
+        with self._lock():
             data = self._read()
             w = data["waiting"]
             data["window"] = data["waiting"] = None
@@ -203,7 +203,7 @@ class Links:
         """Without a link window: for the owner's first chat and for whoever sits on the LXC itself."""
         self._check_profile(profile)
         key = _key(channel, id_)
-        with self._slot():
+        with self._lock():
             data = self._read()
             data["links"][key] = {"profile": profile, "label": label[:80], "linked": _time(self.now())}
             self._write(data)
@@ -212,7 +212,7 @@ class Links:
     def ensure_owner(self, channel: str, id_: str | int) -> bool:
         """The chat from `vor.env` belongs to the owner as long as `me` has no chats yet. True if linked."""
         key = _key(channel, id_)
-        with self._slot():
+        with self._lock():
             data = self._read()
             if any(k["profile"] == OWNER for k in data["links"].values()) or key in data["links"]:
                 return False
@@ -222,7 +222,7 @@ class Links:
 
     def unlinking(self, what: str) -> list[str]:
         """A chat (`telegram:123`) or all chats of a profile. The owner's last chat stays."""
-        with self._slot():
+        with self._lock():
             data = self._read()
             choose = [s for s, k in data["links"].items() if s == what or k["profile"] == what]
             if not choose:
