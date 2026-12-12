@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.17,<0.18"]
 
 [project.scripts]
 vor-mcp = "vor_mcp.server:main"
@@ -25,3 +25,10 @@ include = ["vor_mcp*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"    # the oldest Python that install.sh accepts
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E9", "F", "B"]   # errors and likely bugs; no style rules
