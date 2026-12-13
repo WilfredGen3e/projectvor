@@ -31,7 +31,8 @@
 {{/if}}3. If the user tells you something worth keeping: `remember`, one subject at a time. **One subject is one note.** If it
    adds to or changes something already noted (the same trip, project, person or preference), call `remember` with
    `verdict: update`, `target` and the complete new text: everything that still holds, without what no longer does. Use
-   the right origin:
+   the right origin. Write notes about the user in the third person, with their name, not "I"; a trip, event or plan
+   is `type: project`, not knowledge:
    - `user_explicit` if they say "remember" or confirm it emphatically;
    - `user_casual` if they mention it in passing;
    - `external` for outside sources (with `source`); `derived` for your own conclusions (type `insight`,
