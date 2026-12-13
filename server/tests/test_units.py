@@ -1,5 +1,6 @@
 """Tests for vor units: only deviating units, passwordless sudo, restart only what runs."""
 
+from pathlib import Path
 from types import SimpleNamespace
 
 from vor_mcp import units
@@ -134,3 +135,11 @@ def test_units_with_a_dutch_name_are_retired_and_the_bridge_keeps_running(tmp_pa
     assert ["sudo", "-n", "systemctl", "enable", "--now", "vor-bridge.service"] in run.calls   # it was running
     assert run.calls.index(["sudo", "-n", "systemctl", "disable", "--now", "vor-brug.service"]) < run.calls.index(
         ["sudo", "-n", "systemctl", "enable", "--now", "vor-bridge.service"])
+
+
+def test_every_service_has_vor_on_its_path():
+    """The agents call `vor` through Bash; systemd's default path does not have ~/.local/bin."""
+    services = sorted((Path(__file__).resolve().parents[2] / "deploy" / "systemd").glob("vor-*.service"))
+    assert services
+    without = [s.name for s in services if "Environment=PATH=/home/vor/.local/bin:" not in s.read_text(encoding="utf-8")]
+    assert not without, without

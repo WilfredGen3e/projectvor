@@ -1,6 +1,8 @@
 """The learning loop: gates, eval comparison and automatic reverting, with fake parts (no model)."""
 
+import io
 import json
+import subprocess
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -156,3 +158,38 @@ def test_curator_improves_a_often_used_skill_and_runs_back_update_a_worse_eval(i
                        out=type("U", (), {"write": lambda *a: None, "flush": lambda *a: None})())
     assert "agreements reverted (4/4 → 3/4)" in out
     assert TEXT in (skills.skill_store(inst) / "active" / "agreements" / "SKILL.md").read_text()
+
+
+def _fake_vor(tmp_path, monkeypatch):
+    exe = tmp_path / "bin" / "vor"
+    exe.parent.mkdir()
+    exe.write_text("#!/bin/sh\n")
+    exe.chmod(0o755)
+    monkeypatch.setenv("PATH", str(exe.parent))
+
+
+def test_the_answer_of_an_agent_ends_up_in_the_log(tmp_path, monkeypatch):
+    _fake_vor(tmp_path, monkeypatch)
+    out = io.StringIO()
+
+    def run(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 0, "I could not\nrun the command.", "")
+
+    learn.run_agent("teacher", [], "go", claude="claude", runtime=tmp_path, run=run, out=out)
+    assert out.getvalue() == "teacher: I could not run the command.\n"
+
+
+def test_an_agent_without_vor_on_the_path_is_an_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(learn.LearnError, match="not on the PATH"):
+        learn.run_agent("cardmaker", [], "go", claude="claude", runtime=tmp_path, run=None)
+
+
+def test_a_failed_agent_is_an_error(tmp_path, monkeypatch):
+    _fake_vor(tmp_path, monkeypatch)
+
+    def run(cmd, **kw):
+        return subprocess.CompletedProcess(cmd, 1, "", "boom")
+
+    with pytest.raises(learn.LearnError, match="exit 1"):
+        learn.run_agent("curator", [], "go", claude="claude", runtime=tmp_path, run=run, out=io.StringIO())

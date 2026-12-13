@@ -12,7 +12,9 @@ Order (everything except the teacher itself is plain code):
 from __future__ import annotations
 
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
@@ -22,6 +24,11 @@ from . import learn_budget, limit, skills, evals, watch
 
 BASELINE_MAX_OLD = timedelta(days=3)
 JUDGE_MODEL = "haiku"
+ANSWER_IN_LOG = 1500
+
+
+class LearnError(RuntimeError):
+    pass
 
 
 # ---------------------------------------------------------------- notifications for the morning
@@ -221,6 +228,29 @@ def candidates_improve(inst: dict, now: datetime) -> list[str]:
     return out
 
 
+def run_agent(name: str, tools: list[str], prompt: str, *, claude: str | None, runtime: Path,
+              run=subprocess.run, out=None) -> None:
+    """One learning subagent. Its answer goes to the journal: `claude -p` ends well even when the agent got stuck."""
+    from . import limit
+
+    out = out or sys.stdout
+    env = {k: v for k, v in os.environ.items() if not k.startswith("TELEGRAM_")}
+    env.update(limit.plugin_env(runtime))
+    env["VOR_LEARN_LOOP"] = "1"
+    # The agents call `vor` through Bash; without it on the path they do nothing.
+    if not shutil.which("vor", path=env.get("PATH", "")):
+        raise LearnError(f"`vor` is not on the PATH, so the {name} cannot work")
+    try:
+        r = run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools", *tools, "--", prompt],
+                cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise LearnError(f"the {name} did not run: {e}") from e
+    answer = " ".join((r.stdout or r.stderr or "").split())[:ANSWER_IN_LOG]
+    print(f"{name}: {answer}", file=out)
+    if r.returncode != 0:
+        raise LearnError(f"the {name} failed (exit {r.returncode})")
+
+
 def run_real(inst: dict) -> str:
     """The loop with the real parts: Claude for the eval, the judge and the teacher."""
     from .bridge import ClaudeRunner
@@ -238,41 +268,23 @@ def run_real(inst: dict) -> str:
         return claude_judge(prompt, claude=claude, workdir=work)
 
     def teacher():
-        from . import limit
-
-        env = {k: v for k, v in __import__("os").environ.items() if not k.startswith("TELEGRAM_")}
-        env.update(limit.plugin_env(runtime))
-        env["VOR_LEARN_LOOP"] = "1"
-        subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
-                        "mcp__vor__search", "mcp__vor__read", "mcp__vor__conflicts",
-                        "Bash(vor skill create:*)", "Bash(vor skill list)", "Bash(vor search:*)", "Bash(vor read:*)",
-                        "--", "Let the subagent teacher check whether a skill follows from the lessons and corrections."],
-                       cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
+        run_agent("teacher", ["mcp__vor__search", "mcp__vor__read", "mcp__vor__conflicts",
+                              "Bash(vor skill create:*)", "Bash(vor skill list)", "Bash(vor search:*)",
+                              "Bash(vor read:*)"],
+                  "Let the subagent teacher check whether a skill follows from the lessons and corrections.",
+                  claude=claude, runtime=runtime)
 
     def curator():
-        from . import limit
-
-        env = {k: v for k, v in __import__("os").environ.items() if not k.startswith("TELEGRAM_")}
-        env.update(limit.plugin_env(runtime))
-        env["VOR_LEARN_LOOP"] = "1"
-        subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
-                        "mcp__vor__search", "mcp__vor__read", "mcp__vor__search_conversations",
-                        "Bash(vor skill improve:*)", "Bash(vor skill list)", "Bash(vor skill show:*)",
-                        "Bash(vor search:*)", "Bash(vor read:*)",
-                        "--", "Let the subagent curator check whether an often-used skill can be better."],
-                       cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
+        run_agent("curator", ["mcp__vor__search", "mcp__vor__read", "mcp__vor__search_conversations",
+                              "Bash(vor skill improve:*)", "Bash(vor skill list)", "Bash(vor skill show:*)",
+                              "Bash(vor search:*)", "Bash(vor read:*)"],
+                  "Let the subagent curator check whether an often-used skill can be better.",
+                  claude=claude, runtime=runtime)
 
     def cardmaker():
-        from . import limit
-
-        env = {k: v for k, v in __import__("os").environ.items() if not k.startswith("TELEGRAM_")}
-        env.update(limit.plugin_env(runtime))
-        env["VOR_LEARN_LOOP"] = "1"
-        subprocess.run([claude or "claude", "-p", "--model", "sonnet", "--allowedTools",
-                        "mcp__vor__search", "mcp__vor__read", "Bash(vor card show)", "Bash(vor card write)",
-                        "Bash(vor search:*)", "Bash(vor read:*)",
-                        "--", "Let the subagent cardmaker update the profile card."],
-                       cwd=runtime, env=env, timeout=1800, stdin=subprocess.DEVNULL, capture_output=True)
+        run_agent("cardmaker", ["mcp__vor__search", "mcp__vor__read", "Bash(vor card show)", "Bash(vor card write)",
+                                "Bash(vor search:*)", "Bash(vor read:*)"],
+                  "Let the subagent cardmaker update the profile card.", claude=claude, runtime=runtime)
 
     result = learn_loop(inst, run_eval=eval_run, judge=judge, teacher=teacher, curator=curator)
     from .memory import Memory
