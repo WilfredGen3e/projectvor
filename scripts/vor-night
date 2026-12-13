@@ -32,7 +32,7 @@ elif [[ "$count" -gt 0 && -x "$CLAUDE" ]]; then
   "$VOR" learn-budget stop >/dev/null 2>&1 || true   # books what the archivist cost this week (insight)
 fi
 
-"$VOR" learn || echo "learning failed (see above)" >&2   # skips itself when autonomy is off or the budget is full
+"$VOR" learn || { echo "learning failed (see above)" >&2; failed=1; }   # skips itself when autonomy is off or the budget is full
 
 "$VOR" update --check >/dev/null || true   # only look; updating is for the user
 "$VOR" export || failed=1

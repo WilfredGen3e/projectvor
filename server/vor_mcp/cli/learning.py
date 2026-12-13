@@ -89,7 +89,11 @@ def cmd_learn(args: argparse.Namespace) -> int:
     from .. import learn
 
     inst = settings.load(_config_path(args))
-    learn.run_real(inst)
+    try:
+        learn.run_real(inst)
+    except learn.LearnError as e:
+        print(f"✗ {e}", file=sys.stderr)
+        return 1
     return 0
 
 

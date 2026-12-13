@@ -10,6 +10,7 @@ WorkingDirectory=/home/vor/runtime
 Environment=ENABLE_CLAUDEAI_MCP_SERVERS=false
 EnvironmentFile=/etc/vor/vor.env
 Environment=VOR_BRAIN=/srv/vor-brain
+Environment=PATH=/home/vor/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=/home/vor/.local/bin/vor-night
 TimeoutStartSec=45min
 MemoryMax=800M

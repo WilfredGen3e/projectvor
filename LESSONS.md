@@ -3,6 +3,13 @@
 Short lessons from building Vör. Newest on top. Per lesson: what happened, and what we do from now on.
 (Command, tool and file names in older lessons are the English ones now, ADR 0013; the dates are when the lesson was learned.)
 
+## 2026-12-13
+
+- **One service without `Environment=PATH` and the learning agents did nothing for nights.** systemd's default path has
+  no `~/.local/bin`, so `Bash(vor ...)` failed inside the night round; `claude -p` still ended well and the log said
+  "nothing new learned". A test now holds every unit to the path, and each agent's answer goes to the journal. Read
+  what an unattended agent answered, not only the exit code.
+
 ## 2026-12-12
 
 - **A rule in the work rules alone did not stop the model from confirming what it stored.** After two sharper versions
