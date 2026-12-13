@@ -20,10 +20,11 @@ from . import git_brain, log, certainty
 from .config import Config, load
 from .ids import DIRS, PREFIXES, Counter, journal_id
 from .index import Index
-from .note import WITHOUT_CERTAINTY, Note
+from .note import WITHOUT_CERTAINTY, Note, short_title
 from .lock import LockTimeout, write_lock
+from .revise import Revising
 
-VERDICTS = ("new", "same", "addition", "pushback")
+VERDICTS = ("new", "same", "update", "addition", "pushback")
 ORIGINS = ("user_explicit", "user_casual", "external", "derived")
 INVERSE_KIND = {
     "belongs_to": "contains", "about": "mentioned_in", "supports": "supported_by",
@@ -64,7 +65,14 @@ def similarity(a: str, b: str) -> float:
     return round(len(ta & tb) / len(ta | tb), 3)
 
 
-class Memory:
+def _check_verdict(verdict: str | None, target: str | None) -> None:
+    if verdict is not None and verdict not in VERDICTS:
+        raise MemoryFault(f"verdict must be one of {', '.join(VERDICTS)}")
+    if verdict not in (None, "new") and not target:
+        raise MemoryFault(f"verdict '{verdict}' needs a target (the ID of the existing note)")
+
+
+class Memory(Revising):
     def __init__(self, brain: str | Path | None = None, *, today: Callable[[], date] = date.today,
                  commit: bool = True, scopes: Iterable[str] | None = None, profile: str | None = None):
         self.cfg: Config = load(brain)
@@ -254,14 +262,11 @@ class Memory:
         follows_from = list(dict.fromkeys(follows_from or []))
         if type_ == "insight" and not follows_from:
             raise MemoryFault("an insight always follows from other notes; pass follows_from=[IDs]")
-        title = (title or Note(id="", type=type_, title="", text=text).first_sentence or text)[:120].strip()
+        title = short_title(title or text)
         topics = list(topics or [])
         self._check_entry(type_=type_, origin=origin, scope=scope, topics=topics,
                                 text=text, title=title)
-        if verdict is not None and verdict not in VERDICTS:
-            raise MemoryFault(f"verdict must be one of {', '.join(VERDICTS)}")
-        if verdict in ("same", "addition", "pushback") and not target:
-            raise MemoryFault(f"verdict '{verdict}' needs a target (the ID of the existing note)")
+        _check_verdict(verdict, target)
 
         with self._writing():
             if verdict is None:
@@ -271,11 +276,14 @@ class Memory:
                         "status": "check",
                         "candidates": candidates,
                         "explanation": "Something similar already exists. Compare and call remember again with "
-                                  "verdict=new, same, addition or pushback (and target=<ID> except for new). "
-                                  "In doubt between same and addition: choose addition.",
+                                  "verdict=new, same, update, addition or pushback (and target=<ID> except for new). "
+                                  "The user adds to or changes the same subject: update, with the complete new text.",
                     }
                 verdict = "new"
 
+            if verdict == "update":
+                return self._update_locked(target, text=text, title=title, type_=type_, origin=origin, scope=scope,
+                                           topics=topics, synonyms=list(synonyms or []), source=source)
             if verdict == "same" and type_ in WITHOUT_CERTAINTY:
                 existing = self._get_visible(target)
                 return {"status": "exists_already", "id": existing.id,
@@ -490,40 +498,6 @@ class Memory:
                     "old": {"id": another["id"], "title": another["title"], "first_sentence": another["first_sentence"]},
                 })
         return {"status": "ok", "count": len(pairs), "conflicts": pairs}
-
-    def resolve_conflict(self, winner: str, loser: str, text: str | None = None) -> dict:
-        """Carry out the user's choice. Claude never decides this itself.
-
-        Confirming counts for everything in the winning note. If the user says less (or something else)
-        than the note, pass `text`: only what they said. The old text remains findable in git.
-        """
-        if text is not None and (not text.strip() or looks_secret(text)):
-            raise MemoryFault("text is empty or seems to contain a secret")
-        with self._writing():
-            w, v = self._get_visible(winner), self._get_visible(loser)
-            linked = any(r.get("kind") == "contradicts" and r.get("target") == v.id for r in w.relations) or any(
-                r.get("kind") == "contradicts" and r.get("target") == w.id for r in v.relations
-            )
-            if not linked:
-                raise MemoryFault(f"{w.id} and {v.id} do not contradict each other according to the memory")
-            w.status = "active"
-            if text is not None and text.strip() != w.text.strip():
-                w.text = text.strip()
-                w.title = (Note(id="", type=w.type, title="", text=w.text).first_sentence or w.text)[:120].strip()
-            if w.certainty is not None:
-                w.certainty = certainty.confirm_explicit(w.certainty, self.inst)
-                w.last_confirmed = self.today()
-            w.relations = [r for r in w.relations if not (r.get("kind") == "contradicts" and r.get("target") == v.id)]
-            w.relations.append({"kind": "replaces", "target": v.id})
-            v.status = "superseded"
-            v.superseded_by = w.id
-            self._save(w)
-            self._save(v)
-            log.write(self.brain, "decision_conflict", id=w.id, target=v.id, certainty_after=w.certainty,
-                            text_adjusted=True if text is not None and text.strip() else None,
-                            by="user")
-            self._ready(f"vor: resolve_conflict {w.id} over {v.id}", [w, v])
-            return {"status": "resolved", "winner": w.id, "certainty": w.certainty, "superseded": v.id}
 
     def forget(self, ids: list[str], reason: str) -> dict:
         """Put notes in the archive because the user says so (for example test content). Never on own authority.

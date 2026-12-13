@@ -83,7 +83,7 @@ def measurements(g: Memory, *, today: date | None = None) -> dict:
     gaps = list(dict.fromkeys(z.get("query", "") for z in reversed(searching) if not z.get("ids")))[:20]
 
     # Inflow and quality
-    inflow_actions = {"creation": "new", "confirm": "confirmed", "addition": "addition",
+    inflow_actions = {"creation": "new", "confirm": "confirmed", "update": "updated", "addition": "addition",
                        "pushback": "pushback"}
     outcomes = Counter()
     per_day = Counter()

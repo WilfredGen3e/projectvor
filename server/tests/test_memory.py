@@ -371,3 +371,46 @@ def test_tools_work_from_another_thread(brain, monkeypatch):
     thread.join()
     assert out and out[0]["count"] == 1
     monkeypatch.setattr(server, "_memory", None)
+
+
+def _trip(m, **kw):
+    return m.remember(kw.pop("text", "Robin goes to the fair in Leiden."), type_="project",
+                      scope=kw.pop("scope", "homelab"), **kw)
+
+
+def test_an_update_keeps_one_note_with_the_same_id(g):
+    first = _trip(g, synonyms=["outing"])
+    out = _trip(g, text="Robin goes to the fair in Leiden by train.", verdict="update", target=first["id"],
+                synonyms=["travel"])
+    assert out == {"status": "updated", "id": first["id"], "certainty": None}
+    note = g.read(first["id"])
+    assert "by train" in note["text"]
+    assert note["title"] == "Robin goes to the fair in Leiden by train."
+    assert [r["id"] for r in g.index.all_notes() if r["type"] == "project"] == [first["id"]]
+    assert {"outing", "travel"} <= set(g._get(first["id"]).synonyms)
+
+
+def test_an_update_never_lowers_certainty_and_only_takes_the_users_word(g):
+    first = g.remember("The router is in the hall.", origin="user_explicit", scope="homelab")
+    out = g.remember("The router is in the attic.", scope="homelab", verdict="update", target=first["id"])
+    assert out["certainty"] == pytest.approx(0.9)
+    with pytest.raises(MemoryFault, match="only what the user says"):
+        g.remember("The router is outside.", origin="derived", scope="homelab", verdict="update",
+                        target=first["id"])
+
+
+def test_an_update_needs_a_live_note_of_the_same_type(g):
+    first = _trip(g)
+    with pytest.raises(MemoryFault, match="needs a target"):
+        _trip(g, verdict="update")
+    with pytest.raises(MemoryFault, match="is of type project"):
+        g.remember("x y z", scope="homelab", verdict="update", target=first["id"])
+    g.forget([first["id"]], "test")
+    with pytest.raises(MemoryFault, match="archived"):
+        _trip(g, verdict="update", target=first["id"])
+
+
+def test_a_long_title_is_cut_at_a_word(g):
+    out = _trip(g, text="Robin " + "walks " * 40 + "home.")
+    title = g.read(out["id"])["title"]
+    assert len(title) <= 120 and title.endswith("walks…")

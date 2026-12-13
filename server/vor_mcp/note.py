@@ -37,6 +37,18 @@ class NoteError(ValueError):
     pass
 
 
+TITLE_MAX = 120
+
+
+def short_title(text: str) -> str:
+    """The first sentence, cut at a word when it is too long for a title."""
+    first = (Note(id="", type="", title="", text=text).first_sentence or text).strip()
+    if len(first) <= TITLE_MAX:
+        return first
+    head = first[:TITLE_MAX - 1]
+    return (head.rsplit(" ", 1)[0] if " " in head else head).rstrip(" ,.;:") + "…"
+
+
 def slug(title: str, max_length: int = 50) -> str:
     text = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
     text = re.sub(r"[^a-zA-Z0-9]+", "-", text).strip("-").lower()

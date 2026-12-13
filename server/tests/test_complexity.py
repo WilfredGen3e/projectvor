@@ -25,7 +25,7 @@ COMPLEX = {
 
 MAX_LINES = 600
 LARGE = {
-    "memory.py": 685,
+    "memory.py": 659,
 }
 
 
