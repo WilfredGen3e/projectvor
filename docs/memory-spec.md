@@ -143,28 +143,34 @@ Confirmation from a new, independent source: `c_new = c + (1 − c) × 0.3`
 
 Contradiction: both notes go to `conflict`; after the user's choice the winner gets 0.95 and the
 loser goes to `superseded`. A correction the user gives themselves in the conversation is that choice: Vör
-resolves it at once, without asking and without mentioning it. Vör asks only when it is unclear which is right.
+rewrites the note (`update`) at once, without asking and without mentioning it. Vör asks only when it is unclear which is right.
 
 Remembering is quiet: Vör does not announce or report storing, and shows no IDs, certainty numbers or statuses unless
 the user asks about their memory. Below certainty 0.6 it says in plain words that it is not sure.
 
 ## 8. Processing new knowledge
 
+**One subject is one note** (ADR 0014). What the user adds to or changes about something already noted rewrites that
+note; it does not get a second one beside it.
+
 Every input goes through `remember`. The server first searches for notes of the same type that look like it
 (trigram Jaccard ≥ `similarity_threshold`, default 0.30). If there are any, it answers `check` with
 at most three candidates and Claude calls `remember` again with a `verdict` and `target`. So
 Claude judges and the server computes. Without candidates the outcome is directly *new*.
 
-Four outcomes (`verdict`):
+Five outcomes (`verdict`):
 
 1. **`new`** → create with start value per origin.
 2. **`same`** (same fact) → confirm, certainty up.
-3. **`addition`** → new note with a relation to the old one.
-4. **`pushback`** (contradiction) → for strong knowledge (effective > `strong_threshold`, 0.80) first count as counter-evidence
+3. **`update`** → the same note, same ID, rewritten with the complete new text. Only on the user's own word (any type
+   with certainty), never for `external` or `derived`. Certainty never drops below the start value of the origin and never
+   falls; counter-evidence is cleared. The old text stays in git.
+4. **`addition`** → new note with a relation to the old one, for a separate fact.
+5. **`pushback`** (contradiction) → for strong knowledge (effective > `strong_threshold`, 0.80) first count as counter-evidence
    (status `counter_evidence`) until `counter_evidence_threshold` (2) is reached; otherwise, or if the user says it
    explicitly, directly a conflict. The user chooses; `resolve_conflict(winner, loser)` carries it out. Confirming counts for the whole winning note; if the user names less, Vör passes `text` with only what they said, or asks further.
 
-When in doubt between same and addition: addition. Afterwards always log and commit.
+Same subject: update. A separate fact: addition. Afterwards always log and commit.
 
 ## 9. Forgetting and the sleep phase
 
@@ -212,7 +218,7 @@ Log line (`.vor/log/2026-12.jsonl`):
 {"t":"2026-12-20T21:14:03+01:00","action":"confirm","id":"K-000123","source":"S-000057","certainty_before":0.65,"certainty_after":0.76,"by":"claude","session":"2026-12-20-evening"}
 ```
 
-Actions: `creation`, `confirm`, `addition`, `conflict`, `decision_conflict`, `merge`, `archive`,
+Actions: `creation`, `confirm`, `update`, `addition`, `conflict`, `decision_conflict`, `merge`, `archive`,
 `restore`, `relate`, plus `search` and `read` for the monitoring.
 
 Git: one commit per action or per nightly round (`vor: <action> <ID>`); no remote; `index.db` and `write.lock` in

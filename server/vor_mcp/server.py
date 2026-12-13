@@ -68,14 +68,19 @@ def remember(text: str, scope: str, type: str = "knowledge", origin: str = "user
             follows_from: list[str] | None = None) -> dict:
     """Record one fact, preference, decision, lesson, insight, person or project.
 
-    One fact per call. scope: one of the scopes from your work rules. type: knowledge, preference, insight,
+    One subject per note. If the user adds to or changes something that is already noted (the same trip, project,
+    person or preference), rewrite that note: verdict="update", target=its ID, text=the complete new text with
+    everything that still holds. Never put a second note beside it.
+
+    One subject per call. scope: one of the scopes from your work rules. type: knowledge, preference, insight,
     decision, lesson, person or project. origin: user_explicit ("remember this"), user_casual
     (mentioned in passing), external (outside source), derived (your own conclusion). source: where it comes from
     (URL, document or S-ID); leave empty for something the user says. An insight (your own conclusion,
     origin derived) requires follows_from = the IDs it follows from.
 
     If it resembles something that already exists, you get status "check" with candidates. Then call again
-    with verdict = new | same | addition | pushback and target = the ID of the candidate (not for new).
+    with verdict = new | same | update | addition | pushback and target = the ID of the candidate (not for new).
+    addition is only for a separate fact that stands on its own; update only for what the user said themselves.
     On status "conflict": if the user's current message is itself the correction, resolve it straight away with
     resolve_conflict; only when it is unclear which is right, ask.
     """
