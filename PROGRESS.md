@@ -1,6 +1,6 @@
 # Progress
 
-Updated: 2026-12-11. Every work session updates this file (what was done, what is the next step).
+Updated: 2026-12-13. Every work session updates this file (what was done, what is the next step).
 
 ## Way of working
 
@@ -44,6 +44,9 @@ History in short; the details are in the git log and the merged PRs.
 - 2026-12-11 — Parallel subagents (F-48): hooks around the `Agent` tool allow at most three at once and refuse above the background budget; new cheap read-only persona `scout`; runs booked in `subagent-runs.jsonl`; work rule to start independent parts in one go.
 - 2026-12-12 — Cleanup without new behaviour: a Python 3.11 syntax error and Dutch leftovers in the setup summary fixed, dead code removed, awkward translated names renamed (`slot.py` is now `lock.py`), `cli.py` split into the package `vor_mcp/cli/`; CI now runs ruff and also tests Python 3.11, and `test_complexity.py` holds a ceiling on function complexity and module size (part 4 of N-14 in PR #78). Running on the LXC since 2026-12-12 (`vor update`, `vor check --deep`, memory search smoke test).
 - 2026-12-12 — Quiet memory: Vör no longer announces storing, shows no IDs or two versions, and applies the user's own correction without asking; a short line with every message (about 30 tokens) holds it to that. Tried by replaying a conversation on a throwaway brain.
+- 2026-12-13 — From the first real evening: one subject is one note (`remember` verdict `update`, ADR 0014); the night
+  round had no `vor` on its path, so the teacher and card maker did nothing (fixed, and their answers now go to the
+  journal); a preciser instruction for the eval judge.
 
 ## Not yet seen in practice
 

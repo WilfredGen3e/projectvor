@@ -5,6 +5,9 @@ Short lessons from building Vör. Newest on top. Per lesson: what happened, and 
 
 ## 2026-12-13
 
+- **A model as judge is noisy; measure it before anything leans on it.** The eval judge rejected about one good answer
+  in twelve, at random, and the learning loop reverts a skill on one point of difference. Replaying the same real
+  answers a few times, with some wrong ones mixed in, showed it; a preciser instruction scored 84/85.
 - **One service without `Environment=PATH` and the learning agents did nothing for nights.** systemd's default path has
   no `~/.local/bin`, so `Bash(vor ...)` failed inside the night round; `claude -p` still ended well and the log said
   "nothing new learned". A test now holds every unit to the path, and each agent's answer goes to the journal. Read
